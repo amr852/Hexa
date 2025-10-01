@@ -69,3 +69,7 @@ Sessions have instructors (staff/TA), participants, status, timing.
 .env file:
 PORT=3000
 MONGO_URI=mongodb+srv://<user>:<password>@<cluster-host>/?retryWrites=true&w=majority&appName=HexaCluster 
+
+
+
+testing Branch 
