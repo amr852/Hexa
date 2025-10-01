@@ -1,0 +1,47 @@
+const mongoose = require('mongoose');
+const { Schema } = mongoose;
+
+const ApprovalSchema = new Schema({
+  step: { type: String },
+  role: { type: String },
+  by: { type: Schema.Types.ObjectId, ref: 'User' },
+  status: { type: String, enum: ['pending','approved','rejected'], default: 'pending' },
+  comment: { type: String },
+  at: { type: Date }
+}, { _id: false });
+
+const EventSchema = new Schema({
+  title: { type: String, required: true },
+  description: { type: String },
+  type: { type: String, enum: ['bazaar','trip','competition','workshop','conference','gym_session','court_reservation','other'], required: true },
+  category: { type: String },
+  organizer: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  organizerType: { type: String, enum: ['user','vendor'], default: 'user' },
+  startDate: { type: Date },
+  endDate: { type: Date },
+  location: {
+    campus: { type: String },
+    building: { type: String },
+    room: { type: String },
+    city: { type: String }
+  },
+  capacity: { type: Number },
+  spotsRemaining: { type: Number },
+  price: { type: Number, default: 0 },
+  currency: { type: String, default: 'EGP' },
+  status: { type: String, enum: ['draft','pending','approved','published','cancelled'], default: 'draft' },
+  vendors: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+  participants: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+  documents: [{ type: Schema.Types.ObjectId, ref: 'Document' }],
+  approvals: [ApprovalSchema],
+  polls: [{ type: Schema.Types.ObjectId, ref: 'Poll' }],
+  ratingsCount: { type: Number, default: 0 },
+  avgRating: { type: Number, default: 0 },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now },
+  meta: { type: Schema.Types.Mixed }
+});
+
+EventSchema.pre('save', function(next){ this.updatedAt = Date.now(); next(); });
+
+module.exports = mongoose.model('Event', EventSchema);
