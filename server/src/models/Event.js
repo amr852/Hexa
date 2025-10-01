@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 const { Schema } = mongoose;
 
 const ApprovalSchema = new Schema({
@@ -44,4 +44,4 @@ const EventSchema = new Schema({
 
 EventSchema.pre('save', function(next){ this.updatedAt = Date.now(); next(); });
 
-module.exports = mongoose.model('Event', EventSchema);
+export default mongoose.model('Event', EventSchema);

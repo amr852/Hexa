@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 const { Schema } = mongoose;
 
 const GymSessionSchema = new Schema({
@@ -12,4 +12,4 @@ const GymSessionSchema = new Schema({
   status: { type: String, enum: ['scheduled','cancelled','completed'], default: 'scheduled' }
 });
 
-module.exports = mongoose.model('GymSession', GymSessionSchema);
+export default mongoose.model('GymSession', GymSessionSchema);

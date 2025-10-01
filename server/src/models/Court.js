@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 const { Schema } = mongoose;
 
 const CourtSchema = new Schema({
@@ -8,4 +8,4 @@ const CourtSchema = new Schema({
   bookings: [{ type: Schema.Types.ObjectId, ref: 'Registration' }]
 });
 
-module.exports = mongoose.model('Court', CourtSchema);
+export default mongoose.model('Court', CourtSchema);

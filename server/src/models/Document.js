@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 const { Schema } = mongoose;
 
 const DocumentSchema = new Schema({
@@ -11,4 +11,4 @@ const DocumentSchema = new Schema({
   uploadedAt: { type: Date, default: Date.now }
 });
 
-module.exports = mongoose.model('Document', DocumentSchema);
+export default mongoose.model('Document', DocumentSchema);

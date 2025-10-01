@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 const { Schema } = mongoose;
 
 const VendorProfileSchema = new Schema({
@@ -29,4 +29,4 @@ const UserSchema = new Schema({
 UserSchema.index({ email: 1 });
 UserSchema.pre('save', function(next){ this.updatedAt = Date.now(); next(); });
 
-module.exports = mongoose.model('User', UserSchema);
+export default mongoose.model('User', UserSchema);

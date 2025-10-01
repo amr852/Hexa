@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 const { Schema } = mongoose;
 
 const PollOption = new Schema({
@@ -13,4 +13,4 @@ const PollSchema = new Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
-module.exports = mongoose.model('Poll', PollSchema);
+export default mongoose.model('Poll', PollSchema);
