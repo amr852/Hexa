@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import "./Login.css";
 
 function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
@@ -16,7 +17,7 @@ function Login() {
     setError("");
 
     try {
-      const res = await axios.post("/api/auth/login", form); // ✅ adjust backend URL if needed
+      const res = await axios.post("/api/auth/login", form);
 
       // Save token + user in localStorage
       localStorage.setItem("token", res.data.token);
@@ -26,7 +27,7 @@ function Login() {
       if (res.data.user.role === "admin") {
         navigate("/admin");
       } else {
-        navigate("/"); // or dashboard for other roles
+        navigate("/");
       }
     } catch (err) {
       console.error(err);
@@ -35,34 +36,39 @@ function Login() {
   };
 
   return (
-    <div style={{ maxWidth: "400px", margin: "50px auto", padding: "20px", border: "1px solid #ddd", borderRadius: "8px" }}>
-      <h2>Login</h2>
-      {error && <p style={{ color: "red" }}>{error}</p>}
+    <div className="login-container">
+      <form className="login-form" onSubmit={handleSubmit}>
+        <h2>Login</h2>
 
-      <form onSubmit={handleSubmit}>
-        <div style={{ marginBottom: "10px" }}>
-          <label>Email:</label><br />
+        {error && <div className="error-message">{error}</div>}
+
+        <div className="form-group">
+          <label>Email Address</label>
           <input
             type="email"
             name="email"
+            className="form-input"
             value={form.email}
             onChange={handleChange}
             required
           />
         </div>
 
-        <div style={{ marginBottom: "10px" }}>
-          <label>Password:</label><br />
+        <div className="form-group">
+          <label>Password</label>
           <input
             type="password"
             name="password"
+            className="form-input"
             value={form.password}
             onChange={handleChange}
             required
           />
         </div>
 
-        <button type="submit">Login</button>
+        <button type="submit" className="login-btn">
+          Login
+        </button>
       </form>
     </div>
   );

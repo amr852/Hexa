@@ -1,31 +1,25 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import "./AdminDashboard.css";
 
 function AdminDashboard() {
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", password: "", role: "admin" });
   const [users, setUsers] = useState([]);
-  const [pendingStaff, setPendingStaff] = useState([]); // ✅ missing state added
-
+  const [pendingStaff, setPendingStaff] = useState([]);
   const token = localStorage.getItem("token");
 
-  // Fetch existing admins
   const fetchUsers = async () => {
     try {
-      const res = await axios.get("/api/admin/list", {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const res = await axios.get("/api/admin/list", { headers: { Authorization: `Bearer ${token}` } });
       setUsers(res.data);
     } catch (err) {
       console.error(err);
     }
   };
 
-  // Fetch pending staff requests
   const fetchPendingStaff = async () => {
     try {
-      const res = await axios.get("/api/admin/pending-staff", {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const res = await axios.get("/api/admin/pending-staff", { headers: { Authorization: `Bearer ${token}` } });
       setPendingStaff(res.data);
     } catch (err) {
       console.error(err);
@@ -42,9 +36,7 @@ function AdminDashboard() {
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
-      await axios.post("/api/admin/create", form, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await axios.post("/api/admin/create", form, { headers: { Authorization: `Bearer ${token}` } });
       setForm({ firstName: "", lastName: "", email: "", password: "", role: "admin" });
       fetchUsers();
     } catch (err) {
@@ -56,9 +48,7 @@ function AdminDashboard() {
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this account?")) return;
     try {
-      await axios.delete(`/api/admin/delete/${id}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await axios.delete(`/api/admin/delete/${id}`, { headers: { Authorization: `Bearer ${token}` } });
       fetchUsers();
     } catch (err) {
       console.error(err);
@@ -71,7 +61,7 @@ function AdminDashboard() {
       await axios.put(`/api/admin/approve/${id}`, { role }, {
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }
       });
-      fetchPendingStaff(); // ✅ refresh pending list after approval
+      fetchPendingStaff();
     } catch (err) {
       console.error(err);
       alert("❌ Failed to approve staff");
@@ -79,69 +69,69 @@ function AdminDashboard() {
   };
 
   return (
-    <div style={{ padding: "20px" }}>
-      <h2>Admin Dashboard</h2>
+    <div className="admin-container">
+      <div className="admin-card">
+        <h2>Admin Dashboard</h2>
 
-      {/* Create Admin/Events Office Form */}
-      <form onSubmit={handleCreate} style={{ marginBottom: "20px" }}>
-        <input type="text" name="firstName" placeholder="First Name" value={form.firstName} onChange={handleChange} required />
-        <input type="text" name="lastName" placeholder="Last Name" value={form.lastName} onChange={handleChange} required />
-        <input type="email" name="email" placeholder="Email" value={form.email} onChange={handleChange} required />
-        <input type="password" name="password" placeholder="Password" value={form.password} onChange={handleChange} required />
+        {/* Create Admin/Events Office Form */}
+        <form className="admin-form" onSubmit={handleCreate}>
+          <input type="text" name="firstName" placeholder="First Name" value={form.firstName} onChange={handleChange} required />
+          <input type="text" name="lastName" placeholder="Last Name" value={form.lastName} onChange={handleChange} required />
+          <input type="email" name="email" placeholder="Email" value={form.email} onChange={handleChange} required />
+          <input type="password" name="password" placeholder="Password" value={form.password} onChange={handleChange} required />
+          <select name="role" value={form.role} onChange={handleChange}>
+            <option value="admin">Admin</option>
+            <option value="events_office">Events Office</option>
+          </select>
+          <button type="submit">Create Account</button>
+        </form>
 
-        <select name="role" value={form.role} onChange={handleChange}>
-          <option value="admin">Admin</option>
-          <option value="events_office">Events Office</option>
-        </select>
-
-        <button type="submit">Create Account</button>
-      </form>
-
-      {/* Existing Admins */}
-      <h3>Existing Admin / Events Office Accounts</h3>
-      <table border="1" cellPadding="5">
-        <thead>
-          <tr>
-            <th>Name</th><th>Email</th><th>Role</th><th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.map((u) => (
-            <tr key={u._id}>
-              <td>{u.firstName} {u.lastName}</td>
-              <td>{u.email}</td>
-              <td>{u.role}</td>
-              <td>
-                <button onClick={() => handleDelete(u._id)}>Delete</button>
-              </td>
+        {/* Existing Admins */}
+        <h3>Existing Admin / Events Office Accounts</h3>
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>Name</th><th>Email</th><th>Role</th><th>Action</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u._id}>
+                <td>{u.firstName} {u.lastName}</td>
+                <td>{u.email}</td>
+                <td>{u.role}</td>
+                <td>
+                  <button onClick={() => handleDelete(u._id)}>Delete</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
 
-      {/* Pending Staff Approvals */}
-      <h3>Pending Staff Requests</h3>
-      <table border="1" cellPadding="5">
-        <thead>
-          <tr>
-            <th>Name</th><th>Email</th><th>GUC ID</th><th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {pendingStaff.map((staff) => (
-            <tr key={staff._id}>
-              <td>{staff.firstName} {staff.lastName}</td>
-              <td>{staff.email}</td>
-              <td>{staff.gucId}</td>
-              <td>
-                <button onClick={() => handleApprove(staff._id, "staff")}>Approve as Staff</button>
-                <button onClick={() => handleApprove(staff._id, "ta")}>Approve as TA</button>
-                <button onClick={() => handleApprove(staff._id, "professor")}>Approve as Professor</button>
-              </td>
+        {/* Pending Staff */}
+        <h3>Pending Staff Requests</h3>
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>Name</th><th>Email</th><th>GUC ID</th><th>Action</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {pendingStaff.map((staff) => (
+              <tr key={staff._id}>
+                <td>{staff.firstName} {staff.lastName}</td>
+                <td>{staff.email}</td>
+                <td>{staff.gucId}</td>
+                <td>
+                  <button onClick={() => handleApprove(staff._id, "staff")}>Approve as Staff</button>
+                  <button onClick={() => handleApprove(staff._id, "ta")}>Approve as TA</button>
+                  <button onClick={() => handleApprove(staff._id, "professor")}>Approve as Professor</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
