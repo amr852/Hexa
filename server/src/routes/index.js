@@ -1,0 +1,18 @@
+import { Router } from 'express';
+import authRoutes from './auth.routes.js';
+// Import other route files as you create them
+// import eventRoutes from './events.routes.js';
+// import userRoutes from './users.routes.js';
+
+const router = Router();
+
+// API health check
+router.get('/', (req, res) => {
+  res.json({ status: 'API is running' });
+});
+
+router.use('/auth', authRoutes);
+// router.use('/events', eventRoutes);
+// router.use('/users', userRoutes);
+
+export default router;

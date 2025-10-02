@@ -1,5 +1,7 @@
 import express from 'express';
 import morgan from 'morgan';
+import cors from 'cors';
+
 // --- Load Mongoose Models ---
 // By importing these files, you register the schemas with Mongoose.
 // When the database connection is established in index.js, Mongoose will
@@ -15,15 +17,25 @@ import './models/Poll.js';
 import './models/Court.js';
 import './models/GymSession.js';
 
-import Routes from './routes/routes.js';
+
+
+
+
+
+import apiRouter from './routes/index.js';
 
 const app = express();
+
+// Enable CORS for all routes. This should be one of the first middleware.
+app.use(cors());
+
+
 
 app.use(morgan('dev'));
 app.use(express.json());
 
+app.use('/api', apiRouter);
 
-app.use('/api', Routes);
 
 // Not found
 app.use((req, res, next) => {
