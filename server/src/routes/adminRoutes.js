@@ -3,10 +3,11 @@ import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import { authMiddleware, isAdmin } from "../middleware/auth.js";
 import { sendEmail } from "../utils/sendEmail.js";
+import { viewAllUsers } from "../controllers/AdminController.js";
 
 
 const router = express.Router();
-
+router.get("/users", authMiddleware, isAdmin, viewAllUsers);
 // Only Admin can create Admin or Events Office accounts
 router.post("/create", authMiddleware, isAdmin, async (req, res) => {
   try {
