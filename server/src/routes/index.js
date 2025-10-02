@@ -16,6 +16,6 @@ router.use('/auth', authRoutes);
 router.use("/admin", adminRoutes);
 
 // router.use('/events', eventRoutes);
-// router.use('/users', userRoutes);
+router.use('/users', userRoutes);
 
 export default router;
