@@ -1,5 +1,6 @@
-import User from '../models/User.js';
-import bcrypt from 'bcryptjs';
+import User from "../models/User.js"; 
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 
 /**
  * @desc    Register a new user (GUC member or Vendor)
@@ -12,13 +13,13 @@ export const signup = async (req, res, next) => {
 
     // --- Basic Validation ---
     if (!email || !password) {
-      return res.status(400).json({ message: 'Email and password are required.' });
+      return res.status(400).json({ message: "Email and password are required." });
     }
 
     // --- Check if user already exists ---
     const existingUser = await User.findOne({ email: email.toLowerCase() });
     if (existingUser) {
-      return res.status(409).json({ message: 'An account with this email already exists.' });
+      return res.status(409).json({ message: "An account with this email already exists." });
     }
 
     // --- Hash the password ---
@@ -29,61 +30,91 @@ export const signup = async (req, res, next) => {
 
     // --- Vendor Signup Logic ---
     if (companyName) {
-      newUser = new User({
-        email: email.toLowerCase(),
-        passwordHash,
-        role: 'vendor',
-        vendorProfile: {
-          companyName,
-        },
-        // Vendors start as unverified until approved by an admin
-        verified: false,
-      });
-    }
-    // --- GUC Member Signup Logic ---
-    else if (gucId && firstName && lastName && role) {
-      // Validate GUC email format based on role
-      const isStudent = role === 'student';
-      const isStaff = ['staff', 'ta', 'professor'].includes(role);
-
-      if (isStudent && !email.endsWith('@student.guc.edu.eg')) {
-        return res.status(400).json({ message: 'Student email must end with @student.guc.edu.eg.' });
-      }
-
-      if (isStaff && !email.endsWith('@guc.edu.eg')) {
-        return res.status(400).json({ message: 'Please use your GUC email to register.' });
-      }
-
-      // Validate allowed roles for self-signup
-      const allowedRoles = ['student', 'staff', 'ta', 'professor'];
-      if (!allowedRoles.includes(role)) {
-        return res.status(400).json({ message: `Role must be one of: ${allowedRoles.join(', ')}.` });
-      }
-
+    newUser = new User({
+      email: email.toLowerCase(),
+      passwordHash,
+      role: "vendor",
+      vendorProfile: { companyName },
+      verified: false // must be approved by admin later
+    });
+  } 
+  else if (gucId && firstName && lastName) {
+    if (email.endsWith("@student.guc.edu.eg")) {
+      // Student signup
       newUser = new User({
         email: email.toLowerCase(),
         passwordHash,
         firstName,
         lastName,
         gucId,
-        role,
-        // GUC members can be considered verified by default, or you can set to false for admin approval
-        verified: true,
+        role: "student",
+        verified: true // or false if admin approval is required
       });
+    } else if (email.endsWith("@guc.edu.eg")) {
+      // Staff signup
+      newUser = new User({
+        email: email.toLowerCase(),
+        passwordHash,
+        firstName,
+        lastName,
+        gucId,
+        role: "pending",   // mark as pending until admin assigns staff/ta/professor
+        verified: false
+      });
+    } else {
+      return res.status(400).json({ message: "Invalid GUC email format" });
     }
-    // --- Invalid Signup Attempt ---
-    else {
-      return res.status(400).json({ message: 'Invalid signup data. Please provide required fields.' });
-    }
+  }
 
     await newUser.save();
 
-    // Avoid sending password hash in the response
+    // remove sensitive field
     newUser.passwordHash = undefined;
 
     res.status(201).json({
-      message: 'User registered successfully.',
+      message: "✅ User registered successfully.",
       user: newUser,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Login user & return JWT token
+ * @route   POST /api/auth/login
+ * @access  Public
+ */
+export const login = async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
+
+    // --- Check if user exists ---
+    const user = await User.findOne({ email: email.toLowerCase() });
+    if (!user) {
+      return res.status(400).json({ message: "❌ Invalid credentials." });
+    }
+
+    // --- Compare password ---
+    const isMatch = await bcrypt.compare(password, user.passwordHash);
+    if (!isMatch) {
+      return res.status(400).json({ message: "❌ Invalid credentials." });
+    }
+
+    // --- Create JWT ---
+    const token = jwt.sign(
+      { id: user._id, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
+
+    // remove sensitive field
+    user.passwordHash = undefined;
+
+    res.json({
+      message: "✅ Login successful.",
+      token,
+      user,
     });
   } catch (error) {
     next(error);

@@ -104,9 +104,7 @@ const Signup = () => {
               <label htmlFor="role">Role</label>
               <select id="role" name="role" className="form-select" value={formData.role} onChange={handleChange}>
                 <option value="student">Student</option>
-                <option value="staff">Staff</option>
-                <option value="ta">Teaching Assistant</option>
-                <option value="professor">Professor</option>
+                <option value="pending">Staff (request approval)</option>
               </select>
             </div>
           </>

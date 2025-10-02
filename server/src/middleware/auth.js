@@ -1,0 +1,35 @@
+// src/middleware/auth.js
+import jwt from "jsonwebtoken";
+import User from "../models/User.js";
+
+// ✅ Check if request has a valid token
+export const authMiddleware = async (req, res, next) => {
+  try {
+    // Expecting: Authorization: Bearer <token>
+    const token = req.headers.authorization?.split(" ")[1];
+    if (!token) {
+      return res.status(401).json({ msg: "❌ No token, authorization denied" });
+    }
+
+    // Verify token
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = await User.findById(decoded.id).select("-passwordHash"); // attach user to request
+
+    if (!req.user) {
+      return res.status(401).json({ msg: "❌ User not found" });
+    }
+
+    next();
+  } catch (err) {
+    console.error("Auth error:", err);
+    res.status(401).json({ msg: "❌ Invalid or expired token" });
+  }
+};
+
+// ✅ Restrict route to Admins only
+export const isAdmin = (req, res, next) => {
+  if (req.user?.role !== "admin") {
+    return res.status(403).json({ msg: "❌ Access denied, admins only" });
+  }
+  next();
+};

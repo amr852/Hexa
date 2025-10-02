@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import authRoutes from './auth.routes.js';
+import adminRoutes from './adminRoutes.js';
 // Import other route files as you create them
 // import eventRoutes from './events.routes.js';
 // import userRoutes from './users.routes.js';
@@ -12,6 +13,8 @@ router.get('/', (req, res) => {
 });
 
 router.use('/auth', authRoutes);
+router.use("/admin", adminRoutes);
+
 // router.use('/events', eventRoutes);
 // router.use('/users', userRoutes);
 

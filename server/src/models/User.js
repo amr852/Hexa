@@ -17,7 +17,7 @@ const UserSchema = new Schema({
   firstName: { type: String },
   lastName: { type: String },
   gucId: { type: String },
-  role: { type: String, enum: ['student','staff','ta','professor','admin','events_office','vendor'], required: true },
+  role: { type: String,required: true },
   phone: { type: String },
   avatarUrl: { type: String },
   verified: { type: Boolean, default: false },

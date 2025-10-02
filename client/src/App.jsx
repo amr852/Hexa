@@ -1,6 +1,18 @@
-import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
-import Signup from './pages/Signup.jsx';
+import React from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+import Signup from "./pages/Signup.jsx";
+import AdminDashboard from "./Pages/Admin/AdminDashboard.jsx";
+import Login from "./pages/Login.jsx";
+
+
+// Protected Route for Admins
+const AdminRoute = ({ children }) => {
+  const user = JSON.parse(localStorage.getItem("user")); // saved at login
+  if (!user || user.role !== "admin") {
+    return <h1 style={{ color: "red", textAlign: "center" }}>❌ Access Denied</h1>;
+  }
+  return children;
+};
 
 function App() {
   return (
@@ -8,8 +20,18 @@ function App() {
       {/* Redirect base URL to the signup page for now */}
       <Route path="/" element={<Navigate to="/signup" />} />
       <Route path="/signup" element={<Signup />} />
-      {/* You can add other routes like login here later */}
-      {/* <Route path="/login" element={<Login />} /> */}
+      <Route path="/login" element={<Login />} />
+
+
+      {/* Admin-only route */}
+      <Route
+        path="/admin"
+        element={
+          <AdminRoute>
+            <AdminDashboard />
+          </AdminRoute>
+        }
+      />
     </Routes>
   );
 }
