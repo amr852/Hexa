@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import Event from "../models/Event.js";
 import Registration from "../models/Registration.js";
-import mongoose from "mongoose";
+
 
 export const registerForTripOrWorkshop = async (req, res, next) => {
   try {

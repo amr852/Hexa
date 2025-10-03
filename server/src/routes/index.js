@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import authRoutes from './auth.routes.js';
 import adminRoutes from './adminRoutes.js';
-// Import other route files as you create them
+import userRoutes from './userRoutes.js';
+import professorRoutes from './professorRoutes.js';
 // import eventRoutes from './events.routes.js';
-// import userRoutes from './users.routes.js';
+
 
 const router = Router();
 
@@ -17,5 +18,6 @@ router.use("/admin", adminRoutes);
 
 // router.use('/events', eventRoutes);
 router.use('/users', userRoutes);
+router.use('/professor', professorRoutes);
 
 export default router;
