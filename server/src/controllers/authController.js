@@ -39,7 +39,7 @@ export const signup = async (req, res, next) => {
     });
   } 
   else if (gucId && firstName && lastName) {
-    if (email.endsWith("@student.guc.edu.eg")) {
+    if (role == "student" && email.endsWith("@student.guc.edu.eg")) {
       // Student signup
       newUser = new User({
         email: email.toLowerCase(),
@@ -50,7 +50,7 @@ export const signup = async (req, res, next) => {
         role: "student",
         verified: true // or false if admin approval is required
       });
-    } else if (email.endsWith("@guc.edu.eg")) {
+    } else if (role != "student" && email.endsWith("@guc.edu.eg")) {
       // Staff signup
       newUser = new User({
         email: email.toLowerCase(),
@@ -62,8 +62,12 @@ export const signup = async (req, res, next) => {
         verified: false
       });
     } else {
-      return res.status(400).json({ message: "Invalid GUC email format" });
+      return res.status(400).json({ message: "GUC mail does NOT match with the role specified" });
     }
+  }else{
+    return res.status(400).json({ 
+        message: "Invalid signup data. Please provide either company name (for vendors) or GUC ID, first name, and last name (for GUC users)." 
+      });
   }
 
     await newUser.save();
