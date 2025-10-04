@@ -2,6 +2,7 @@ import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import Signup from "./pages/Signup.jsx";
 import AdminDashboard from "./Pages/Admin/AdminDashboard.jsx";
+import Header from "./components/Header.jsx";
 import Login from "./pages/Login.jsx";
 
 
@@ -18,7 +19,7 @@ function App() {
   return (
     <Routes>
       {/* Redirect base URL to the signup page for now */}
-      <Route path="/" element={<Navigate to="/signup" />} />
+      <Route path="/" element={<Navigate to="/login" />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/login" element={<Login />} />
 
@@ -28,7 +29,10 @@ function App() {
         path="/admin"
         element={
           <AdminRoute>
-            <AdminDashboard />
+            <>
+               <Header /> {/*Page header including logout button and user info */}
+              <AdminDashboard />
+            </>
           </AdminRoute>
         }
       />
