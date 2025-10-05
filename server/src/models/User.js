@@ -14,9 +14,9 @@ const VendorProfileSchema = new Schema({
 const UserSchema = new Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   passwordHash: { type: String, required: true },
-  firstName: { type: String, required: true },
-  lastName: { type: String, required: true },
-  gucId: { type: String, required: true },
+  firstName: { type: String },
+  lastName: { type: String },
+  gucId: { type: String },
   role: { type: String,required: true },
   phone: { type: String },
   avatarUrl: { type: String },

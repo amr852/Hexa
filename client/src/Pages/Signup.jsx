@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import './Signup.css';
 
 const Signup = () => {
@@ -14,6 +14,7 @@ const Signup = () => {
     companyName: '',
   });
   const [message, setMessage] = useState({ type: '', text: '' });
+  const navigate = useNavigate();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -55,9 +56,12 @@ const Signup = () => {
         throw new Error(data.message || 'Failed to sign up.');
       }
 
-      setMessage({ type: 'success', text: 'Registration successful! You can now log in.' });
-      // Optionally, redirect the user after a delay
-      // setTimeout(() => navigate('/login'), 2000);
+      setMessage({ type: 'success', text: data.message || 'Registration successful!' });
+
+      // Redirect to login page after a 2-second delay
+      setTimeout(() => {
+        navigate('/login');
+      }, 2000);
     } catch (error) {
       setMessage({ type: 'error', text: error.message });
     }
