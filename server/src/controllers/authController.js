@@ -51,7 +51,7 @@ export const signup = async (req, res, next) => {
         role: "student",
         verified: false // Students must also verify their email
       });
-    } else if (role != "student" && email.endsWith("@gmail.com")) {
+    } else if (role != "student" && email.endsWith("@guc.edu.eg")) {
       // Staff signup
       newUser = new User({
         email: email.toLowerCase(),
