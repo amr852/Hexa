@@ -4,6 +4,6 @@ import { viewCourtsAvailability } from "../controllers/studentController.js";
 
 const router = express.Router();
 
-router.get("/courts", authMiddleware,isStudent,viewCourtsAvailability);
+router.get("/courts/availability", authMiddleware,isStudent,viewCourtsAvailability);
 
 export default router;

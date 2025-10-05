@@ -40,8 +40,8 @@ export const isProfessor = (req, res, next) => {
   next();
 };
 export const isStudent = (req, res, next) => {
-  if (req.user?.role !== "Student") {
-    return res.status(403).json({ msg: "❌ Access denied, Students" });
+  if (req.user?.role !== "student") {
+    return res.status(403).json({ msg: "❌ Access denied, Students only" });
   }
   next();
 };
