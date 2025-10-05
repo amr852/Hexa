@@ -41,7 +41,7 @@ export const signup = async (req, res, next) => {
     });
   } 
   else if (gucId && firstName && lastName) {
-    if (role == "student" && email.endsWith("@students.guc.edu.eg")) {
+    if (role == "student" && email.endsWith("@student.guc.edu.eg")) {
       // Student signup
       newUser = new User({
         email: email.toLowerCase(),
@@ -64,7 +64,7 @@ export const signup = async (req, res, next) => {
         verified: false
       });
     } else {
-      return res.status(400).json({ message: "GUC mail does NOT match with the role specified" });
+      return res.status(400).json({ message: "Invalid Email Format" });
     }
   }else{
     return res.status(400).json({ 
