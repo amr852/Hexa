@@ -4,6 +4,8 @@ import Signup from "./pages/Signup.jsx";
 import AdminDashboard from "./Pages/Admin/AdminDashboard.jsx";
 import Header from "./components/Header.jsx";
 import Login from "./pages/Login.jsx";
+import VerifyEmail from "./pages/VerifyEmail.jsx";
+import AccountNotVerified from "./pages/AccountNotVerified.jsx";
 
 
 // Protected Route for Admins
@@ -22,6 +24,9 @@ function App() {
       <Route path="/" element={<Navigate to="/login" />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/verify-email/:token" element={<VerifyEmail />} />
+      <Route path="/account-not-verified" element={<AccountNotVerified />} />
+
 
 
       {/* Admin-only route */}

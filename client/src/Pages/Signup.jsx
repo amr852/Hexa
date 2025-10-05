@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import './Signup.css';
 
 const Signup = () => {
@@ -122,6 +123,9 @@ const Signup = () => {
             {message.text}
           </div>
         )}
+        <p className="redirect-link">
+          Already have an account? <Link to="/login">Log In</Link>
+        </p>
       </form>
     </div>
   );

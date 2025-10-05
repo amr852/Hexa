@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import "./Login.css";
 
 function Login() {
@@ -30,8 +30,13 @@ function Login() {
         navigate("/");
       }
     } catch (err) {
-      console.error(err);
-      setError(err.response?.data?.message || "Login failed");
+      // Check for the specific 'ACCOUNT_NOT_VERIFIED' error from the backend
+      if (err.response?.status === 403 && err.response?.data?.code === 'ACCOUNT_NOT_VERIFIED') {
+        navigate('/account-not-verified', { state: { email: form.email } });
+      } else {
+        console.error(err);
+        setError(err.response?.data?.message || "Login failed");
+      }
     }
   };
 
@@ -69,6 +74,9 @@ function Login() {
         <button type="submit" className="login-btn">
           Login
         </button>
+        <p className="redirect-link">
+          Don't have an account? <Link to="/signup">Sign Up</Link>
+        </p>
       </form>
     </div>
   );

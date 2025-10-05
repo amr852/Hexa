@@ -21,6 +21,8 @@ const UserSchema = new Schema({
   phone: { type: String },
   avatarUrl: { type: String },
   verified: { type: Boolean, default: false },
+  emailVerificationToken: { type: String },
+  emailVerificationTokenExpires: { type: Date },
   vendorProfile: VendorProfileSchema,
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
