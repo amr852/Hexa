@@ -9,7 +9,7 @@ const MyBazaars = () => {
   useEffect(() => {
     fetch('/api/my-bazaars') // Adjust endpoint as needed
       .then((res) => {
-        if (!res.ok) throw new Error('Failed to fetch my bazaars');
+        if (!res.ok) throw new Error('You are not participating in any the available bazaars');
         return res.json();
       })
       .then((data) => {
