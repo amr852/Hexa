@@ -1,6 +1,8 @@
 import User from "../models/User.js"; 
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { sendEmail } from "../utils/sendEmail.js";
+import crypto from "crypto";
 
 /**
  * @desc    Register a new user (GUC member or Vendor)
@@ -35,7 +37,7 @@ export const signup = async (req, res, next) => {
       passwordHash,
       role: "vendor",
       vendorProfile: { companyName },
-      verified: false // must be approved by admin later
+      verified: true // Vendors can log in directly without approval or email verification
     });
   } 
   else if (gucId && firstName && lastName) {
@@ -48,7 +50,7 @@ export const signup = async (req, res, next) => {
         lastName,
         gucId,
         role: "student",
-        verified: true // or false if admin approval is required
+        verified: false // Students must also verify their email
       });
     } else if (role != "student" && email.endsWith("@guc.edu.eg")) {
       // Staff signup
@@ -62,7 +64,7 @@ export const signup = async (req, res, next) => {
         verified: false
       });
     } else {
-      return res.status(400).json({ message: "GUC mail does NOT match with the role specified" });
+      return res.status(400).json({ message: "Invalid Email Format" });
     }
   }else{
     return res.status(400).json({ 
@@ -70,13 +72,55 @@ export const signup = async (req, res, next) => {
       });
   }
 
+    // --- Generate and send verification email if user is not pre-verified ---
+    // Do NOT send an email if the user is pending admin approval.
+    // The admin approval process will send the correct email later for both pending staff and vendors.
+    if (newUser.role === 'pending') {
+      await newUser.save();
+      newUser.passwordHash = undefined;
+      return res.status(201).json({
+        message: "Registration successful! Your account is now pending admin review and approval.",
+        user: newUser,
+      });
+    } else if (!newUser.verified) {
+      const verificationToken = crypto.randomBytes(32).toString("hex");
+      newUser.emailVerificationToken = verificationToken;
+      newUser.emailVerificationTokenExpires = Date.now() + 3600000; // 1 hour
+      
+      await newUser.save();
+
+      // The frontend URL should be in an environment variable
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+      const verificationUrl = `${frontendUrl}/verify-email/${verificationToken}`;
+      const emailHtml = `<h3>Hello ${newUser.firstName},</h3>
+       <p>Thank you for registering for the GUC Portal.</p>
+       <p>Your role is: <b>${newUser.role}</b></p>
+       <p>Please click the link below to verify your email address and activate your account:</p>
+       <p><a href="${verificationUrl}">${verificationUrl}</a></p>
+       <br />
+       <p>Best Regards,<br>GUC Portal Team</p>`;
+
+      await sendEmail(
+        newUser.email,
+        "Verify Your Email for GUC Portal",
+        emailHtml
+      );
+
+      // remove sensitive field
+      newUser.passwordHash = undefined;
+      return res.status(201).json({
+        message: "Registration successful! Please check your email to verify your account.",
+        user: newUser,
+      });
+    }
+
     await newUser.save();
 
     // remove sensitive field
     newUser.passwordHash = undefined;
 
     res.status(201).json({
-      message: "✅ User registered successfully.",
+      message: "✅ User registered successfully. You can now log in.",
       user: newUser,
     });
   } catch (error) {
@@ -105,6 +149,18 @@ export const login = async (req, res, next) => {
       return res.status(400).json({ message: "❌ Invalid credentials." });
     }
 
+    // --- Check if user is verified ---
+    if (!user.verified) {
+      // For pending staff, they can't verify until approved by an admin.
+      if (user.role === 'pending') {
+        return res.status(403).json({ 
+          message: "Your account is pending admin approval. You will receive an email once it's approved." 
+        });
+      }
+      // For other unverified users, send a specific error code.
+      return res.status(403).json({ code: 'ACCOUNT_NOT_VERIFIED', message: "Your account is not verified." });
+    }
+
     // --- Create JWT ---
     const token = jwt.sign(
       { id: user._id, role: user.role },
@@ -120,6 +176,97 @@ export const login = async (req, res, next) => {
       token,
       user,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Resend verification email
+ * @route   POST /api/auth/resend-verification
+ * @access  Public
+ */
+
+export const resendVerificationEmail = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ message: "Email is required." });
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase() });
+    if (!user) {
+      // Send a generic message to prevent user enumeration
+      return res.status(200).json({ message: "If an account with that email exists, a new verification link has been sent." });
+    }
+
+    if (user.verified) {
+      return res.status(400).json({ message: "This account is already verified." });
+    }
+
+    // Generate and save a new token
+    const verificationToken = crypto.randomBytes(32).toString("hex");
+    user.emailVerificationToken = verificationToken;
+    user.emailVerificationTokenExpires = Date.now() + 3600000; // 1 hour
+    await user.save();
+
+    // Send the new verification email
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+    const verificationUrl = `${frontendUrl}/verify-email/${verificationToken}`;
+    const emailHtml = `<h3>Hello ${user.firstName},</h3>
+       <p>We received a request to send a new verification link for your account.</p>
+       <p>Your assigned role: <b>${user.role}</b></p>
+       <p>Please click the link below to verify your email address and activate your account:</p>
+       <p><a href="${verificationUrl}">${verificationUrl}</a></p>
+       <br />
+       <p>Best Regards,<br>GUC Portal Team</p>`;
+
+    await sendEmail(user.email, "Action Required: Verify Your GUC Portal Email", emailHtml);
+
+    res.status(200).json({ message: "A new verification link has been sent to your email." });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Verify user's email
+ * @route   GET /api/auth/verify-email/:token
+ * @access  Public
+ */
+export const verifyEmail = async (req, res, next) => {
+  try {
+    const { token } = req.params;
+
+    // Find user by verification token and check if it's expired
+    const user = await User.findOne({
+      emailVerificationToken: token,
+      emailVerificationTokenExpires: { $gt: Date.now() },
+    });
+
+    if (!user) {
+      return res.status(400).json({ message: "Invalid or expired verification token." });
+    }
+
+    // Mark user as verified and save it
+    user.verified = true;
+    await user.save();
+
+    // Immediately send a success response to the client
+    res.status(200).json({ message: "Email verified successfully. You can now log in." });
+
+    // Invalidate the token after a 5-second delay in the background
+    setTimeout(async () => {
+      try {
+        // We find the user again to ensure we have the latest version before updating
+        const userToUpdate = await User.findById(user._id);
+        userToUpdate.emailVerificationToken = undefined;
+        userToUpdate.emailVerificationTokenExpires = undefined;
+        await userToUpdate.save();
+      } catch (e) {
+        console.error("Error clearing verification token after delay:", e);
+      }
+    }, 5000);
   } catch (error) {
     next(error);
   }
