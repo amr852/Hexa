@@ -9,6 +9,7 @@ import AccountNotVerified from "./pages/AccountNotVerified.jsx";
 import MyWorkshops from "./Pages/Professor/MyWorkshops.jsx";
 import CreateWorkshop from "./Pages/Professor/CreateWorkshop.jsx";
 import EditWorkshop from "./Pages/Professor/EditWorkshop.jsx";
+import AllUsers from "./Pages/Admin/AllUsers.jsx"; 
 
 // Protected Route for Admins
 const AdminRoute = ({ children }) => {
@@ -31,29 +32,42 @@ const ProfessorRoute = ({ children }) => {
 function App() {
   return (
     <Routes>
-      {/* Redirect base URL to the signup page for now */}
+      {/* --------------------- PUBLIC ROUTES --------------------- */}
       <Route path="/" element={<Navigate to="/login" />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/login" element={<Login />} />
       <Route path="/verify-email/:token" element={<VerifyEmail />} />
       <Route path="/account-not-verified" element={<AccountNotVerified />} />
 
-
-
-      {/* Admin-only route */}
+      {/* --------------------- ADMIN ROUTES (GROUPED) --------------------- */}
+      {/* Admin Dashboard */}
       <Route
         path="/admin"
         element={
           <AdminRoute>
             <>
-               <Header /> {/*Page header including logout button and user info */}
+              <Header /> {/* Page header including logout button and user info */}
               <AdminDashboard />
             </>
           </AdminRoute>
         }
       />
 
-      {/* Professor-only routes */}
+      {/* Admin: View All Users */}
+      <Route
+        path="/admin/users"
+        element={
+          <AdminRoute>
+            <>
+              <Header /> 
+              <AllUsers />
+            </>
+          </AdminRoute>
+        }
+      />
+
+      {/* --------------------- PROFESSOR ROUTES (GROUPED) --------------------- */}
+      {/* Professor: List Workshops */}
       <Route
         path="/professor/workshops"
         element={
@@ -62,6 +76,7 @@ function App() {
           </ProfessorRoute>
         }
       />
+      {/* Professor: Create Workshop */}
       <Route
         path="/professor/workshops/new"
         element={
@@ -70,6 +85,7 @@ function App() {
           </ProfessorRoute>
         }
       />
+      {/* Professor: Edit Workshop (most specific, put last) */}
       <Route
         path="/professor/workshops/edit/:id"
         element={
