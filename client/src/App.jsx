@@ -1,14 +1,25 @@
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
-import Signup from "./pages/Signup.jsx";
+import Signup from "./Pages/Signup.jsx";
 import AdminDashboard from "./Pages/Admin/AdminDashboard.jsx";
-import Login from "./pages/Login.jsx";
-
+import Login from "./Pages/Login.jsx";
+import MyWorkshops from "./Pages/Professor/MyWorkshops.jsx";
+import CreateWorkshop from "./Pages/Professor/CreateWorkshop.jsx";
+import EditWorkshop from "./Pages/Professor/EditWorkshop.jsx";
 
 // Protected Route for Admins
 const AdminRoute = ({ children }) => {
   const user = JSON.parse(localStorage.getItem("user")); // saved at login
   if (!user || user.role !== "admin") {
+    return <h1 style={{ color: "red", textAlign: "center" }}>❌ Access Denied</h1>;
+  }
+  return children;
+};
+
+// Protected Route for Professors
+const ProfessorRoute = ({ children }) => {
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (!user || user.role !== "professor") {
     return <h1 style={{ color: "red", textAlign: "center" }}>❌ Access Denied</h1>;
   }
   return children;
@@ -22,7 +33,6 @@ function App() {
       <Route path="/signup" element={<Signup />} />
       <Route path="/login" element={<Login />} />
 
-
       {/* Admin-only route */}
       <Route
         path="/admin"
@@ -30,6 +40,32 @@ function App() {
           <AdminRoute>
             <AdminDashboard />
           </AdminRoute>
+        }
+      />
+
+      {/* Professor-only routes */}
+      <Route
+        path="/professor/workshops"
+        element={
+          <ProfessorRoute>
+            <MyWorkshops />
+          </ProfessorRoute>
+        }
+      />
+      <Route
+        path="/professor/workshops/new"
+        element={
+          <ProfessorRoute>
+            <CreateWorkshop />
+          </ProfessorRoute>
+        }
+      />
+      <Route
+        path="/professor/workshops/edit/:id"
+        element={
+          <ProfessorRoute>
+            <EditWorkshop />
+          </ProfessorRoute>
         }
       />
     </Routes>
