@@ -1,5 +1,10 @@
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
+
+import AdminRoute from "./components/AdminRoute.jsx";
+import AccessDenied from "./components/AccessDenied.jsx"; 
+import ForgotPassword from "./Pages/ForgotPassword.jsx";
+import ResetPassword from "./Pages/ResetPassword.jsx";
 import Signup from "./Pages/Signup.jsx";
 import AdminDashboard from "./Pages/Admin/AdminDashboard.jsx";
 import Header from "./components/Header.jsx";
@@ -43,12 +48,19 @@ const StudentRoute = ({ children }) => {
 function App() {
   return (
     <Routes>
+      {/* Default redirect */}
       {/* --------------------- PUBLIC ROUTES --------------------- */}
       <Route path="/" element={<Navigate to="/login" />} />
+
+      {/* Auth-related routes */}
       <Route path="/signup" element={<Signup />} />
       <Route path="/login" element={<Login />} />
       <Route path="/verify-email/:token" element={<VerifyEmail />} />
       <Route path="/account-not-verified" element={<AccountNotVerified />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
+
+      {/* Admin-only route */}
 
       {/* --------------------- ADMIN ROUTES (GROUPED) --------------------- */}
       {/* Admin Dashboard */}
@@ -57,6 +69,7 @@ function App() {
         element={
           <AdminRoute>
             <>
+              <Header />
               <Header /> {/* Page header including logout button and user info */}
               <AdminDashboard />
             </>
@@ -64,6 +77,8 @@ function App() {
         }
       />
 
+      {/* Access Denied Page */}
+      <Route path="/access-denied" element={<AccessDenied />} />
       {/* Admin: View All Users */}
       <Route
         path="/admin/users"

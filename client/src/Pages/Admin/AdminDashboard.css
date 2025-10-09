@@ -1,29 +1,41 @@
+/* ====== Container ====== */
 .admin-container {
   display: flex;
   justify-content: center;
   align-items: flex-start;
   min-height: 100vh;
-  background-color: #eaf4fc; /* same as signup/login */
+  background: linear-gradient(135deg, #eaf4fc, #ffffff);
   font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   padding: 2rem;
+  animation: fadeIn 0.9s ease-in-out;
 }
 
+/* ====== Main Card ====== */
 .admin-card {
-  background: #fff;
-  padding: 2rem 3rem;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+  padding: 2.5rem 3rem;
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(30, 58, 138, 0.15);
   width: 100%;
-  max-width: 900px;
+  max-width: 1000px;
+  transform: translateY(15px);
+  animation: slideUp 0.8s ease-out;
 }
 
 .admin-card h2,
 .admin-card h3 {
-  color: #004070;
-  margin-bottom: 1.5rem;
+  color: #1E3A8A;
   text-align: center;
+  margin-bottom: 1.5rem;
+  font-weight: 700;
 }
 
+.admin-card h3 {
+  margin-top: 2rem;
+  font-size: 1.3rem;
+}
+
+/* ====== Create Admin Form ====== */
 .admin-form {
   display: flex;
   flex-wrap: wrap;
@@ -33,67 +45,163 @@
 
 .admin-form input,
 .admin-form select {
-  flex: 1 1 200px;
+  flex: 1 1 220px;
   padding: 0.75rem;
-  border: 1px solid #ccc;
-  border-radius: 6px;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
   font-size: 1rem;
-  transition: border-color 0.3s;
+  transition: border-color 0.3s, box-shadow 0.3s;
 }
 
 .admin-form input:focus,
 .admin-form select:focus {
-  border-color: #005a9c;
   outline: none;
+  border-color: #3B82F6;
+  box-shadow: 0 0 6px rgba(59, 130, 246, 0.4);
 }
 
 .admin-form button {
   flex: 1 1 100%;
-  padding: 0.85rem;
+  padding: 0.9rem;
   border: none;
-  border-radius: 6px;
-  background-color: #005a9c;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #1E3A8A, #3B82F6);
   color: white;
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: transform 0.2s ease, box-shadow 0.3s;
 }
 
 .admin-form button:hover {
-  background-color: #004070;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.25);
 }
 
+/* ====== Table ====== */
 .admin-table {
   width: 100%;
   border-collapse: collapse;
   margin-bottom: 2rem;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(30, 58, 138, 0.08);
 }
 
 .admin-table th,
 .admin-table td {
-  padding: 0.75rem;
-  border: 1px solid #ddd;
+  padding: 0.9rem 1rem;
   text-align: center;
+  border-bottom: 1px solid #E2E8F0;
+  font-size: 0.95rem;
+  color: #1E293B;
 }
 
 .admin-table th {
-  background-color: #f1f7fc;
-  color: #004070;
-  font-weight: 600;
+  background-color: #DBEAFE;
+  color: #1E3A8A;
+  font-weight: 700;
 }
 
+.admin-table tr:hover {
+  background-color: #F9FAFB;
+  transition: background-color 0.3s ease;
+}
+
+/* ====== Table Buttons ====== */
 .admin-table button {
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 0.9rem;
   border: none;
-  border-radius: 6px;
-  background-color: #005a9c;
+  border-radius: 8px;
+  background: #1E3A8A;
   color: white;
   cursor: pointer;
   font-size: 0.9rem;
-  transition: background-color 0.3s;
+  font-weight: 600;
+  margin: 0 0.3rem;
+  transition: transform 0.2s, box-shadow 0.3s, background 0.3s;
 }
 
 .admin-table button:hover {
-  background-color: #004070;
+  background: #3B82F6;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25);
+}
+
+.admin-table button:active {
+  transform: scale(0.97);
+}
+
+/* ====== Animations ====== */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ====== Responsive Design ====== */
+@media (max-width: 992px) {
+  .admin-card {
+    padding: 2rem;
+  }
+
+  .admin-form input,
+  .admin-form select {
+    flex: 1 1 100%;
+  }
+
+  .admin-table th,
+  .admin-table td {
+    padding: 0.7rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-card {
+    padding: 1.5rem;
+    max-width: 95%;
+  }
+
+  .admin-card h2 {
+    font-size: 1.6rem;
+  }
+
+  .admin-table {
+    font-size: 0.9rem;
+  }
+
+  .admin-table button {
+    padding: 0.4rem 0.7rem;
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-card {
+    padding: 1.2rem;
+  }
+
+  .admin-card h2 {
+    font-size: 1.3rem;
+  }
+
+  .admin-form button {
+    font-size: 0.95rem;
+  }
+
+  .admin-table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
 }
