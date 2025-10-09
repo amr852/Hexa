@@ -5,6 +5,7 @@ import eventsOfficeRoutes from './EventsOfficeRoutes.js';
 import gymSessionRoutes from './gymSessionRoutes.js';
 import tripsRoutes from './tripsRoutes.js';
 import bazaarRoutes from './bazaarRoutes.js';
+import workshopRoutes from './workshopRoutes.js';
 // Import other route files as you create them
 // import eventRoutes from './events.routes.js';
 // import userRoutes from './users.routes.js';
@@ -22,7 +23,7 @@ router.use("/events-office", eventsOfficeRoutes);
 router.use('/gym-sessions',gymSessionRoutes);
 router.use("/trips", tripsRoutes);
 router.use("/bazaar", bazaarRoutes)
-
+router.use("/workshop",workshopRoutes);
 
 
 // router.use('/events', eventRoutes);
