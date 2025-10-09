@@ -3,7 +3,7 @@ import authRoutes from './auth.routes.js';
 import adminRoutes from './adminRoutes.js';
 import eventsOfficeRoutes from './EventsOfficeRoutes.js';
 import gymSessionRoutes from './gymSessionRoutes.js';
-
+import tripsRoutes from './tripsRoutes.js';
 // Import other route files as you create them
 // import eventRoutes from './events.routes.js';
 // import userRoutes from './users.routes.js';
@@ -19,8 +19,10 @@ router.use('/auth', authRoutes);
 router.use("/admin", adminRoutes);
 router.use("/events-office", eventsOfficeRoutes);
 router.use('/gym-sessions',gymSessionRoutes);
+router.use("/trips", tripsRoutes);
 
 // router.use('/events', eventRoutes);
 // router.use('/users', userRoutes);
+
 
 export default router;
