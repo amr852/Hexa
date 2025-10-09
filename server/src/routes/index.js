@@ -6,8 +6,11 @@ import gymSessionRoutes from './gymSessionRoutes.js';
 import tripsRoutes from './tripsRoutes.js';
 import bazaarRoutes from './bazaarRoutes.js';
 // Import other route files as you create them
+import userRoutes from './userRoutes.js';
+import professorRoutes from './professorRoutes.js';
+import studentRoutes from './studentRoutes.js';
 // import eventRoutes from './events.routes.js';
-// import userRoutes from './users.routes.js';
+
 
 const router = Router();
 
@@ -26,7 +29,9 @@ router.use("/bazaar", bazaarRoutes)
 
 
 // router.use('/events', eventRoutes);
-// router.use('/users', userRoutes);
+router.use('/users', userRoutes);
+router.use('/professor', professorRoutes);
+router.use('/student', studentRoutes);
 
 
 export default router;

@@ -1,0 +1,146 @@
+/* ====== Container ====== */
+.not-verified-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #eaf4fc, #ffffff);
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  animation: fadeIn 0.8s ease-in-out;
+  padding: 1rem;
+}
+
+/* ====== Verification Box ====== */
+.not-verified-box {
+  background: #ffffff;
+  padding: 2.5rem 3rem;
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(30, 58, 138, 0.15);
+  text-align: center;
+  width: 100%;
+  max-width: 440px;
+  transform: translateY(20px);
+  animation: slideUp 0.8s ease-out;
+}
+
+.not-verified-box h2 {
+  color: #1E3A8A;
+  margin-bottom: 1.2rem;
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.not-verified-box p {
+  color: #1E293B;
+  margin-bottom: 1rem;
+  line-height: 1.6;
+  font-size: 1rem;
+}
+
+/* ====== Messages ====== */
+.message {
+  padding: 1rem;
+  border-radius: 8px;
+  margin-bottom: 1.2rem;
+  font-weight: 500;
+  font-size: 0.95rem;
+  animation: fadeIn 0.4s ease;
+}
+
+.message.success {
+  background-color: #D1FAE5;
+  color: #065F46;
+  border: 1px solid #6EE7B7;
+}
+
+.message.error {
+  background-color: #FEE2E2;
+  color: #DC2626;
+  border: 1px solid #FCA5A5;
+}
+
+/* ====== Resend Button ====== */
+.resend-btn {
+  width: 100%;
+  padding: 0.85rem;
+  background: linear-gradient(90deg, #1E3A8A, #3B82F6);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 0.5rem;
+  margin-bottom: 1.5rem;
+  transition: transform 0.2s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+}
+
+.resend-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.25);
+}
+
+.resend-btn:disabled {
+  background: #9CA3AF;
+  cursor: not-allowed;
+}
+
+/* ====== Back to Login Link ====== */
+.back-to-login {
+  color: #3B82F6;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.3s;
+}
+
+.back-to-login:hover {
+  color: #1E3A8A;
+  text-decoration: underline;
+}
+
+/* ====== Animations ====== */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(50px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ====== Responsive Design ====== */
+@media (max-width: 768px) {
+  .not-verified-box {
+    padding: 2rem;
+    max-width: 90%;
+  }
+
+  .not-verified-box h2 {
+    font-size: 1.5rem;
+  }
+
+  .not-verified-box p {
+    font-size: 0.95rem;
+  }
+
+  .resend-btn {
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .not-verified-box {
+    padding: 1.5rem;
+  }
+
+  .not-verified-box h2 {
+    font-size: 1.3rem;
+  }
+}

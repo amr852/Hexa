@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import Header from "../../components/Header";
 import "./AdminDashboard.css";
+import { useNavigate } from "react-router-dom";
 
 function AdminDashboard() {
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", password: "", role: "admin" });
   const [users, setUsers] = useState([]);
   const [pendingStaff, setPendingStaff] = useState([]);
   const token = localStorage.getItem("token");
+  const navigate = useNavigate(); // <--- ADD THIS LINE
 
   const fetchUsers = async () => {
     try {
@@ -73,6 +76,17 @@ function AdminDashboard() {
       <div className="admin-card">
         <h2>Admin Dashboard</h2>
 
+        {/* Top Bar */}
+        <div className="admin-topbar">
+          <h3>Manage System Users & Staff</h3>
+          <button 
+            onClick={() => navigate('/admin/users')} 
+            className="view-users-btn"
+          >
+            View All System Users
+          </button>
+        </div>
+
         {/* Create Admin/Events Office Form */}
         <form className="admin-form" onSubmit={handleCreate}>
           <input type="text" name="firstName" placeholder="First Name" value={form.firstName} onChange={handleChange} required />
@@ -85,6 +99,7 @@ function AdminDashboard() {
           </select>
           <button type="submit">Create Account</button>
         </form>
+
 
         {/* Existing Admins */}
         <h3>Existing Admin / Events Office Accounts</h3>
