@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import authRoutes from './auth.routes.js';
 import adminRoutes from './adminRoutes.js';
-import eventsOfficeRoutes from './EventsOfficeRoutes.js';
+import EventsOfficeRoutes from './EventsOfficeRoutes.js';
 import gymSessionRoutes from './gymSessionRoutes.js';
 import tripsRoutes from './tripsRoutes.js';
 import bazaarRoutes from './bazaarRoutes.js';
@@ -18,7 +18,7 @@ router.get('/', (req, res) => {
 
 router.use('/auth', authRoutes);
 router.use("/admin", adminRoutes);
-router.use("/events-office", eventsOfficeRoutes);
+router.use("/events-office", EventsOfficeRoutes);
 router.use('/gym-sessions',gymSessionRoutes);
 router.use("/trips", tripsRoutes);
 router.use("/bazaar", bazaarRoutes)
