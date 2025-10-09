@@ -8,6 +8,7 @@ const AttendeeSchema = new Schema({
 })
 
 const BazaarAppSchema = new Schema({
+    status: {type:String, enum:['accepted','pending','rejected']},
     attendees:{type: [AttendeeSchema], required: true},
     size:{type: String, required: true, enum:['2x2','4x4']}
 

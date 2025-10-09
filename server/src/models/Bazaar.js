@@ -12,10 +12,6 @@ const BazaarSchema = new Schema({
     location:{type: String, required:true},
     short_description:{type: String, required:true},
     registrationdeadline:{type: Date, required:true}
-
-
-
-
 })
 
 
