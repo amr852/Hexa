@@ -24,6 +24,8 @@ const UserSchema = new Schema({
   emailVerificationToken: { type: String },
   emailVerificationTokenExpires: { type: Date },
   vendorProfile: VendorProfileSchema,
+  passwordResetToken: { type: String },
+  passwordResetExpires: { type: Date },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
 });

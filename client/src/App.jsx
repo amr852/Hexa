@@ -3,10 +3,11 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Signup from "./pages/Signup.jsx";
 import AdminDashboard from "./Pages/Admin/AdminDashboard.jsx";
 import Header from "./components/Header.jsx";
-import Login from "./pages/Login.jsx";
+import Login from "./Pages/Login.jsx";
 import VerifyEmail from "./pages/VerifyEmail.jsx";
 import AccountNotVerified from "./pages/AccountNotVerified.jsx";
-
+import ForgotPassword from "./Pages/ForgotPassword.jsx";
+import ResetPassword from "./Pages/ResetPassword.jsx";
 
 // Protected Route for Admins
 const AdminRoute = ({ children }) => {
@@ -26,7 +27,8 @@ function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/verify-email/:token" element={<VerifyEmail />} />
       <Route path="/account-not-verified" element={<AccountNotVerified />} />
-
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
 
 
       {/* Admin-only route */}
