@@ -10,6 +10,7 @@ import MyWorkshops from "./Pages/Professor/MyWorkshops.jsx";
 import CreateWorkshop from "./Pages/Professor/CreateWorkshop.jsx";
 import EditWorkshop from "./Pages/Professor/EditWorkshop.jsx";
 import AllUsers from "./Pages/Admin/AllUsers.jsx"; 
+import ViewCourts from "./pages/Student/ViewCourts.jsx"; 
 
 // Protected Route for Admins
 const AdminRoute = ({ children }) => {
@@ -28,6 +29,16 @@ const ProfessorRoute = ({ children }) => {
   }
   return children;
 };
+
+// Protected Route for Students <-- NEW ROUTE WRAPPER ADDED
+const StudentRoute = ({ children }) => {
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (!user || user.role !== "student") {
+    return <h1 style={{ color: "red", textAlign: "center" }}>❌ Access Denied: Students Only</h1>;
+  }
+  return children;
+};
+
 
 function App() {
   return (
@@ -94,6 +105,19 @@ function App() {
           </ProfessorRoute>
         }
       />
+
+      {/* --------------------- STUDENT ROUTES (NEW) --------------------- */}
+      {/* Student: View Court Availability */}
+      <Route
+        path="/student/courts"
+        element={
+          <StudentRoute>
+            <Header /> 
+            <ViewCourts />
+          </StudentRoute>
+        }
+      />
+      
     </Routes>
   );
 }
