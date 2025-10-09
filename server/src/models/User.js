@@ -26,7 +26,7 @@ const UserSchema = new Schema({
   updatedAt: { type: Date, default: Date.now }
 });
 
-UserSchema.index({ email: 1 });
+
 UserSchema.pre('save', function(next){ this.updatedAt = Date.now(); next(); });
 
 export default mongoose.model('User', UserSchema);

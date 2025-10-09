@@ -16,10 +16,9 @@ import './models/Document.js';
 import './models/Poll.js';
 import './models/Court.js';
 import './models/GymSession.js';
+import './models/Conference.js';
 
-
-
-
+// --- Load Routes ---
 
 
 import apiRouter from './routes/index.js';

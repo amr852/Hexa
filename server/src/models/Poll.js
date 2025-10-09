@@ -13,4 +13,5 @@ const PollSchema = new Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
+
 export default mongoose.model('Poll', PollSchema);
