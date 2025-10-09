@@ -8,7 +8,7 @@ export async function createSession(req, res){
 
     }catch (error) {
   console.error("Error creating gym session:", error);
-  res.status(400).json({ message: 'Gym session can not be created', error: error.message });
+  res.status(400).json({ message: 'Gym session can not be created :c', error: error.message });
 }
 
 }
