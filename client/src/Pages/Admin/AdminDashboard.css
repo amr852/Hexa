@@ -1,4 +1,4 @@
-/* ====== Container ====== */
+/* ====== Page Container ====== */
 .admin-container {
   display: flex;
   justify-content: center;
@@ -17,25 +17,56 @@
   border-radius: 16px;
   box-shadow: 0 8px 28px rgba(30, 58, 138, 0.15);
   width: 100%;
-  max-width: 1000px;
+  max-width: 1100px;
   transform: translateY(15px);
   animation: slideUp 0.8s ease-out;
 }
 
-.admin-card h2,
-.admin-card h3 {
-  color: #1E3A8A;
+/* ====== Page Title ====== */
+.admin-card h2 {
   text-align: center;
-  margin-bottom: 1.5rem;
+  color: #1E3A8A;
+  font-size: 2rem;
   font-weight: 700;
+  margin-bottom: 1rem;
 }
 
-.admin-card h3 {
-  margin-top: 2rem;
-  font-size: 1.3rem;
+/* ====== Top Action Bar ====== */
+.admin-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f9fafb;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 1rem 1.5rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 3px 10px rgba(30, 58, 138, 0.05);
 }
 
-/* ====== Create Admin Form ====== */
+.admin-topbar h3 {
+  color: #1E293B;
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.view-users-btn {
+  background: linear-gradient(90deg, #1E3A8A, #3B82F6);
+  color: #fff;
+  padding: 0.8rem 1.5rem;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.3s ease;
+}
+
+.view-users-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.25);
+}
+
+/* ====== Create Account Form ====== */
 .admin-form {
   display: flex;
   flex-wrap: wrap;
@@ -78,7 +109,16 @@
   box-shadow: 0 6px 16px rgba(30, 58, 138, 0.25);
 }
 
-/* ====== Table ====== */
+/* ====== Table Section ====== */
+.admin-card h3 {
+  color: #1E3A8A;
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
 .admin-table {
   width: 100%;
   border-collapse: collapse;
@@ -128,10 +168,6 @@
   box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25);
 }
 
-.admin-table button:active {
-  transform: scale(0.97);
-}
-
 /* ====== Animations ====== */
 @keyframes fadeIn {
   from { opacity: 0; }
@@ -149,54 +185,35 @@
   }
 }
 
-/* ====== Responsive Design ====== */
+/* ====== Responsive ====== */
 @media (max-width: 992px) {
   .admin-card {
     padding: 2rem;
+  }
+
+  .admin-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .view-users-btn {
+    width: 100%;
   }
 
   .admin-form input,
   .admin-form select {
     flex: 1 1 100%;
   }
-
-  .admin-table th,
-  .admin-table td {
-    padding: 0.7rem;
-  }
-}
-
-@media (max-width: 768px) {
-  .admin-card {
-    padding: 1.5rem;
-    max-width: 95%;
-  }
-
-  .admin-card h2 {
-    font-size: 1.6rem;
-  }
-
-  .admin-table {
-    font-size: 0.9rem;
-  }
-
-  .admin-table button {
-    padding: 0.4rem 0.7rem;
-    font-size: 0.85rem;
-  }
 }
 
 @media (max-width: 480px) {
   .admin-card {
-    padding: 1.2rem;
+    padding: 1.5rem;
   }
 
   .admin-card h2 {
-    font-size: 1.3rem;
-  }
-
-  .admin-form button {
-    font-size: 0.95rem;
+    font-size: 1.5rem;
   }
 
   .admin-table {

@@ -1,0 +1,233 @@
+import Event from "../models/Event.js";
+
+/**
+ * Create Workshop
+ */
+export const createWorkshop = async (req, res, next) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Access denied. Professors only." });
+    }
+
+    const {
+      title,
+      description,
+      agenda,
+      startDate,
+      startTime,
+      endDate,
+      endTime,
+      location,
+      capacity,
+      registrationDeadline,
+      faculty,
+      professors,
+      budget,
+      fundingSource,
+      resources
+    } = req.body;
+
+    // --- Validation ---
+    if (!title) return res.status(400).json({ message: "Workshop title is required" });
+    if (!startDate || !endDate)
+      return res.status(400).json({ message: "Start and end date/time are required" });
+    if (!startTime || !endTime)
+      return res.status(400).json({ message: "Start and end times are required" });
+
+    const startDateTime = new Date(startDate);
+    const endDateTime = new Date(endDate);
+    if (endDateTime <= startDateTime)
+      return res.status(400).json({ message: "End date/time must be after start date/time" });
+
+    if (!location?.campus)
+      return res.status(400).json({ message: "Location (campus) is required" });
+    if (!["GUC Cairo", "GUC Berlin"].includes(location.campus))
+      return res.status(400).json({ message: "Campus must be either 'GUC Cairo' or 'GUC Berlin'" });
+
+    if (!capacity || capacity < 1)
+      return res.status(400).json({ message: "Capacity must be at least 1" });
+    if (!registrationDeadline)
+      return res.status(400).json({ message: "Registration deadline is required" });
+    if (!faculty)
+      return res.status(400).json({ message: "Faculty is required" });
+    if (!Array.isArray(professors) || professors.length === 0)
+      return res.status(400).json({ message: "At least one professor must be listed" });
+    if (!fundingSource)
+      return res.status(400).json({ message: "Funding source is required" });
+    if (!["external", "GUC"].includes(fundingSource))
+      return res.status(400).json({ message: "Funding source must be either 'external' or 'GUC'" });
+
+    const newWorkshop = new Event({
+      title,
+      description,
+      type: "workshop",
+      organizer: req.user.id,
+      startDate,
+      endDate,
+      location,
+      capacity,
+      spotsRemaining: capacity,
+      status: "pending",
+      meta: {
+        startTime,
+        endTime,
+        agenda,
+        faculty,
+        professors,
+        budget,
+        fundingSource,
+        resources,
+        registrationDeadline
+      }
+    });
+
+    await newWorkshop.save();
+    res.status(201).json({
+      message: "✅ Workshop created successfully",
+      workshop: newWorkshop
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * View Workshops Created by Professor
+ */
+export const viewMyWorkshops = async (req, res, next) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Access denied. Professors only." });
+    }
+
+    const workshops = await Event.find({ organizer: req.user.id, type: "workshop" })
+      .sort({ createdAt: -1 });
+
+    res.json({
+      message: "Workshops retrieved successfully",
+      total: workshops.length,
+      workshops
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Edit Workshop
+ */
+export const editWorkshop = async (req, res, next) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Access denied. Professors only." });
+    }
+
+    const { workshopId } = req.params;
+    const updates = req.body;
+
+    const allowedFields = [
+      "title",
+      "description",
+      "startDate",
+      "endDate",
+      "location",
+      "capacity",
+      "registrationDeadline",
+      "meta"
+    ];
+
+    // --- Filter only allowed fields ---
+    const filteredUpdates = {};
+    for (let key of allowedFields) {
+      if (updates[key] !== undefined) {
+        filteredUpdates[key] = updates[key];
+      }
+    }
+
+    // --- Validate ---
+    if (filteredUpdates.capacity && filteredUpdates.capacity < 1)
+      return res.status(400).json({ message: "Capacity must be at least 1" });
+
+    if (filteredUpdates.startDate || filteredUpdates.endDate) {
+      const workshop = await Event.findById(workshopId).select("startDate endDate");
+      if (!workshop) return res.status(404).json({ message: "Workshop not found" });
+
+      const newStart = new Date(filteredUpdates.startDate || workshop.startDate);
+      const newEnd = new Date(filteredUpdates.endDate || workshop.endDate);
+
+      if (newEnd <= newStart)
+        return res.status(400).json({ message: "End date/time must be after start date/time" });
+    }
+
+    if (filteredUpdates.location?.campus) {
+      if (!["GUC Cairo", "GUC Berlin"].includes(filteredUpdates.location.campus)) {
+        return res.status(400).json({ message: "Campus must be either 'GUC Cairo' or 'GUC Berlin'" });
+      }
+    }
+
+    if (filteredUpdates.meta?.fundingSource) {
+      if (!["external", "GUC"].includes(filteredUpdates.meta.fundingSource)) {
+        return res.status(400).json({ message: "Funding source must be either 'external' or 'GUC'" });
+      }
+    }
+
+    const updatedWorkshop = await Event.findOneAndUpdate(
+      { _id: workshopId, organizer: req.user.id, type: "workshop" },
+      { $set: filteredUpdates },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedWorkshop)
+      return res.status(404).json({ message: "Workshop not found or no permission" });
+
+    res.json({ message: "✅ Workshop updated successfully", workshop: updatedWorkshop });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getWorkshopById = async (req, res, next) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Access denied. Professors only." });
+    }
+
+    const { workshopId } = req.params;
+
+    const workshop = await Event.findOne({
+      _id: workshopId,
+      organizer: req.user.id,
+      type: "workshop"
+    });
+
+    if (!workshop) {
+      return res.status(404).json({ message: "Workshop not found or you don’t have permission." });
+    }
+
+    res.json({
+      message: "Workshop retrieved successfully",
+      workshop
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+export const deleteWorkshop = async (req, res, next) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Access denied. Professors only." });
+    }
+    const {workshopId} = req.params;
+    const workshop = await Event.findOneAndDelete({
+      _id: workshopId,
+      organizer: req.user.id,
+      type: "workshop"
+    })
+    if(!workshop){
+      return res.status(400).json({ message: "Workshop not Found or Does not exist" });
+    }
+  res.json({ message: "✅ Workshop deleted successfully", workshop });
+  } catch (err) {
+    next(err);  
+}
+}

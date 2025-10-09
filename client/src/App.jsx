@@ -1,25 +1,46 @@
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 
-import Signup from "./pages/Signup.jsx";
+import AdminRoute from "./components/AdminRoute.jsx"; // ✅ already defined elsewhere
+import AccessDenied from "./components/AccessDenied.jsx"; 
+import ForgotPassword from "./Pages/ForgotPassword.jsx";
+import ResetPassword from "./Pages/ResetPassword.jsx";
+import Signup from "./Pages/Signup.jsx";
 import AdminDashboard from "./Pages/Admin/AdminDashboard.jsx";
 import Header from "./components/Header.jsx";
-import AdminRoute from "./components/AdminRoute.jsx";
-import AccessDenied from "./components/AccessDenied.jsx"; 
-
 import Login from "./Pages/Login.jsx";
 import VerifyEmail from "./pages/VerifyEmail.jsx";
 import AccountNotVerified from "./pages/AccountNotVerified.jsx";
-import ForgotPassword from "./Pages/ForgotPassword.jsx";
-import ResetPassword from "./Pages/ResetPassword.jsx";
+import MyWorkshops from "./Pages/Professor/MyWorkshops.jsx";
+import CreateWorkshop from "./Pages/Professor/CreateWorkshop.jsx";
+import EditWorkshop from "./Pages/Professor/EditWorkshop.jsx";
+import AllUsers from "./Pages/Admin/AllUsers.jsx"; 
+import ViewCourts from "./pages/Student/ViewCourts.jsx"; 
+
+// ✅ Protected Route for Professors
+const ProfessorRoute = ({ children }) => {
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (!user || user.role !== "professor") {
+    return <Navigate to="/access-denied" replace />;
+  }
+  return children;
+};
+
+// ✅ Protected Route for Students
+const StudentRoute = ({ children }) => {
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (!user || user.role !== "student") {
+    return <Navigate to="/access-denied" replace />;
+  }
+  return children;
+};
 
 function App() {
   return (
     <Routes>
-      {/* Default redirect */}
+      {/* --------------------- PUBLIC ROUTES --------------------- */}
       <Route path="/" element={<Navigate to="/login" />} />
 
-      {/* Auth-related routes */}
       <Route path="/signup" element={<Signup />} />
       <Route path="/login" element={<Login />} />
       <Route path="/verify-email/:token" element={<VerifyEmail />} />
@@ -27,7 +48,7 @@ function App() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password/:token" element={<ResetPassword />} />
 
-      {/* Admin-only route */}
+      {/* --------------------- ADMIN ROUTES --------------------- */}
       <Route
         path="/admin"
         element={
@@ -39,9 +60,59 @@ function App() {
           </AdminRoute>
         }
       />
+      <Route
+        path="/admin/users"
+        element={
+          <AdminRoute>
+            <>
+              <Header />
+              <AllUsers />
+            </>
+          </AdminRoute>
+        }
+      />
 
       {/* Access Denied Page */}
       <Route path="/access-denied" element={<AccessDenied />} />
+
+      {/* --------------------- PROFESSOR ROUTES --------------------- */}
+      <Route
+        path="/professor/workshops"
+        element={
+          <ProfessorRoute>
+            <MyWorkshops />
+          </ProfessorRoute>
+        }
+      />
+      <Route
+        path="/professor/workshops/new"
+        element={
+          <ProfessorRoute>
+            <CreateWorkshop />
+          </ProfessorRoute>
+        }
+      />
+      <Route
+        path="/professor/workshops/edit/:id"
+        element={
+          <ProfessorRoute>
+            <EditWorkshop />
+          </ProfessorRoute>
+        }
+      />
+
+      {/* --------------------- STUDENT ROUTES --------------------- */}
+      <Route
+        path="/student/courts"
+        element={
+          <StudentRoute>
+            <>
+              <Header />
+              <ViewCourts />
+            </>
+          </StudentRoute>
+        }
+      />
     </Routes>
   );
 }
