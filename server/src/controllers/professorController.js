@@ -1,5 +1,8 @@
 import Event from "../models/Event.js";
 
+/**
+ * Create Workshop
+ */
 export const createWorkshop = async (req, res, next) => {
   try {
     if (req.user.role !== "professor") {
@@ -9,11 +12,11 @@ export const createWorkshop = async (req, res, next) => {
     const {
       title,
       description,
-      agenda,  // ✅ Added full agenda
+      agenda,
       startDate,
-      startTime,  // ✅ Added start time
+      startTime,
       endDate,
-      endTime,    // ✅ Added end time
+      endTime,
       location,
       capacity,
       registrationDeadline,
@@ -24,44 +27,35 @@ export const createWorkshop = async (req, res, next) => {
       resources
     } = req.body;
 
-    // --- Basic Validation ---
+    // --- Validation ---
     if (!title) return res.status(400).json({ message: "Workshop title is required" });
-    if (!startDate || !endDate) return res.status(400).json({ message: "Start and end dates are required" });
-    if (!startTime || !endTime) return res.status(400).json({ message: "Start and end times are required" });
-    
-    if (new Date(endDate) < new Date(startDate)) {
-      return res.status(400).json({ message: "End date must be after or same as start date" });
-    }
-    
-    if (new Date(endDate).getTime() === new Date(startDate).getTime() && endTime <= startTime) {
-      return res.status(400).json({ message: "End time must be after start time on the same day" });
-    }
+    if (!startDate || !endDate)
+      return res.status(400).json({ message: "Start and end date/time are required" });
+    if (!startTime || !endTime)
+      return res.status(400).json({ message: "Start and end times are required" });
 
-    if (!location || !location.campus) {
+    const startDateTime = new Date(startDate);
+    const endDateTime = new Date(endDate);
+    if (endDateTime <= startDateTime)
+      return res.status(400).json({ message: "End date/time must be after start date/time" });
+
+    if (!location?.campus)
       return res.status(400).json({ message: "Location (campus) is required" });
-    }
-    
-    // ✅ Validate campus is either GUC Cairo or GUC Berlin
-    if (!["GUC Cairo", "GUC Berlin"].includes(location.campus)) {
+    if (!["GUC Cairo", "GUC Berlin"].includes(location.campus))
       return res.status(400).json({ message: "Campus must be either 'GUC Cairo' or 'GUC Berlin'" });
-    }
 
-    if (!capacity || capacity < 1) {
+    if (!capacity || capacity < 1)
       return res.status(400).json({ message: "Capacity must be at least 1" });
-    }
-    if (!registrationDeadline) {
+    if (!registrationDeadline)
       return res.status(400).json({ message: "Registration deadline is required" });
-    }
-    if (!faculty) return res.status(400).json({ message: "Faculty is required" });
-    if (!professors || !Array.isArray(professors) || professors.length === 0) {
+    if (!faculty)
+      return res.status(400).json({ message: "Faculty is required" });
+    if (!Array.isArray(professors) || professors.length === 0)
       return res.status(400).json({ message: "At least one professor must be listed" });
-    }
-    if (!fundingSource) return res.status(400).json({ message: "Funding source is required" });
-    
-    // ✅ Validate funding source
-    if (!["external", "GUC"].includes(fundingSource)) {
+    if (!fundingSource)
+      return res.status(400).json({ message: "Funding source is required" });
+    if (!["external", "GUC"].includes(fundingSource))
       return res.status(400).json({ message: "Funding source must be either 'external' or 'GUC'" });
-    }
 
     const newWorkshop = new Event({
       title,
@@ -75,9 +69,9 @@ export const createWorkshop = async (req, res, next) => {
       spotsRemaining: capacity,
       status: "pending",
       meta: {
-        startTime,        // ✅ Added
-        endTime,          // ✅ Added
-        agenda,           // ✅ Added full agenda
+        startTime,
+        endTime,
+        agenda,
         faculty,
         professors,
         budget,
@@ -88,12 +82,18 @@ export const createWorkshop = async (req, res, next) => {
     });
 
     await newWorkshop.save();
-    res.status(201).json({ message: "✅ Workshop created successfully", workshop: newWorkshop });
+    res.status(201).json({
+      message: "✅ Workshop created successfully",
+      workshop: newWorkshop
+    });
   } catch (err) {
     next(err);
   }
 };
 
+/**
+ * View Workshops Created by Professor
+ */
 export const viewMyWorkshops = async (req, res, next) => {
   try {
     if (req.user.role !== "professor") {
@@ -113,6 +113,9 @@ export const viewMyWorkshops = async (req, res, next) => {
   }
 };
 
+/**
+ * Edit Workshop
+ */
 export const editWorkshop = async (req, res, next) => {
   try {
     if (req.user.role !== "professor") {
@@ -122,7 +125,6 @@ export const editWorkshop = async (req, res, next) => {
     const { workshopId } = req.params;
     const updates = req.body;
 
-    // ✅ Updated allowed fields to include new ones
     const allowedFields = [
       "title",
       "description",
@@ -131,60 +133,101 @@ export const editWorkshop = async (req, res, next) => {
       "location",
       "capacity",
       "registrationDeadline",
-      "meta.startTime",      // ✅ Added
-      "meta.endTime",        // ✅ Added
-      "meta.agenda",         // ✅ Added
-      "meta.faculty",
-      "meta.professors",
-      "meta.budget",
-      "meta.fundingSource",
-      "meta.resources"
+      "meta"
     ];
 
+    // --- Filter only allowed fields ---
     const filteredUpdates = {};
-    for (let key of Object.keys(updates)) {
-      if (allowedFields.includes(key)) {
+    for (let key of allowedFields) {
+      if (updates[key] !== undefined) {
         filteredUpdates[key] = updates[key];
       }
     }
 
-    // --- Validation ---
-    if (filteredUpdates.endDate && filteredUpdates.startDate) {
-      if (new Date(filteredUpdates.endDate) < new Date(filteredUpdates.startDate)) {
-        return res.status(400).json({ message: "End date must be after or same as start date" });
-      }
-    }
-
-    if (filteredUpdates.capacity && filteredUpdates.capacity < 1) {
+    // --- Validate ---
+    if (filteredUpdates.capacity && filteredUpdates.capacity < 1)
       return res.status(400).json({ message: "Capacity must be at least 1" });
+
+    if (filteredUpdates.startDate || filteredUpdates.endDate) {
+      const workshop = await Event.findById(workshopId).select("startDate endDate");
+      if (!workshop) return res.status(404).json({ message: "Workshop not found" });
+
+      const newStart = new Date(filteredUpdates.startDate || workshop.startDate);
+      const newEnd = new Date(filteredUpdates.endDate || workshop.endDate);
+
+      if (newEnd <= newStart)
+        return res.status(400).json({ message: "End date/time must be after start date/time" });
     }
 
-    // ✅ Validate campus if being updated
-    if (filteredUpdates.location && filteredUpdates.location.campus) {
+    if (filteredUpdates.location?.campus) {
       if (!["GUC Cairo", "GUC Berlin"].includes(filteredUpdates.location.campus)) {
         return res.status(400).json({ message: "Campus must be either 'GUC Cairo' or 'GUC Berlin'" });
       }
     }
 
-    // ✅ Validate funding source if being updated
-    if (filteredUpdates["meta.fundingSource"]) {
-      if (!["external", "GUC"].includes(filteredUpdates["meta.fundingSource"])) {
+    if (filteredUpdates.meta?.fundingSource) {
+      if (!["external", "GUC"].includes(filteredUpdates.meta.fundingSource)) {
         return res.status(400).json({ message: "Funding source must be either 'external' or 'GUC'" });
       }
     }
 
-    const workshop = await Event.findOneAndUpdate(
+    const updatedWorkshop = await Event.findOneAndUpdate(
       { _id: workshopId, organizer: req.user.id, type: "workshop" },
       { $set: filteredUpdates },
       { new: true, runValidators: true }
     );
 
-    if (!workshop) {
+    if (!updatedWorkshop)
       return res.status(404).json({ message: "Workshop not found or no permission" });
-    }
 
-    res.json({ message: "✅ Workshop updated successfully", workshop });
+    res.json({ message: "✅ Workshop updated successfully", workshop: updatedWorkshop });
   } catch (err) {
     next(err);
   }
 };
+
+export const getWorkshopById = async (req, res, next) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Access denied. Professors only." });
+    }
+
+    const { workshopId } = req.params;
+
+    const workshop = await Event.findOne({
+      _id: workshopId,
+      organizer: req.user.id,
+      type: "workshop"
+    });
+
+    if (!workshop) {
+      return res.status(404).json({ message: "Workshop not found or you don’t have permission." });
+    }
+
+    res.json({
+      message: "Workshop retrieved successfully",
+      workshop
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+export const deleteWorkshop = async (req, res, next) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Access denied. Professors only." });
+    }
+    const {workshopId} = req.params;
+    const workshop = await Event.findOneAndDelete({
+      _id: workshopId,
+      organizer: req.user.id,
+      type: "workshop"
+    })
+    if(!workshop){
+      return res.status(400).json({ message: "Workshop not Found or Does not exist" });
+    }
+  res.json({ message: "✅ Workshop deleted successfully", workshop });
+  } catch (err) {
+    next(err);  
+}
+}
