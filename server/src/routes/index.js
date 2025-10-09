@@ -21,6 +21,8 @@ router.use("/events-office", eventsOfficeRoutes);
 router.use('/gym-sessions',gymSessionRoutes);
 router.use("/trips", tripsRoutes);
 
+
+
 // router.use('/events', eventRoutes);
 // router.use('/users', userRoutes);
 
