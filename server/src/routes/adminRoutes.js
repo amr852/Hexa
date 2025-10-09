@@ -4,10 +4,11 @@ import User from "../models/User.js";
 import { authMiddleware, isAdmin } from "../middleware/auth.js";
 import crypto from "crypto";
 import { sendEmail } from "../utils/sendEmail.js";
+import { ViewAllUsers } from "../controllers/AdminController.js";
 
 
 const router = express.Router();
-
+router.get("/users", authMiddleware, isAdmin, ViewAllUsers);
 // Only Admin can create Admin or Events Office accounts
 router.post("/create", authMiddleware, isAdmin, async (req, res) => {
   try {
@@ -94,7 +95,7 @@ router.put("/approve/:id", authMiddleware, isAdmin, async (req, res) => {
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
     const verificationUrl = `${frontendUrl}/verify-email/${verificationToken}`;
 
-    // ✅ Send approval and verification email
+    // Send approval and verification email
     await sendEmail(
       user.email,
       "Your GUC Account has been Approved",
