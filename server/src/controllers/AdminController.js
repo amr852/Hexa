@@ -23,4 +23,3 @@ export const ViewAllUsers = async (req, res, next) => {
     next(err);
   }
 };
-// ... other exports (if any)

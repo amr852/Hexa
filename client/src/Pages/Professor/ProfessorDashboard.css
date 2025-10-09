@@ -1,56 +1,166 @@
+/* ====== Base Container ====== */
 .professor-page {
-  max-width: 800px;
-  margin: 40px auto;
-  background: #1e1e1e;
-  padding: 20px;
-  border-radius: 12px;
-  color: #fff;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #eaf4fc, #ffffff);
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  padding: 2.5rem;
+  animation: fadeIn 0.8s ease-in-out;
 }
 
+/* ====== Page Title ====== */
 .title {
+  color: #1E3A8A;
   text-align: center;
-  margin-bottom: 20px;
-  font-size: 1.8rem;
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 1.5rem;
 }
 
+/* ====== Create Button ====== */
+.create-btn {
+  display: block;
+  margin: 0 auto 2rem auto;
+  background: linear-gradient(90deg, #1E3A8A, #3B82F6);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.85rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.3s ease;
+}
+
+.create-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.25);
+}
+
+/* ====== Workshops Table ====== */
 .professor-table {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 20px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(30, 58, 138, 0.1);
+  background-color: #ffffff;
+  animation: slideUp 0.8s ease-out;
 }
 
 .professor-table th,
 .professor-table td {
-  border: 1px solid #444;
-  padding: 10px;
+  padding: 0.9rem 1rem;
   text-align: center;
+  border-bottom: 1px solid #E2E8F0;
+  font-size: 0.95rem;
+  color: #1E293B;
 }
 
-.professor-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.professor-table th {
+  background-color: #DBEAFE;
+  color: #1E3A8A;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
-.professor-form input,
-.professor-form textarea {
-  padding: 10px;
-  border-radius: 6px;
-  border: none;
-  outline: none;
+.professor-table tr:hover {
+  background-color: #F9FAFB;
+  transition: background-color 0.3s ease;
 }
 
-.create-btn,
+/* ====== Buttons (Edit/Delete) ====== */
 .edit-btn {
-  padding: 10px 20px;
-  background: #0078ff;
-  border: none;
+  background-color: #3B82F6;
   color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem 0.9rem;
+  font-weight: 600;
   cursor: pointer;
-  border-radius: 8px;
+  transition: background-color 0.3s ease, transform 0.2s ease;
 }
 
-.create-btn:hover,
 .edit-btn:hover {
-  background: #005fcc;
+  background-color: #1E3A8A;
+  transform: translateY(-2px);
+}
+
+.delete-btn {
+  background-color: #DC2626;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.delete-btn:hover {
+  background-color: #B91C1C;
+  transform: translateY(-2px);
+}
+
+/* ====== No Workshops State ====== */
+.professor-table td[colspan="6"] {
+  text-align: center;
+  color: #6B7280;
+  font-style: italic;
+  padding: 1.5rem;
+}
+
+/* ====== Animations ====== */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ====== Responsive Design ====== */
+@media (max-width: 992px) {
+  .professor-page {
+    padding: 1.5rem;
+  }
+
+  .create-btn {
+    width: 100%;
+  }
+
+  .professor-table th,
+  .professor-table td {
+    padding: 0.7rem;
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .professor-table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .title {
+    font-size: 1.6rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .title {
+    font-size: 1.4rem;
+  }
+
+  .create-btn {
+    font-size: 0.95rem;
+  }
 }

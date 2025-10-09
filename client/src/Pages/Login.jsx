@@ -24,8 +24,10 @@ function Login() {
       localStorage.setItem("user", JSON.stringify(res.data.user));
 
       // Redirect based on role
-      if (res.data.user.role === "admin") {
+      if (res.data?.user?.role === "admin") {
         navigate("/admin");
+      } else if (res.data?.user?.role === "professor") {
+        navigate("/professor/workshops");
       } else {
         navigate("/");
       }

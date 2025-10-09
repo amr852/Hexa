@@ -1,8 +1,12 @@
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
-import AdminRoute from "./components/AdminRoute.jsx"; // ✅ already defined elsewhere
-import AccessDenied from "./components/AccessDenied.jsx"; 
+import AdminRoute from "./components/AdminRoute.jsx";
+import ProfessorRoute from "./components/ProfessorRoute.jsx";
+
+import AccessDenied from "./components/AccessDenied.jsx";
 import ForgotPassword from "./Pages/ForgotPassword.jsx";
 import ResetPassword from "./Pages/ResetPassword.jsx";
 import Signup from "./Pages/Signup.jsx";
@@ -14,17 +18,8 @@ import AccountNotVerified from "./pages/AccountNotVerified.jsx";
 import MyWorkshops from "./Pages/Professor/MyWorkshops.jsx";
 import CreateWorkshop from "./Pages/Professor/CreateWorkshop.jsx";
 import EditWorkshop from "./Pages/Professor/EditWorkshop.jsx";
-import AllUsers from "./Pages/Admin/AllUsers.jsx"; 
-import ViewCourts from "./pages/Student/ViewCourts.jsx"; 
-
-// ✅ Protected Route for Professors
-const ProfessorRoute = ({ children }) => {
-  const user = JSON.parse(localStorage.getItem("user"));
-  if (!user || user.role !== "professor") {
-    return <Navigate to="/access-denied" replace />;
-  }
-  return children;
-};
+import AllUsers from "./Pages/Admin/AllUsers.jsx";
+import ViewCourts from "./pages/Student/ViewCourts.jsx";
 
 // ✅ Protected Route for Students
 const StudentRoute = ({ children }) => {
@@ -37,83 +32,100 @@ const StudentRoute = ({ children }) => {
 
 function App() {
   return (
-    <Routes>
-      {/* --------------------- PUBLIC ROUTES --------------------- */}
-      <Route path="/" element={<Navigate to="/login" />} />
+    <>
+      {/* ✅ Toastify container (available globally for all routes) */}
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        hideProgressBar={false}
+        newestOnTop={true}
+        closeOnClick
+        pauseOnHover
+        draggable
+        theme="colored" // or "light" if you prefer
+      />
 
-      <Route path="/signup" element={<Signup />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/verify-email/:token" element={<VerifyEmail />} />
-      <Route path="/account-not-verified" element={<AccountNotVerified />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password/:token" element={<ResetPassword />} />
+      {/* --------------------- ROUTES --------------------- */}
+      <Routes>
+        {/* --------------------- PUBLIC ROUTES --------------------- */}
+        <Route path="/" element={<Navigate to="/login" />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/verify-email/:token" element={<VerifyEmail />} />
+        <Route path="/account-not-verified" element={<AccountNotVerified />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password/:token" element={<ResetPassword />} />
 
-      {/* --------------------- ADMIN ROUTES --------------------- */}
-      <Route
-        path="/admin"
-        element={
-          <AdminRoute>
-            <>
+        {/* --------------------- ADMIN ROUTES --------------------- */}
+        <Route
+          path="/admin"
+          element={
+            <AdminRoute>
+              <>
+                <Header />
+                <AdminDashboard />
+              </>
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <AdminRoute>
+              <>
+                <Header />
+                <AllUsers />
+              </>
+            </AdminRoute>
+          }
+        />
+
+        {/* --------------------- PROFESSOR ROUTES --------------------- */}
+        <Route
+          path="/professor/workshops"
+          element={
+            <ProfessorRoute>
               <Header />
-              <AdminDashboard />
-            </>
-          </AdminRoute>
-        }
-      />
-      <Route
-        path="/admin/users"
-        element={
-          <AdminRoute>
-            <>
+              <MyWorkshops />
+            </ProfessorRoute>
+          }
+        />
+        <Route
+          path="/professor/workshops/new"
+          element={
+            <ProfessorRoute>
               <Header />
-              <AllUsers />
-            </>
-          </AdminRoute>
-        }
-      />
-
-      {/* Access Denied Page */}
-      <Route path="/access-denied" element={<AccessDenied />} />
-
-      {/* --------------------- PROFESSOR ROUTES --------------------- */}
-      <Route
-        path="/professor/workshops"
-        element={
-          <ProfessorRoute>
-            <MyWorkshops />
-          </ProfessorRoute>
-        }
-      />
-      <Route
-        path="/professor/workshops/new"
-        element={
-          <ProfessorRoute>
-            <CreateWorkshop />
-          </ProfessorRoute>
-        }
-      />
-      <Route
-        path="/professor/workshops/edit/:id"
-        element={
-          <ProfessorRoute>
-            <EditWorkshop />
-          </ProfessorRoute>
-        }
-      />
-
-      {/* --------------------- STUDENT ROUTES --------------------- */}
-      <Route
-        path="/student/courts"
-        element={
-          <StudentRoute>
-            <>
+              <CreateWorkshop />
+            </ProfessorRoute>
+          }
+        />
+        <Route
+          path="/professor/workshops/edit/:id"
+          element={
+            <ProfessorRoute>
               <Header />
-              <ViewCourts />
-            </>
-          </StudentRoute>
-        }
-      />
-    </Routes>
+              <EditWorkshop />
+            </ProfessorRoute>
+          }
+        />
+
+        {/* --------------------- STUDENT ROUTES --------------------- */}
+        <Route
+          path="/student/courts"
+          element={
+            <StudentRoute>
+              <>
+                <Header />
+                <ViewCourts />
+              </>
+            </StudentRoute>
+          }
+        />
+
+        {/* --------------------- ACCESS DENIED --------------------- */}
+        <Route path="/access-denied" element={<AccessDenied />} />
+      </Routes>
+    </>
   );
 }
 
