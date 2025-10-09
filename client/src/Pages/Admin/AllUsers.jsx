@@ -54,20 +54,20 @@ export default function AllUsers() {
         <table className="admin-table">
           <thead>
             <tr>
-              <th>Name</th>
+              <th>Name / Company Name</th>
               <th>Email</th>
               <th>Role</th>
-              <th>GUC ID / Company</th>
+              <th>GUC ID</th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody>
             {users.map((u) => (
               <tr key={u._id}>
-                <td>{u.firstName} {u.lastName}</td>
+                <td>{u.firstName} {u.lastName}  {u.vendorProfile?.companyName}</td>
                 <td>{u.email}</td>
                 <td>{u.role}</td>
-                <td>{u.gucId || u.vendorProfile?.companyName || 'N/A'}</td>
+                <td>{u.gucId ||'N/A'}</td>
                 <td style={{ color: u.status === 'blocked' ? 'red' : (u.role === 'pending' ? 'orange' : 'green'), fontWeight: 'bold' }}>
                   {u.status || 'active'}
                 </td>
