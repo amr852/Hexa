@@ -77,6 +77,10 @@ function Login() {
         <p className="redirect-link">
           Don't have an account? <Link to="/signup">Sign Up</Link>
         </p>
+        <p className="redirect-link">
+          <Link to="/forgot-password">Forgot Password?</Link>
+        </p>
+
       </form>
     </div>
   );
