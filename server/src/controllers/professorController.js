@@ -212,4 +212,22 @@ export const getWorkshopById = async (req, res, next) => {
     next(err);
   }
 };
-
+export const deleteWorkshop = async (req, res, next) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Access denied. Professors only." });
+    }
+    const {workshopId} = req.params;
+    const workshop = await Event.findOneAndDelete({
+      _id: workshopId,
+      organizer: req.user.id,
+      type: "workshop"
+    })
+    if(!workshop){
+      return res.status(400).json({ message: "Workshop not Found or Does not exist" });
+    }
+  res.json({ message: "✅ Workshop deleted successfully", workshop });
+  } catch (err) {
+    next(err);  
+}
+}
