@@ -1,0 +1,56 @@
+.professor-page {
+  max-width: 800px;
+  margin: 40px auto;
+  background: #1e1e1e;
+  padding: 20px;
+  border-radius: 12px;
+  color: #fff;
+}
+
+.title {
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 1.8rem;
+}
+
+.professor-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+
+.professor-table th,
+.professor-table td {
+  border: 1px solid #444;
+  padding: 10px;
+  text-align: center;
+}
+
+.professor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.professor-form input,
+.professor-form textarea {
+  padding: 10px;
+  border-radius: 6px;
+  border: none;
+  outline: none;
+}
+
+.create-btn,
+.edit-btn {
+  padding: 10px 20px;
+  background: #0078ff;
+  border: none;
+  color: white;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.create-btn:hover,
+.edit-btn:hover {
+  background: #005fcc;
+}

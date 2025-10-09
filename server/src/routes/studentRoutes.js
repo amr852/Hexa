@@ -1,9 +1,12 @@
+// server/routes/studentRoutes.js
+
 import express from "express";
 import { authMiddleware, isStudent } from "../middleware/auth.js";
 import { viewCourtsAvailability } from "../controllers/studentController.js";
 
 const router = express.Router();
 
-router.get("/courts/availability", authMiddleware,isStudent,viewCourtsAvailability);
+// This route is correct for the frontend's API call: /api/student/courts/availability
+router.get("/courts/availability", authMiddleware, isStudent, viewCourtsAvailability);
 
 export default router;
