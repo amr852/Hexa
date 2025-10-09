@@ -95,7 +95,7 @@ router.put("/approve/:id", authMiddleware, isAdmin, async (req, res) => {
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
     const verificationUrl = `${frontendUrl}/verify-email/${verificationToken}`;
 
-    // ✅ Send approval and verification email
+    // Send approval and verification email
     await sendEmail(
       user.email,
       "Your GUC Account has been Approved",

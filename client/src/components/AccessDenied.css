@@ -1,0 +1,106 @@
+/* ====== Page Container ====== */
+.access-denied-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #eaf4fc, #ffffff);
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  animation: fadeIn 0.8s ease-in-out;
+  text-align: center;
+  padding: 1rem;
+}
+
+/* ====== Error Box ====== */
+.access-denied-box {
+  background: #ffffff;
+  padding: 2.5rem 3rem;
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(30, 58, 138, 0.15);
+  transform: translateY(20px);
+  animation: slideUp 0.8s ease-out;
+  max-width: 480px;
+  width: 100%;
+}
+
+/* ====== Icon / Emoji ====== */
+.access-denied-icon {
+  font-size: 3rem;
+  color: #DC2626;
+  margin-bottom: 1rem;
+}
+
+/* ====== Heading ====== */
+.access-denied-box h1 {
+  color: #DC2626;
+  font-size: 1.8rem;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+/* ====== Subtext ====== */
+.access-denied-box p {
+  color: #1E293B;
+  font-size: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+/* ====== Button (optional navigation) ====== */
+.access-denied-btn {
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(90deg, #1E3A8A, #3B82F6);
+  color: #fff;
+  font-weight: 600;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.3s ease;
+}
+
+.access-denied-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.25);
+}
+
+/* ====== Animations ====== */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(50px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ====== Responsive Design ====== */
+@media (max-width: 768px) {
+  .access-denied-box {
+    padding: 2rem;
+  }
+
+  .access-denied-box h1 {
+    font-size: 1.5rem;
+  }
+
+  .access-denied-box p {
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .access-denied-box {
+    padding: 1.5rem;
+  }
+
+  .access-denied-box h1 {
+    font-size: 1.3rem;
+  }
+}

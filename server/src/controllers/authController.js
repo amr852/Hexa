@@ -271,3 +271,94 @@ export const verifyEmail = async (req, res, next) => {
     next(error);
   }
 };
+
+/**
+ * @desc    Send password reset email
+ * @route   POST /api/auth/forgot-password
+ * @access  Public
+ */
+export const forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+
+    // Check user exists
+    const user = await User.findOne({ email: email.toLowerCase() });
+    if (!user) {
+      return res.status(404).json({ message: "❌ No account found with that email." });
+    }
+
+    // Generate token
+    const resetToken = crypto.randomBytes(32).toString("hex");
+    const frontendBase = process.env.FRONTEND_URL || "http://localhost:5173";
+    const resetUrl = `${frontendBase}/reset-password/${resetToken}`;
+
+    // Hash token before saving
+    const hashedToken = crypto.createHash("sha256").update(resetToken).digest("hex");
+
+    user.passwordResetToken = hashedToken;
+    user.passwordResetExpires = Date.now() + 15 * 60 * 1000; // 15 minutes
+    await user.save();
+
+    // Send email
+    const message = `
+      <h2>Password Reset Request</h2>
+      <p>You requested to reset your password. Click below to set a new password:</p>
+      <p>
+        <a href="${resetUrl}" 
+          style="background:#0066cc;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;"
+          target="_blank">Reset Password</a>
+      </p>
+      <p>If the button doesn’t work, copy and paste this URL in your browser:</p>
+      <p>${resetUrl}</p>
+    `;
+
+    await sendEmail(
+      user.email,
+      "Password Reset Request",
+      message,
+    );
+
+    res.json({ message: "Password reset email sent successfully." });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Reset password using token
+ * @route   POST /api/auth/reset-password/:token
+ * @access  Public
+ */
+export const resetPassword = async (req, res, next) => {
+  try {
+    const { token } = req.params;
+    const { password } = req.body;
+
+    // Hash received token
+    const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
+
+    // Find matching user with valid token
+    const user = await User.findOne({
+      passwordResetToken: hashedToken,
+      passwordResetExpires: { $gt: Date.now() },
+    });
+
+    if (!user) {
+      return res.status(400).json({ message: "Invalid or expired reset token." });
+    }
+
+    // Hash new password
+    const salt = await bcrypt.genSalt(10);
+    user.passwordHash = await bcrypt.hash(password, salt);
+
+    // Clear reset fields
+    user.passwordResetToken = undefined;
+    user.passwordResetExpires = undefined;
+
+    await user.save();
+
+    res.json({ message: "Password has been reset successfully." });
+  } catch (error) {
+    next(error);
+  }
+};
