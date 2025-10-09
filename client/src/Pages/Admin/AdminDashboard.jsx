@@ -75,14 +75,17 @@ function AdminDashboard() {
     <div className="admin-container">
       <div className="admin-card">
         <h2>Admin Dashboard</h2>
-         <button 
-          onClick={() => navigate('/admin/users')} 
-          className="admin-form button" 
-          style={{ margin: '0 0 1.5rem 0', width: '100%', flex: '1 1 100%' }}
-        >
-          View All System Users
-        </button>
-        {/* END OF NEW BUTTON */}
+
+        {/* Top Bar */}
+        <div className="admin-topbar">
+          <h3>Manage System Users & Staff</h3>
+          <button 
+            onClick={() => navigate('/admin/users')} 
+            className="view-users-btn"
+          >
+            View All System Users
+          </button>
+        </div>
 
         {/* Create Admin/Events Office Form */}
         <form className="admin-form" onSubmit={handleCreate}>
@@ -96,6 +99,7 @@ function AdminDashboard() {
           </select>
           <button type="submit">Create Account</button>
         </form>
+
 
         {/* Existing Admins */}
         <h3>Existing Admin / Events Office Accounts</h3>

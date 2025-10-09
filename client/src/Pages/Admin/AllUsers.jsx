@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 // Use the same CSS as the Admin Dashboard for consistent styling
-import "./AdminDashboard.css"; 
+import "./AllUsers.css"; 
 
 export default function AllUsers() {
   const [users, setUsers] = useState([]);
@@ -44,12 +44,11 @@ export default function AllUsers() {
         
         {/* Button to return to the main dashboard */}
         <button 
-          onClick={() => navigate('/admin')} 
-          className="admin-form button" 
-          style={{ margin: '1rem 0 2rem', maxWidth: '200px' }}
-        >
-          &larr; Back to Dashboard
-        </button>
+            onClick={() => navigate('/admin')} 
+            className="back-btn"
+            >
+            ← Back to Dashboard
+            </button>
         
         <table className="admin-table">
           <thead>
