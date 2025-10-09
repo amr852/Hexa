@@ -1,23 +1,21 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import "./Login.css";
 
 function ForgotPassword() {
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    setMessage("");
 
     try {
       const res = await axios.post("/api/auth/forgot-password", { email });
-      setMessage(res.data.message || "✅ Check your email for the reset link.");
+      toast.success(res.data.message || "Check your email for the reset link.");
     } catch (err) {
-      setError(err.response?.data?.message || "❌ Failed to send reset link.");
+      toast.error(err.response?.data?.message || "❌ Failed to send reset link.");
     }
   };
 
@@ -25,9 +23,6 @@ function ForgotPassword() {
     <div className="login-container">
       <form className="login-form" onSubmit={handleSubmit}>
         <h2>Forgot Password</h2>
-
-        {error && <div className="error-message">{error}</div>}
-        {message && <div className="success-message">{message}</div>}
 
         <div className="form-group">
           <label>Email Address</label>
@@ -40,14 +35,21 @@ function ForgotPassword() {
           />
         </div>
 
-        <button type="submit" className="login-btn">Send Reset Link</button>
+        <button type="submit" className="login-btn">
+          Send Reset Link
+        </button>
 
         <p className="redirect-link">
           <Link to="/login">← Back to Login</Link>
         </p>
       </form>
+
+      {/* Toast Container */}
+      <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} />
     </div>
   );
 }
+
+
 
 export default ForgotPassword;

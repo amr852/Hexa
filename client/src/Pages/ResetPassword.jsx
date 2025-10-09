@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { useParams, Link, useNavigate } from "react-router-dom";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import "./Login.css";
 
 function ResetPassword() {
@@ -8,24 +10,23 @@ function ResetPassword() {
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    setMessage("");
 
     if (password !== confirmPassword) {
-      return setError("Passwords do not match!");
+      toast.error("❌ Passwords do not match!");
+      return;
     }
 
     try {
       const res = await axios.post(`/api/auth/reset-password/${token}`, { password });
-      setMessage(res.data.message || "✅ Password has been reset.");
-      setTimeout(() => navigate("/login"), 2000);
+      toast.success(res.data.message || "✅ Password has been reset successfully.");
+
+      // Redirect to login after short delay
+      setTimeout(() => navigate("/login"), 2500);
     } catch (err) {
-      setError(err.response?.data?.message || "❌ Reset failed.");
+      toast.error(err.response?.data?.message || "❌ Password reset failed.");
     }
   };
 
@@ -33,9 +34,6 @@ function ResetPassword() {
     <div className="login-container">
       <form className="login-form" onSubmit={handleSubmit}>
         <h2>Reset Password</h2>
-
-        {error && <div className="error-message">{error}</div>}
-        {message && <div className="success-message">{message}</div>}
 
         <div className="form-group">
           <label>New Password</label>
@@ -65,6 +63,9 @@ function ResetPassword() {
           <Link to="/login">← Back to Login</Link>
         </p>
       </form>
+
+      {/* Toast Container */}
+      <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} />
     </div>
   );
 }

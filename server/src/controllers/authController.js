@@ -318,7 +318,7 @@ export const forgotPassword = async (req, res, next) => {
       message,
     );
 
-    res.json({ message: "✅ Password reset email sent successfully." });
+    res.json({ message: "Password reset email sent successfully." });
   } catch (error) {
     next(error);
   }
@@ -344,7 +344,7 @@ export const resetPassword = async (req, res, next) => {
     });
 
     if (!user) {
-      return res.status(400).json({ message: "❌ Invalid or expired reset token." });
+      return res.status(400).json({ message: "Invalid or expired reset token." });
     }
 
     // Hash new password
@@ -357,7 +357,7 @@ export const resetPassword = async (req, res, next) => {
 
     await user.save();
 
-    res.json({ message: "✅ Password has been reset successfully." });
+    res.json({ message: "Password has been reset successfully." });
   } catch (error) {
     next(error);
   }
