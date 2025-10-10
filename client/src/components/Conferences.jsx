@@ -26,21 +26,21 @@ function Conferences() {
   if (!conference) return <h2>Conference not found</h2>;
 
   return (
-    <div style={{ padding: "20px" }}>
-      <h1>{conference.name}</h1>
+    <div style={{ padding: "20px" , textAlign: "center"}}>
+      <h1>{conference.title}</h1>
       <p>
         <strong>Start:</strong>{" "}
-        {new Date(conference.startdate).toLocaleString()}
+        {new Date(conference.startDate).toLocaleString()}
         <br />
         <strong>End:</strong>{" "}
-        {new Date(conference.enddate).toLocaleString()}
+        {new Date(conference.endDate).toLocaleString()}
       </p>
-      <p><strong>Short Description:</strong> {conference.shortDesc}</p>
-      <p><strong>Full Agenda:</strong> {conference.fullAgenda}</p>
-      <p><strong>Budget:</strong> {conference.budget} EGP</p>
-      <p><strong>Funding Source:</strong> {conference.sourceFund}</p>
-      <p><strong>Extra Resources:</strong> {conference.extras}</p>
-      <a href={conference.link} target="_blank" rel="noopener noreferrer">
+      <p><strong>Short Description:</strong> {conference.description}</p>
+      <p><strong>Full Agenda:</strong> {conference.meta.fullAgenda}</p>
+      <p><strong>Budget:</strong> {conference.meta.budget} EGP</p>
+      <p><strong>Funding Source:</strong> {conference.meta.fundingSource}</p>
+      <p><strong>Extra Resources:</strong> {conference.meta.extras}</p>
+      <a href={conference.meta.link} target="_blank" rel="noopener noreferrer">
         Visit Official Conference Site
       </a>
       <br /><br />

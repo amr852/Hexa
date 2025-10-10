@@ -27,7 +27,7 @@ const ConferenceSchema = Joi.object({
  
 export async function createConference(req, res, next) {
   try {
-    const { value, error } = ConferenceSchema.validate(req.body);
+    const { value, error } = ConferenceSchema.validate(req.body );
     if (error) return res.status(400).json({ message: error.message });
     
     const { title, startdate, enddate, time, shortDesc, fullAgenda, link, budget, sourceFund, extras } = value;
@@ -38,7 +38,7 @@ export async function createConference(req, res, next) {
       endDate: enddate,
       description: shortDesc,
       type: 'conference',
-      organizer: req.user.id,
+      organizer: "68de98dd6e7cbadae4a695e6",
       meta: {
         time: time,
         fullAgenda: fullAgenda,
@@ -79,6 +79,14 @@ export async function getConference(req, res, next) {
 export async function updateConference(req, res, next) {
   try {
     const { id } = req.params;
+    const event = await Event.findOne({ _id: id, type: 'conference' });
+    if (!event) return res.status(404).json({ message: 'Conference not found' });
+
+    // Allow update only if user is the organizer or an admin
+    if (event.organizer.toString() !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Forbidden: You are not authorized to update this conference' });
+    }
+
     const doc = await Event.findOneAndUpdate(
       { _id: id, type: 'conference' },
       req.body,
@@ -94,6 +102,13 @@ export async function updateConference(req, res, next) {
 export async function deleteConference(req, res, next) {
   try {
     const { id } = req.params;
+    const event = await Event.findOne({ _id: id, type: 'conference' });
+    if (!event) return res.status(404).json({ message: "Conference not found" });
+
+    // Allow delete only if user is the organizer or an admin
+    if (event.organizer.toString() !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Forbidden: You are not authorized to delete this conference' });
+    }
     const doc = await Event.findOneAndDelete({ _id: id, type: 'conference' });
     if (!doc) {
       return res.status(404).json({ message: "Conference not found" });
@@ -102,4 +117,5 @@ export async function deleteConference(req, res, next) {
   } catch (err) {
     next(err);
   }
+  
 }

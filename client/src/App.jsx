@@ -21,6 +21,9 @@ import EditWorkshop from "./Pages/Professor/EditWorkshop.jsx";
 import AllUsers from "./Pages/Admin/AllUsers.jsx";
 import ViewCourts from "./pages/Student/ViewCourts.jsx";
 
+import ConfDetails from "./components/ConfDetails";
+import Conferences from "./components/Conferences";
+
 // ✅ Protected Route for Students
 const StudentRoute = ({ children }) => {
   const user = JSON.parse(localStorage.getItem("user"));
@@ -124,6 +127,9 @@ function App() {
 
         {/* --------------------- ACCESS DENIED --------------------- */}
         <Route path="/access-denied" element={<AccessDenied />} />
+
+        <Route path="/conferences" element={<ConfDetails />} />
+        <Route path="/conference/:id" element={<Conferences />} />
       </Routes>
     </>
   );

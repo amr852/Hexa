@@ -24,7 +24,7 @@ function ConfDetails() {
   if (loading) return <h2>Loading...</h2>;
 
   return (
-    <div style={{ padding: "20px" }}>
+    <div style={{ padding: "20px" , textAlign: "center"}}>
       <h1>Conferences</h1>
 
       {conferences.length === 0 ? (
@@ -48,7 +48,7 @@ function ConfDetails() {
               </p>
               <p>{c.conferenceDetails?.shortDescription || c.shortDesc}</p>
               <a
-                href={c.conferenceDetails?.websiteLink || c.link}
+                href={c.conferenceDetails?.websiteLink || c.meta.link}
                 target="_blank"
                 rel="noopener noreferrer"
               >
