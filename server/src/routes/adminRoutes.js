@@ -2,11 +2,13 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import { authMiddleware, isAdmin } from "../middleware/auth.js";
+import crypto from "crypto";
 import { sendEmail } from "../utils/sendEmail.js";
+import { ViewAllUsers } from "../controllers/AdminController.js";
 
 
 const router = express.Router();
-
+router.get("/users", authMiddleware, isAdmin, ViewAllUsers);
 // Only Admin can create Admin or Events Office accounts
 router.post("/create", authMiddleware, isAdmin, async (req, res) => {
   try {
@@ -82,22 +84,31 @@ router.put("/approve/:id", authMiddleware, isAdmin, async (req, res) => {
     if (!user) return res.status(404).json({ msg: "❌ User not found" });
 
     user.role = role;
-    user.verified = true;
+    // Don't auto-verify. Instead, generate a token for them to verify their email.
+    const verificationToken = crypto.randomBytes(32).toString("hex");
+    user.emailVerificationToken = verificationToken;
+    user.emailVerificationTokenExpires = Date.now() + 3600000; // Token expires in 1 hour
+
     await user.save();
 
-    // ✅ Send verification email
+    // Construct the verification URL. Use an environment variable for the base URL.
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+    const verificationUrl = `${frontendUrl}/verify-email/${verificationToken}`;
+
+    // Send approval and verification email
     await sendEmail(
       user.email,
       "Your GUC Account has been Approved",
       `<h3>Hello ${user.firstName},</h3>
        <p>Your account has been approved by the Admin team.</p>
        <p>Your assigned role: <b>${role}</b></p>
-       <p>You can now log in and start using the system.</p>
+       <p>Please click the link below to verify your email address and activate your account:</p>
+       <p><a href="${verificationUrl}">${verificationUrl}</a></p>
        <br />
-       <p>Best Regards,<br>${process.env.APP_NAME} Team</p>`
+       <p>Best Regards,<br>GUC Portal Team</p>`
     );
 
-    res.json({ msg: "✅ User approved and email sent", user });
+    res.json({ msg: "✅ User approved and verification email sent", user });
   } catch (err) {
     console.error(err);
     res.status(500).json({ msg: "❌ Server error" });

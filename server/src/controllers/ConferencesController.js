@@ -1,8 +1,9 @@
 import Joi from "joi";
 import Conference from "../models/Conference.js";
+import Event from "../models/Event.js";
 
 const ConferenceSchema = Joi.object({
-  name: Joi.string().min(2).required(),
+  title: Joi.string().min(2).required(),
   startdate: Joi.date().required(),
   enddate: Joi.date().required(),
   time: Joi.string()
@@ -26,10 +27,28 @@ const ConferenceSchema = Joi.object({
  
 export async function createConference(req, res, next) {
   try {
-
     const { value, error } = ConferenceSchema.validate(req.body);
     if (error) return res.status(400).json({ message: error.message });
-    const doc = await Conference.create({ ...value});
+    
+    const { title, startdate, enddate, time, shortDesc, fullAgenda, link, budget, sourceFund, extras } = value;
+    
+    const doc = await Event.create({ 
+      title: title,
+      startDate: startdate,
+      endDate: enddate,
+      description: shortDesc,
+      type: 'conference',
+      organizer: req.user.id,
+      meta: {
+        time: time,
+        fullAgenda: fullAgenda,
+        link: link,
+        budget: budget,
+        fundingSource: sourceFund,
+        extras: extras
+      }
+    });
+    
     res.status(201).json({ Conference: doc });
   } catch (err) {
     if (err.code === 11000) return res.status(409).json({ message: 'Duplicate Conference for this merchant' });
@@ -39,7 +58,7 @@ export async function createConference(req, res, next) {
 
 export async function getAllConferences(req, res, next) {
   try {
-    const doc = await Conference.find();
+    const doc = await Event.find({ type: 'conference' });
     res.status(200).json({ Conference: doc });
   } catch (err) {
     next(err);
@@ -48,36 +67,39 @@ export async function getAllConferences(req, res, next) {
 
 export async function getConference(req, res, next) {
   try {
-    const {id} = req.params;
-    const doc = await Conference.findById(id);
+    const { id } = req.params;
+    const doc = await Event.findOne({ _id: id, type: 'conference' });
     if (!doc) return res.status(404).json({ message: 'Conference not found' });
-    res.status(200).json({ Conference: doc });  
-  }
-  catch (err) {
+    res.status(200).json({ Conference: doc });
+  } catch (err) {
     next(err);
   }
 }
 
 export async function updateConference(req, res, next) {
-  try{
-    const {id} = req.params;
-    const doc = await Conference.findByIdAndUpdate(id, req.body, {new: true , runValidators: true});
-    res.status(200).json({ Conference: doc});
-  }catch(err){
+  try {
+    const { id } = req.params;
+    const doc = await Event.findOneAndUpdate(
+      { _id: id, type: 'conference' },
+      req.body,
+      { new: true, runValidators: true }
+    );
+    if (!doc) return res.status(404).json({ message: 'Conference not found' });
+    res.status(200).json({ Conference: doc });
+  } catch (err) {
     next(err);
   }
 }
 
 export async function deleteConference(req, res, next) {
-  try{
-    const {id} = req.params;
-    const doc = await Conference.findByIdAndDelete(id);
+  try {
+    const { id } = req.params;
+    const doc = await Event.findOneAndDelete({ _id: id, type: 'conference' });
     if (!doc) {
       return res.status(404).json({ message: "Conference not found" });
     }
-    res.status(200).json({ message: "Conference deleted successfully"});    
-  }
-  catch(err){
+    res.status(200).json({ message: "Conference deleted successfully" });
+  } catch (err) {
     next(err);
   }
 }

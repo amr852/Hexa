@@ -3,9 +3,6 @@ import morgan from 'morgan';
 import cors from 'cors';
 
 // --- Load Mongoose Models ---
-// By importing these files, you register the schemas with Mongoose.
-// When the database connection is established in index.js, Mongoose will
-// ensure the corresponding collections exist in the 'Hexa' database.
 import './models/User.js';
 import './models/Event.js';
 import './models/Rating.js';
@@ -25,16 +22,20 @@ import apiRouter from './routes/index.js';
 
 const app = express();
 
-// Enable CORS for all routes. This should be one of the first middleware.
-app.use(cors());
+// ✅ CORS configuration — allow your React frontend to talk to Node backend
+app.use(
+  cors({
+    origin: "http://localhost:5173", // Vite frontend
+    credentials: true, // allow cookies/tokens if needed
+  })
+);
 
-
-
+// Middleware
 app.use(morgan('dev'));
 app.use(express.json());
 
+// API routes
 app.use('/api', apiRouter);
-
 
 // Not found
 app.use((req, res, next) => {
