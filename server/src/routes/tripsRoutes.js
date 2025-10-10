@@ -7,10 +7,10 @@ const router = Router();
 
 router.use(authMiddleware);
 
-router.post('/', createTrip); 
+router.post('/',authMiddleware, isEventsOffice, createTrip); 
 router.get('/', getTrips); 
 router.get('/:id', getTripById); 
-router.patch('/:id', updateTrip); 
-router.delete('/:id', deleteTrip); 
+router.patch('/:id',authMiddleware, isEventsOffice, updateTrip); 
+router.delete('/:id', authMiddleware, isEventsOffice,deleteTrip); 
 
 export default router;

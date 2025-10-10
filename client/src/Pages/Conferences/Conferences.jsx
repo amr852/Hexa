@@ -6,11 +6,14 @@ function Conferences() {
   const { id } = useParams();
   const [conference, setConference] = useState(null);
   const [loading, setLoading] = useState(true);
+  const token = localStorage.getItem("token");
 
   useEffect(() => {
     const fetchConference = async () => {
       try {
-        const res = await axios.get(`http://localhost:3000/api/events-office/conference/${id}`);
+        const res = await axios.get(`http://localhost:3000/api/events-office/conference/${id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         setConference(res.data.Conference || res.data);
       } catch (err) {
         console.error("Error fetching conference:", err);

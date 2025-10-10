@@ -38,7 +38,7 @@ export async function createConference(req, res, next) {
       endDate: enddate,
       description: shortDesc,
       type: 'conference',
-      organizer: "68de98dd6e7cbadae4a695e6",
+      organizer: req.user.id,
       meta: {
         time: time,
         fullAgenda: fullAgenda,

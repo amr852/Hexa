@@ -2,15 +2,19 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
+
 function ConfDetails() {
   const [conferences, setConferences] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const token = localStorage.getItem("token");
 
   useEffect(() => {
     const fetchConferences = async () => {
       try {
-        const res = await axios.get("http://localhost:3000/api/events-office/conference");
+        const res = await axios.get("http://localhost:3000/api/events-office/conference", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         setConferences(res.data.conferences || res.data.Conference || []);
       } catch (err) {
         console.error("Error fetching conferences:", err);

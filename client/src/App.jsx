@@ -21,8 +21,10 @@ import EditWorkshop from "./Pages/Professor/EditWorkshop.jsx";
 import AllUsers from "./Pages/Admin/AllUsers.jsx";
 import ViewCourts from "./pages/Student/ViewCourts.jsx";
 
-import ConfDetails from "./components/ConfDetails";
-import Conferences from "./components/Conferences";
+import ConfDetails from "./Pages/Conferences/ConfDetails";
+import Conferences from "./Pages/Conferences/Conferences";
+
+
 
 // ✅ Protected Route for Students
 const StudentRoute = ({ children }) => {
