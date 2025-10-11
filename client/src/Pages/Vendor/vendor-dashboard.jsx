@@ -56,9 +56,20 @@ function VendorDashboard() {
 
   const handleBoothSubmit = async (e) => {
     e.preventDefault();
-    // Mock submission for frontend demo
-    alert("Booth application submitted! (Frontend Demo)");
-    console.log("Booth form data:", boothForm);
+    try {
+      const response = await fetch('/api/vendor/apply-booth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(boothForm)
+      });
+      if (!response.ok) throw new Error('Failed to submit booth application');
+      const data = await response.json();
+      alert(data.message || 'Booth application submitted!');
+      // Optionally reset form here
+      // setBoothForm({ location: '', attendees: [{ name: '', email: '' }], duration: '', boothSize: '' });
+    } catch (err) {
+      alert(err.message || 'Submission failed');
+    }
   };
 
   return (
@@ -116,15 +127,17 @@ function VendorDashboard() {
               </div>
               <div className="form-field">
                 <label>Booth Size</label>
-                <input
-                  type="text"
-                  placeholder="e.g. 3x3m"
+                <select
                   value={bazaarForm.boothSize}
                   onChange={(e) =>
                     setBazaarForm({ ...bazaarForm, boothSize: e.target.value })
                   }
                   required
-                />
+                >
+                  <option value="">-- Select booth size --</option>
+                  <option value="2x2">2x2</option>
+                  <option value="4x4">4x4</option>
+                  </select>
               </div>
             </div>
 
@@ -224,25 +237,33 @@ function VendorDashboard() {
               </div>
               <div className="form-field">
                 <label>Booth Size</label>
-                <input
-                  type="text"
-                  value={boothForm.boothSize}
+                <select
+                  value={bazaarForm.boothSize}
                   onChange={(e) =>
-                    setBoothForm({ ...boothForm, boothSize: e.target.value })
+                    setBazaarForm({ ...bazaarForm, boothSize: e.target.value })
                   }
                   required
-                />
+                >
+                  <option value="">-- Select booth size --</option>
+                  <option value="2x2">2x2</option>
+                  <option value="4x4">4x4</option>
+                  </select>
               </div>
               <div className="form-field">
                 <label>Duration of Booth Setup</label>
-                <input
-                  type="text"
+                <select
                   value={boothForm.duration}
                   onChange={(e) =>
                     setBoothForm({ ...boothForm, duration: e.target.value })
                   }
                   required
-                />
+                >
+                  <option value="">-- Select the duration --</option>
+                  <option value="1">1 week</option>
+                  <option value="2">2 weeks</option>
+                  <option value="3">3 weeks</option>
+                  <option value="4">4 weeks</option>
+                  </select>
               </div>
             </div>
 
