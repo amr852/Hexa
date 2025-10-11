@@ -46,7 +46,7 @@ export const applyToBazaar = async (req, res, next) => {
     // Validation
     if (!bazaarId) {
       return res.status(400).json({ message: "Bazaar ID is required" });
-    }
+    } 
     if (!boothSize) {
       return res.status(400).json({ message: "Booth size is required" });
     }

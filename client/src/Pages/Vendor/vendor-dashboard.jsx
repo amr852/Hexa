@@ -23,14 +23,43 @@ function VendorDashboard() {
 
   const navigate = useNavigate();
 
+  // Fetch data
   useEffect(() => {
-    // Initialize empty states for frontend layout
-    setBazaars([]);
+    const fetchBazaars = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const headers = { "Content-Type": "application/json" };
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+        const response = await fetch("/api/vendor/bazaars", { headers });
+        if (!response.ok) throw new Error("Failed to fetch bazaars");
+        const data = await response.json();
+        setBazaars(data.bazaars || []);
+      } catch (err) {
+        setBazaars([]);
+      }
+    };
+
+    const fetchRequests = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const response = await fetch("/api/vendor/requests", {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!response.ok) throw new Error("Failed to fetch requests");
+        const data = await response.json();
+        setRequests(data.applications || []);
+      } catch (err) {
+        setRequests([]);
+      }
+    };
+
+    fetchBazaars();
+    fetchRequests();
     setBooths([]);
     setAccepted([]);
-    setRequests([]);
   }, []);
 
+  // Form helpers
   const handleAttendeeChange = (form, setForm, idx, field, value) => {
     const attendees = [...form.attendees];
     attendees[idx][field] = value;
@@ -47,28 +76,51 @@ function VendorDashboard() {
     setForm({ ...form, attendees });
   };
 
+  // Bazaar submit
   const handleBazaarSubmit = async (e) => {
     e.preventDefault();
-    // Mock submission for frontend demo
-    alert("Bazaar application submitted! (Frontend Demo)");
-    console.log("Bazaar form data:", bazaarForm);
+    try {
+      const token = localStorage.getItem("token");
+      const response = await fetch("/api/vendor/apply-bazaar", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(bazaarForm),
+      });
+      if (!response.ok) throw new Error("Failed to submit bazaar application");
+      const data = await response.json();
+      alert(data.message || "Bazaar application submitted!");
+      setBazaarForm({ bazaarId: "", attendees: [{ name: "", email: "" }], boothSize: "" });
+    } catch (err) {
+      alert(err.message || "Submission failed");
+    }
   };
 
+  // Booth submit
   const handleBoothSubmit = async (e) => {
     e.preventDefault();
     try {
-      const response = await fetch('/api/vendor/apply-booth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(boothForm)
+      const token = localStorage.getItem("token");
+
+      // optional debugging line to verify what you're sending
+      console.log("Submitting boothForm:", boothForm);
+
+      const response = await fetch("/api/vendor/apply-booth", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(boothForm),
       });
-      if (!response.ok) throw new Error('Failed to submit booth application');
+      if (!response.ok) throw new Error("Failed to submit booth application");
       const data = await response.json();
-      alert(data.message || 'Booth application submitted!');
-      // Optionally reset form here
-      // setBoothForm({ location: '', attendees: [{ name: '', email: '' }], duration: '', boothSize: '' });
+      alert(data.message || "Booth application submitted!");
+      setBoothForm({ location: "", attendees: [{ name: "", email: "" }], duration: "", boothSize: "" });
     } catch (err) {
-      alert(err.message || 'Submission failed');
+      alert(err.message || "Submission failed");
     }
   };
 
@@ -83,6 +135,7 @@ function VendorDashboard() {
           </div>
         </div>
 
+        {/* Tabs */}
         <div className="vendor-tabs">
           {[
             { id: "applyBazaar", label: "Apply to Bazaar" },
@@ -100,6 +153,7 @@ function VendorDashboard() {
           ))}
         </div>
 
+        {/* Apply to Bazaar */}
         {tab === "applyBazaar" && (
           <form onSubmit={handleBazaarSubmit} className="vendor-card">
             <h3>Apply to Join a Bazaar</h3>
@@ -125,6 +179,7 @@ function VendorDashboard() {
                   )}
                 </select>
               </div>
+
               <div className="form-field">
                 <label>Booth Size</label>
                 <select
@@ -137,10 +192,11 @@ function VendorDashboard() {
                   <option value="">-- Select booth size --</option>
                   <option value="2x2">2x2</option>
                   <option value="4x4">4x4</option>
-                  </select>
+                </select>
               </div>
             </div>
 
+            {/* Attendees */}
             <div className="attendees-section">
               <div className="attendees-header">
                 <b>Attendees (max 5)</b>
@@ -191,11 +247,9 @@ function VendorDashboard() {
                     <button
                       type="button"
                       className="remove-btn"
-                      onClick={() =>
-                        removeAttendee(bazaarForm, setBazaarForm, idx)
-                      }
+                      onClick={() => removeAttendee(bazaarForm, setBazaarForm, idx)}
                     >
-                      
+                      Remove
                     </button>
                   )}
                 </div>
@@ -210,6 +264,7 @@ function VendorDashboard() {
           </form>
         )}
 
+        {/* Apply for Booth */}
         {tab === "applyBooth" && (
           <form onSubmit={handleBoothSubmit} className="vendor-card">
             <h3>Apply for a Booth</h3>
@@ -223,32 +278,33 @@ function VendorDashboard() {
                   }
                   required
                 >
-                  <option value="">-- Select a location --</option>
-                  {booths.length > 0 ? (
-                    booths.map((b) => (
-                      <option key={b.id} value={b.location}>
-                        {b.location}
-                      </option>
-                    ))
-                  ) : (
-                    <option disabled>No booth locations available</option>
-                  )}
+                  <option value="">-- Select booth location --</option>
+                  <option value="A1">A1</option>
+                  <option value="A2">A2</option>
+                  <option value="B1">B1</option>
+                  <option value="B2">B2</option>
+                  <option value="C1">C1</option>
+                  <option value="C2">C2</option>
+                  <option value="D1">D1</option>
+                  <option value="D2">D2</option>
                 </select>
               </div>
+
               <div className="form-field">
                 <label>Booth Size</label>
                 <select
-                  value={bazaarForm.boothSize}
+                  value={boothForm.boothSize}
                   onChange={(e) =>
-                    setBazaarForm({ ...bazaarForm, boothSize: e.target.value })
+                    setBoothForm({ ...boothForm, boothSize: e.target.value })
                   }
                   required
                 >
                   <option value="">-- Select booth size --</option>
                   <option value="2x2">2x2</option>
                   <option value="4x4">4x4</option>
-                  </select>
+                </select>
               </div>
+
               <div className="form-field">
                 <label>Duration of Booth Setup</label>
                 <select
@@ -263,10 +319,11 @@ function VendorDashboard() {
                   <option value="2">2 weeks</option>
                   <option value="3">3 weeks</option>
                   <option value="4">4 weeks</option>
-                  </select>
+                </select>
               </div>
             </div>
 
+            {/* Attendees */}
             <div className="attendees-section">
               <div className="attendees-header">
                 <b>Attendees (max 5)</b>
@@ -317,9 +374,7 @@ function VendorDashboard() {
                     <button
                       type="button"
                       className="remove-btn"
-                      onClick={() =>
-                        removeAttendee(boothForm, setBoothForm, idx)
-                      }
+                      onClick={() => removeAttendee(boothForm, setBoothForm, idx)}
                     >
                       Remove
                     </button>
@@ -336,6 +391,7 @@ function VendorDashboard() {
           </form>
         )}
 
+        {/* Upcoming Participations */}
         {tab === "viewAccepted" && (
           <div className="vendor-card">
             <h3>Upcoming Participations (Accepted)</h3>
@@ -359,7 +415,7 @@ function VendorDashboard() {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="3" style={{ textAlign: 'center', padding: '20px', color: '#6b7280' }}>
+                      <td colSpan="3" style={{ textAlign: "center", padding: "20px", color: "#6b7280" }}>
                         No accepted participations yet
                       </td>
                     </tr>
@@ -370,6 +426,7 @@ function VendorDashboard() {
           </div>
         )}
 
+        {/* My Requests */}
         {tab === "viewRequests" && (
           <div className="vendor-card">
             <h3>My Requests (Pending/Rejected)</h3>
@@ -397,7 +454,7 @@ function VendorDashboard() {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="3" style={{ textAlign: 'center', padding: '20px', color: '#6b7280' }}>
+                      <td colSpan="3" style={{ textAlign: "center", padding: "20px", color: "#6b7280" }}>
                         No pending or rejected requests
                       </td>
                     </tr>
