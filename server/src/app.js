@@ -14,10 +14,9 @@ import './models/Poll.js';
 import './models/Court.js';
 import './models/GymSession.js';
 import './models/Conference.js';
+import './models/vendorApplication.js';
 
 // --- Load Routes ---
-
-
 import apiRouter from './routes/index.js';
 
 const app = express();

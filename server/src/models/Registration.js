@@ -4,6 +4,12 @@ const { Schema } = mongoose;
 const RegistrationSchema = new Schema({
   event: { type: Schema.Types.ObjectId, ref: 'Event', required: true },
   user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  // User details at time of registration
+  firstName: { type: String, required: true },
+  lastName: { type: String, required: true },
+  email: { type: String, required: true, lowercase: true },
+  gucId: { type: String, required: true },
+  // Registration status and dates
   status: { type: String, enum: ['registered','cancelled','attended','waitlisted'], default: 'registered' },
   registeredAt: { type: Date, default: Date.now },
   payment: {

@@ -18,8 +18,10 @@ import AccountNotVerified from "./pages/AccountNotVerified.jsx";
 import MyWorkshops from "./Pages/Professor/MyWorkshops.jsx";
 import CreateWorkshop from "./Pages/Professor/CreateWorkshop.jsx";
 import EditWorkshop from "./Pages/Professor/EditWorkshop.jsx";
-import AllUsers from "./Pages/Admin/AllUsers.jsx";
-import ViewCourts from "./pages/Student/ViewCourts.jsx";
+import AllUsers from "./Pages/Admin/AllUsers.jsx"; 
+import ViewCourts from "./Pages/Student/ViewCourts.jsx"; 
+import VendorDashboard from "./Pages/Vendor/vendor-dashboard";
+import Events from "./Pages/Event/Events.jsx";
 
 import ConfDetails from "./Pages/Conferences/ConfDetails";
 import Conferences from "./Pages/Conferences/Conferences";
@@ -27,9 +29,29 @@ import SearchEvents from "./Pages/Conferences/SearchEvents.jsx";
 
 
 // ✅ Protected Route for Students
+
+// Protected Route for Professors
+const ProfessorRoutes = ({ children }) => {
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (!user || user.role !== "professor") {
+    return <Navigate to="/access-denied" replace />;
+  }
+  return children;
+};
+
+// Protected Route for Students
 const StudentRoute = ({ children }) => {
   const user = JSON.parse(localStorage.getItem("user"));
   if (!user || user.role !== "student") {
+    return <Navigate to="/access-denied" replace />;
+  }
+  return children;
+};
+
+// Protected Route for Vendors
+const VendorRoute = ({ children }) => {
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (!user || user.role !== "vendor") {
     return <Navigate to="/access-denied" replace />;
   }
   return children;
@@ -60,6 +82,7 @@ function App() {
         <Route path="/account-not-verified" element={<AccountNotVerified />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password/:token" element={<ResetPassword />} />
+        <Route path="/events" element={<Events />} />
 
         {/* --------------------- ADMIN ROUTES --------------------- */}
         <Route
@@ -124,6 +147,16 @@ function App() {
                 <ViewCourts />
               </>
             </StudentRoute>
+          }
+        />
+
+        {/* --------------------- VENDOR ROUTES --------------------- */}
+        <Route
+          path="/vendor-dashboard"
+          element={
+            <VendorRoute>
+              <VendorDashboard />
+            </VendorRoute>
           }
         />
 

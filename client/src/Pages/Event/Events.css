@@ -1,0 +1,59 @@
+
+.events-container {
+  min-height: 100vh;
+  background-color: #f0f2f5;
+  padding: 2rem 0;
+}
+
+.events-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.events-title {
+  font-size: 3rem;
+  font-weight: 700;
+  color: #1a202c;
+  margin-bottom: 2.5rem;
+  text-align: center;
+}
+
+.events-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 2.5rem;
+}
+
+.events-loading,
+.events-error,
+.events-empty {
+  text-align: center;
+  padding: 4rem;
+  font-size: 1.25rem;
+  color: #4a5568;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  margin: 2rem auto;
+  max-width: 600px;
+}
+
+.events-error {
+  color: #e53e3e;
+  background-color: #fff5f5;
+}
+
+@media (max-width: 768px) {
+  .events-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .events-title {
+    font-size: 2.5rem;
+  }
+  
+  .events-content {
+    padding: 1rem 0.5rem;
+  }
+}
