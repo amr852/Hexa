@@ -1,0 +1,218 @@
+import Event from "../models/Event.js";
+import VendorApplication from "../models/vendorApplication.js";
+
+/**
+ * Get all upcoming/published bazaars
+ * GET /api/vendor/bazaars
+ */
+export const getUpcomingBazaars = async (req, res, next) => {
+  try {
+    const now = new Date();
+    
+    const bazaars = await Event.find({
+      type: 'bazaar',
+      status: { $in: ['approved', 'published'] },
+      startDate: { $gte: now }
+    })
+    .select('title description startDate endDate location capacity')
+    .sort({ startDate: 1 });
+
+    res.json({
+      message: "Bazaars retrieved successfully",
+      total: bazaars.length,
+      bazaars: bazaars.map(b => ({
+        id: b._id,
+        name: b.title,
+        description: b.description,
+        date: b.startDate,
+        endDate: b.endDate,
+        location: b.location,
+        capacity: b.capacity
+      }))
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Apply to join a bazaar
+ * POST /api/vendor/apply-bazaar
+ */
+export const applyToBazaar = async (req, res, next) => {
+  try {
+    const { bazaarId, attendees, boothSize } = req.body;
+
+    // Validation
+    if (!bazaarId) {
+      return res.status(400).json({ message: "Bazaar ID is required" });
+    }
+    if (!boothSize) {
+      return res.status(400).json({ message: "Booth size is required" });
+    }
+    if (!attendees || !Array.isArray(attendees) || attendees.length < 1 || attendees.length > 5) {
+      return res.status(400).json({ message: "Attendees must be between 1 and 5" });
+    }
+
+    // Check if bazaar exists
+    const bazaar = await Event.findById(bazaarId);
+    if (!bazaar || bazaar.type !== 'bazaar') {
+      return res.status(404).json({ message: "Bazaar not found" });
+    }
+
+    // Check if vendor already applied to this bazaar
+    const existingApplication = await VendorApplication.findOne({
+      vendor: req.user.id,
+      bazaar: bazaarId,
+      applicationType: 'bazaar'
+    });
+
+    if (existingApplication) {
+      return res.status(400).json({ 
+        message: "You have already applied to this bazaar",
+        status: existingApplication.status
+      });
+    }
+
+    // Create application
+    const application = new VendorApplication({
+      vendor: req.user.id,
+      applicationType: 'bazaar',
+      bazaar: bazaarId,
+      boothSize,
+      attendees,
+      status: 'pending'
+    });
+
+    await application.save();
+
+    res.status(201).json({
+      message: "✅ Bazaar application submitted successfully",
+      application: {
+        id: application._id,
+        bazaarId: bazaar._id,
+        bazaarName: bazaar.title,
+        status: application.status,
+        appliedAt: application.appliedAt
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Apply for a standalone booth
+ * POST /api/vendor/apply-booth
+ */
+export const applyForBooth = async (req, res, next) => {
+  try {
+    const { location, attendees, duration, boothSize } = req.body;
+
+    // Validation
+    if (!location) {
+      return res.status(400).json({ message: "Location is required" });
+    }
+    if (!duration) {
+      return res.status(400).json({ message: "Duration is required" });
+    }
+    if (!boothSize) {
+      return res.status(400).json({ message: "Booth size is required" });
+    }
+    if (!attendees || !Array.isArray(attendees) || attendees.length < 1 || attendees.length > 5) {
+      return res.status(400).json({ message: "Attendees must be between 1 and 5" });
+    }
+
+    // Create application
+    const application = new VendorApplication({
+      vendor: req.user.id,
+      applicationType: 'booth',
+      location,
+      duration,
+      boothSize,
+      attendees,
+      status: 'pending'
+    });
+
+    await application.save();
+
+    res.status(201).json({
+      message: "✅ Booth application submitted successfully",
+      application: {
+        id: application._id,
+        location: application.location,
+        duration: application.duration,
+        status: application.status,
+        appliedAt: application.appliedAt
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Get vendor's applications (pending/rejected for "My Requests" tab)
+ * GET /api/vendor/requests
+ */
+export const getMyApplications = async (req, res, next) => {
+  try {
+    const applications = await VendorApplication.find({
+      vendor: req.user.id,
+      status: { $in: ['pending', 'rejected'] }
+    })
+    .populate('bazaar', 'title startDate')
+    .sort({ appliedAt: -1 });
+
+    const formattedApplications = applications.map(app => ({
+      id: app._id,
+      type: app.applicationType === 'bazaar' ? 'Bazaar' : 'Booth',
+      name: app.applicationType === 'bazaar' ? app.bazaar?.title : undefined,
+      location: app.applicationType === 'booth' ? app.location : undefined,
+      status: app.status.charAt(0).toUpperCase() + app.status.slice(1),
+      appliedAt: app.appliedAt,
+      rejectionReason: app.rejectionReason
+    }));
+
+    res.json({
+      message: "Applications retrieved successfully",
+      total: formattedApplications.length,
+      applications: formattedApplications
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Get vendor's accepted participations (for "Upcoming Participations" tab)
+ * GET /api/vendor/accepted
+ */
+export const getMyAcceptedParticipations = async (req, res, next) => {
+  try {
+    const applications = await VendorApplication.find({
+      vendor: req.user.id,
+      status: 'accepted'
+    })
+    .populate('bazaar', 'title startDate endDate')
+    .sort({ appliedAt: -1 });
+
+    const formattedApplications = applications.map(app => ({
+      id: app._id,
+      type: app.applicationType === 'bazaar' ? 'Bazaar' : 'Booth',
+      name: app.applicationType === 'bazaar' ? app.bazaar?.title : undefined,
+      location: app.applicationType === 'booth' ? app.location : undefined,
+      date: app.applicationType === 'bazaar' ? app.bazaar?.startDate : app.appliedAt,
+      boothSize: app.boothSize,
+      attendees: app.attendees
+    }));
+
+    res.json({
+      message: "Accepted participations retrieved successfully",
+      total: formattedApplications.length,
+      participations: formattedApplications
+    });
+  } catch (err) {
+    next(err);
+  }
+};
