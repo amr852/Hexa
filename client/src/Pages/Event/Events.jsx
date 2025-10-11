@@ -13,10 +13,14 @@ const Events = () => {
   useEffect(() => {
     const fetchEvents = async () => {
       try {
+        const token = localStorage.getItem("token");
+        const headers = {
+          Authorization: `Bearer ${token}`,
+        };
         const [trips, bazaars, conferences] = await Promise.all([
-          axios.get('http://localhost:3000/api/trips'),
-          axios.get('http://localhost:3000/api/bazaar'),
-          axios.get('http://localhost:3000/api/events-office/conference')
+          axios.get('http://localhost:3000/api/trips', { headers }),
+          axios.get('http://localhost:3000/api/bazaar', { headers }),
+          axios.get('http://localhost:3000/api/events-office/conference', { headers })
         ]);
 
         const allEvents = [
@@ -36,6 +40,10 @@ const Events = () => {
 
     fetchEvents();
   }, []);
+
+  const handleEventDelete = (deletedEventId) => {
+    setEvents(events.filter(event => event._id !== deletedEventId));
+  };
 
   if (loading) {
     return (
@@ -69,6 +77,7 @@ const Events = () => {
                 key={event._id} 
                 event={event}
                 userRole={user.role}
+                onDelete={handleEventDelete}
               />
             ))
           )}

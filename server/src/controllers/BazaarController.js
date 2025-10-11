@@ -55,7 +55,7 @@ export async function updateBazaar(req, res) {
       type: "bazaar",
     });
     if(!bazaar) return res.status(404).json({ message: 'Cannot find this bazaar :c' });
-    if (bazaar.organizer.toString()!==req.user.id && req.user.role !== 'events_office') 
+    if (bazaar.organizer.toString()!==req.user.id && !['events_office', 'admin'].includes(req.user.role)) 
       return res.status(403).json({message: 'Forbidden action :p'})
 
     
@@ -65,10 +65,7 @@ export async function updateBazaar(req, res) {
       return res.status(400).json({message: "Cannot edit a bazaar that has already started :o"})
     }
 
-    const updated = await Event.findOneAndUpdate({
-      _id: req.params.id, type: "bazaar"
-    }, req.body,
-    {new: true, runValidators:true})
+    const updated = await Event.findOneAndUpdate({_id: req.params.id, type: "bazaar"}, req.body, {new: true, runValidators:true})
     res.status(200).json(updated);
   } catch (error) {
     res.status(500).json({ message: 'Server error :c', error: error.message });
@@ -84,7 +81,7 @@ export async function deleteBazaar(req, res) {
    })
    if(!bazaar) return res.status(404).json({ message: 'Can not find bazaar :c' });
 
-    if (bazaar.organizer.toString()!==req.user.id && req.user.role !== 'events_office') return res.status(403).json({message: 'Forbidden action :p'})
+    if (bazaar.organizer.toString()!==req.user.id && !['events_office', 'admin'].includes(req.user.role)) return res.status(403).json({message: 'Forbidden action :p'})
 
       await Event.findOneAndDelete({_id:req.params.id, type:"bazaar"})
     res.status(200).json({ message: 'Bazaar deleted successfully :p' });

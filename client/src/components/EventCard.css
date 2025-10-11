@@ -6,6 +6,8 @@
   display: flex;
   flex-direction: column;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
+  position: relative;
+  overflow: hidden;
 }
 
 .event-card:hover {
@@ -13,11 +15,19 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
 }
 
+.event-card-border {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+}
+
 .event-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 1rem;
+  margin-bottom: 0.5rem;
 }
 
 .event-title {
@@ -27,41 +37,73 @@
   margin: 0;
 }
 
-.event-type-tag {
-  background-color: #4299e1;
-  color: #fff;
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
+.event-description-summary {
+  font-size: 1rem;
+  color: #718096; /* Gray text */
+  margin-bottom: 1.0rem;
+}
+
+.event-type-summary {
+  font-size: 1rem;
+  color: #4a5568;
+  margin-bottom: 0.2rem;
   text-transform: uppercase;
+  font-style: bold;
 }
 
 .event-summary {
   font-size: 1rem;
   color: #4a5568;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.0rem;
 }
 
 .event-footer {
   margin-top: auto;
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
 }
 
-.event-expand-btn {
+.event-actions-left {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.event-expand-btn,
+.event-edit-btn,
+.event-delete-btn {
   background-color: transparent;
   border: none;
-  color: #4299e1;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
   transition: color 0.3s ease;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+}
+
+.event-expand-btn {
+  color: #4299e1;
 }
 
 .event-expand-btn:hover {
   color: #2b6cb0;
+}
+
+.event-edit-btn {
+  color: #f6ad55;
+}
+
+.event-edit-btn:hover {
+  color: #dd6b20;
+}
+
+.event-delete-btn {
+  color: #e53e3e;
+}
+
+.event-delete-btn:hover {
+  color: #c53030;
 }
 
 .event-modal-overlay {
@@ -159,34 +201,4 @@
   margin-top: 2rem;
   padding-top: 1rem;
   border-top: 1px solid #e2e8f0;
-}
-
-.event-edit-btn,
-.event-delete-btn {
-  padding: 0.5rem 1.5rem;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  cursor: pointer;
-  font-size: 1rem;
-  transition: background-color 0.3s ease;
-}
-
-.event-edit-btn {
-  background-color: #4299e1;
-  color: #fff;
-  margin-right: 1rem;
-}
-
-.event-edit-btn:hover {
-  background-color: #2b6cb0;
-}
-
-.event-delete-btn {
-  background-color: #e53e3e;
-  color: #fff;
-}
-
-.event-delete-btn:hover {
-  background-color: #c53030;
 }

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './EventCard.css';
 
@@ -13,17 +14,43 @@ const EVENT_TYPE_COLORS = {
 
 const capitalize = (str) => str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
 
-const EventCard = ({ event, userRole }) => {
+const EventCard = ({ event, userRole, onDelete }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const navigate = useNavigate();
 
   const type = event.type === 'court_reservation' ? 'booth' : event.type;
   const color = EVENT_TYPE_COLORS[type] || EVENT_TYPE_COLORS.other;
 
+  const getApiUrl = (type, id) => {
+    switch (type) {
+      case 'trip':
+        return `http://localhost:3000/api/trips/${id}`;
+      case 'bazaar':
+        return `http://localhost:3000/api/bazaar/${id}`;
+      case 'conference':
+        return `http://localhost:3000/api/events-office/conference/${id}`;
+      default:
+        return null;
+    }
+  };
+
   const handleDelete = async () => {
+    const url = getApiUrl(type, event._id);
+    if (!url) {
+      console.error('Invalid event type for deletion');
+      return;
+    }
+
     if (window.confirm('Are you sure you want to delete this event?')) {
       try {
-        await axios.delete(`http://localhost:3000/api/${type}s/${event._id}`);
-        // You might want to trigger a refresh of the events list here
+        const token = localStorage.getItem("token");
+        await axios.delete(url, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        onDelete(event._id);
+        setIsModalOpen(false);
       } catch (error) {
         console.error('Failed to delete event', error);
       }
@@ -31,9 +58,7 @@ const EventCard = ({ event, userRole }) => {
   };
 
   const handleEdit = () => {
-    // For now, we'll just log the event data
-    console.log('Editing event:', event);
-    // In a real application, you would typically open a form to edit the event
+    navigate(`/events/${type}/${event._id}/edit`);
   };
 
   const details = [
@@ -57,12 +82,12 @@ const EventCard = ({ event, userRole }) => {
   return (
     <>
       <div className="event-card">
+        <div className="event-card-border" style={{ backgroundColor: color }}></div>
         <div className="event-header">
           <h3 className="event-title">{event.title}</h3>
-          <div className="event-type-tag" style={{ backgroundColor: color }}>
-            {capitalize(type)}
-          </div>
         </div>
+        <p className="event-type-summary"><strong>{capitalize(type)}</strong></p>
+        <p className="event-description-summary">{event.description}</p>
         <div className="event-summary">
           {summaryDetails.map(d => (
             <div key={d.label} className="event-detail">
@@ -72,6 +97,14 @@ const EventCard = ({ event, userRole }) => {
           ))}
         </div>
         <div className="event-footer">
+          <div className="event-actions-left">
+            {(userRole === 'admin' || userRole === 'events_office') && (
+              <>
+                <button className="event-edit-btn" onClick={handleEdit}>Edit</button>
+                <button className="event-delete-btn" onClick={handleDelete}>Delete</button>
+              </>
+            )}
+          </div>
           <button className="event-expand-btn" onClick={() => setIsModalOpen(true)}>
             More Details
           </button>
@@ -101,12 +134,6 @@ const EventCard = ({ event, userRole }) => {
                 </div>
               )}
             </div>
-            {(userRole === 'admin' || userRole === 'event-office') && (
-              <div className="event-modal-footer">
-                <button className="event-edit-btn" onClick={handleEdit}>Edit</button>
-                <button className="event-delete-btn" onClick={handleDelete}>Delete</button>
-              </div>
-            )}
           </div>
         </div>
       )}

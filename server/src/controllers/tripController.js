@@ -80,8 +80,8 @@ export const updateTrip = async (req, res) => {
       return res.status(404).json({ message: 'Trip not found.' });
     }
 
-    // Authorization check: User must be the organizer or an admin
-    if (trip.organizer.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+    // Authorization check: User must be the organizer or an admin/events_office
+    if (trip.organizer.toString() !== req.user._id.toString() && !['admin', 'events_office'].includes(req.user.role)) {
       return res.status(403).json({ message: 'Forbidden: You are not authorized to update this trip.' });
     }
 
@@ -104,8 +104,8 @@ export const deleteTrip = async (req, res) => {
       return res.status(404).json({ message: 'Trip not found.' });
     }
 
-    // Authorization check: User must be the organizer or an admin
-    if (trip.organizer.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+    // Authorization check: User must be the organizer or an admin/events_office
+    if (trip.organizer.toString() !== req.user._id.toString() && !['admin', 'events_office'].includes(req.user.role)) {
       return res.status(403).json({ message: 'Forbidden: You are not authorized to delete this trip.' });
     }
 
