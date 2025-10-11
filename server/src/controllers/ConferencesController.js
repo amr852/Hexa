@@ -82,7 +82,7 @@ export async function updateConference(req, res, next) {
     if (!event) return res.status(404).json({ message: 'Conference not found' });
 
     // Allow update only if user is the organizer or an admin
-    if (event.organizer.toString() !== req.user.id && req.user.role !== 'admin') {
+    if (event.organizer.toString() !== req.user.id && req.user.role !== 'events_office') {
       return res.status(403).json({ message: 'Forbidden: You are not authorized to update this conference' });
     }
 
@@ -105,7 +105,7 @@ export async function deleteConference(req, res, next) {
     if (!event) return res.status(404).json({ message: "Conference not found" });
 
     // Allow delete only if user is the organizer or an admin
-    if (event.organizer.toString() !== req.user.id && req.user.role !== 'admin') {
+    if (event.organizer.toString() !== req.user.id && req.user.role !== 'events_office') {
       return res.status(403).json({ message: 'Forbidden: You are not authorized to delete this conference' });
     }
     const doc = await Event.findOneAndDelete({ _id: id, type: 'conference' });
