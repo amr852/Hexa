@@ -16,15 +16,9 @@ import CreateWorkshop from "./Pages/Professor/CreateWorkshop.jsx";
 import EditWorkshop from "./Pages/Professor/EditWorkshop.jsx";
 import AllUsers from "./Pages/Admin/AllUsers.jsx"; 
 import ViewCourts from "./pages/Student/ViewCourts.jsx"; 
+import VendorDashboard from "./Pages/Vendor/vendor-dashboard";
 
-// Protected Route for Admins
-const AdminRoute = ({ children }) => {
-  const user = JSON.parse(localStorage.getItem("user")); // saved at login
-  if (!user || user.role !== "admin") {
-    return <h1 style={{ color: "red", textAlign: "center" }}>❌ Access Denied</h1>;
-  }
-  return children;
-};
+
 
 // Protected Route for Professors
 const ProfessorRoute = ({ children }) => {
@@ -59,6 +53,8 @@ function App() {
       <Route path="/account-not-verified" element={<AccountNotVerified />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password/:token" element={<ResetPassword />} />
+     
+
 
       {/* Admin-only route */}
 
@@ -120,7 +116,12 @@ function App() {
           </ProfessorRoute>
         }
       />
-
+           {/* --------------------- VENDOR ROUTES (NEW) --------------------- */}
+      {/* Vendor: Dashboard */}
+      <Route
+        path="/vendor-dashboard"
+        element={<VendorDashboard />}
+      />
       {/* --------------------- STUDENT ROUTES (NEW) --------------------- */}
       {/* Student: View Court Availability */}
       <Route
