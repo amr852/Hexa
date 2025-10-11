@@ -1,5 +1,4 @@
 import Joi from "joi";
-import Conference from "../models/Conference.js";
 import Event from "../models/Event.js";
 
 const ConferenceSchema = Joi.object({
@@ -49,9 +48,9 @@ export async function createConference(req, res, next) {
       }
     });
     
-    res.status(201).json({ Conference: doc });
+    res.status(201).json({ message: 'Conference Created Successfully',Conference: doc });
   } catch (err) {
-    if (err.code === 11000) return res.status(409).json({ message: 'Duplicate Conference for this merchant' });
+    if (err.code === 11000) return res.status(409).json({ message: 'Duplicate Conference' });
     next(err);
   }
 }
@@ -93,7 +92,7 @@ export async function updateConference(req, res, next) {
       { new: true, runValidators: true }
     );
     if (!doc) return res.status(404).json({ message: 'Conference not found' });
-    res.status(200).json({ Conference: doc });
+    res.status(200).json({ message:"Conference updated successfully", Conference: doc });
   } catch (err) {
     next(err);
   }

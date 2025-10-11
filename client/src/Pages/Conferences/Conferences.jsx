@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import axios from "axios";
+import "./Conferences.css";
 
 function Conferences() {
   const { id } = useParams();
@@ -11,9 +12,10 @@ function Conferences() {
   useEffect(() => {
     const fetchConference = async () => {
       try {
-        const res = await axios.get(`http://localhost:3000/api/events-office/conference/${id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await axios.get(
+          `http://localhost:3000/api/events-office/conference/${id}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
         setConference(res.data.Conference || res.data);
       } catch (err) {
         console.error("Error fetching conference:", err);
@@ -21,7 +23,6 @@ function Conferences() {
         setLoading(false);
       }
     };
-
     fetchConference();
   }, [id]);
 
@@ -29,25 +30,34 @@ function Conferences() {
   if (!conference) return <h2>Conference not found</h2>;
 
   return (
-    <div style={{ padding: "20px" , textAlign: "center"}}>
-      <h1>{conference.title}</h1>
-      <p>
-        <strong>Start:</strong>{" "}
-        {new Date(conference.startDate).toLocaleString()}
+    <div className="conference-container">
+      <div className="conference-card">
+        <Link to="/conferences" className="back-link">
+          ← Back
+        </Link>
+        <h1>{conference.title}</h1>
+        
+        <p>
+          <strong>Start:</strong>{" "}
+          {new Date(conference.startDate).toLocaleString()}
+        </p>
+        <p>
+          <strong>End:</strong>{" "}
+          {new Date(conference.endDate).toLocaleString()}
+        </p>
+        <p><strong>Short Description:</strong> {conference.description}</p>
+        <p><strong>Full Agenda:</strong> {conference.meta.fullAgenda}</p>
+        <p><strong>Budget:</strong> {conference.meta.budget} EGP</p>
+        <p><strong>Funding Source:</strong> {conference.meta.fundingSource}</p>
+        <p><strong>Extra Resources:</strong> {conference.meta.extras}</p>
+
+        <a href={conference.meta.link} target="_blank" rel="noopener noreferrer">
+          Visit Official Conference Site
+        </a>
+
         <br />
-        <strong>End:</strong>{" "}
-        {new Date(conference.endDate).toLocaleString()}
-      </p>
-      <p><strong>Short Description:</strong> {conference.description}</p>
-      <p><strong>Full Agenda:</strong> {conference.meta.fullAgenda}</p>
-      <p><strong>Budget:</strong> {conference.meta.budget} EGP</p>
-      <p><strong>Funding Source:</strong> {conference.meta.fundingSource}</p>
-      <p><strong>Extra Resources:</strong> {conference.meta.extras}</p>
-      <a href={conference.meta.link} target="_blank" rel="noopener noreferrer">
-        Visit Official Conference Site
-      </a>
-      <br /><br />
-      <Link to="/conferences">← Back to all conferences</Link>
+        
+      </div>
     </div>
   );
 }

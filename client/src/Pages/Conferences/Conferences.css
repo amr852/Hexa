@@ -1,0 +1,114 @@
+/* ====== Page Container ====== */
+.conference-container {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #eaf4fc, #ffffff);
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  padding: 2rem;
+  animation: fadeIn 0.9s ease-in-out;
+}
+
+/* ====== Main Card ====== */
+.conference-card {
+  background: #ffffff;
+  padding: 2.5rem 3rem;
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(30, 58, 138, 0.15);
+  width: 100%;
+  max-width: 900px;
+  transform: translateY(15px);
+  animation: slideUp 0.8s ease-out;
+}
+
+/* ====== Title ====== */
+.conference-card h1 {
+  text-align: center;
+  color: #1E3A8A;
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+/* ====== Text Details ====== */
+.conference-card p {
+  font-size: 1rem;
+  color: #1E293B;
+  line-height: 1.6;
+  margin-bottom: 1rem;
+}
+
+.conference-card strong {
+  color: #1E3A8A;
+}
+
+/* ====== Link Buttons ====== */
+.conference-card a {
+  display: inline-block;
+  margin-top: 1rem;
+  text-decoration: none;
+  color: white;
+  background: linear-gradient(90deg, #1E3A8A, #3B82F6);
+  padding: 0.8rem 1.4rem;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: transform 0.2s ease, box-shadow 0.3s ease;
+}
+
+.conference-card a:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.25);
+}
+
+/* ====== Back Link ====== */
+.back-link {
+  display: inline-block;
+  margin-top: 1.5rem;
+  text-decoration: none;
+  color: #1E3A8A;
+  font-weight: 600;
+  transition: color 0.2s ease;
+}
+
+.back-link:hover {
+  color: #3B82F6;
+}
+
+/* ====== Animations ====== */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(40);
+  }
+}
+
+/* ====== Responsive ====== */
+@media (max-width: 768px) {
+  .conference-card {
+    padding: 2rem;
+  }
+
+  .conference-card h1 {
+    font-size: 1.6rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .conference-card {
+    padding: 1.5rem;
+  }
+
+  .conference-card p {
+    font-size: 0.95rem;
+  }
+}
