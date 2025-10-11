@@ -45,6 +45,7 @@ export const isStudent = (req, res, next) => {
   }
   next();
 };
+<<<<<<< HEAD
 
 export const isGucMember = (req, res, next) => {
   if (!req.user) {
@@ -59,3 +60,11 @@ export const isGucMember = (req, res, next) => {
   
   next();
 };
+=======
+export const isVendor = (req, res, next) => {
+  if (req.user?.role !== "vendor") {
+    return res.status(403).json({ msg: "❌ Access denied, vendors only" });
+  }
+  next();
+};
+>>>>>>> mohamed/hazem
