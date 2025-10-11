@@ -1,7 +1,7 @@
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 
-import AdminRoute from "./components/AdminRoute.jsx";
+import AdminRoute from "./components/AdminRoute.jsx"; // ✅ already defined elsewhere
 import AccessDenied from "./components/AccessDenied.jsx"; 
 import ForgotPassword from "./Pages/ForgotPassword.jsx";
 import ResetPassword from "./Pages/ResetPassword.jsx";
@@ -19,34 +19,39 @@ import ViewCourts from "./pages/Student/ViewCourts.jsx";
 import VendorDashboard from "./Pages/Vendor/vendor-dashboard";
 
 
-
 // Protected Route for Professors
 const ProfessorRoute = ({ children }) => {
   const user = JSON.parse(localStorage.getItem("user"));
   if (!user || user.role !== "professor") {
-    return <h1 style={{ color: "red", textAlign: "center" }}>❌ Access Denied</h1>;
+    return <Navigate to="/access-denied" replace />;
   }
   return children;
 };
 
-// Protected Route for Students <-- NEW ROUTE WRAPPER ADDED
+// Protected Route for Students
 const StudentRoute = ({ children }) => {
   const user = JSON.parse(localStorage.getItem("user"));
   if (!user || user.role !== "student") {
-    return <h1 style={{ color: "red", textAlign: "center" }}>❌ Access Denied: Students Only</h1>;
+    return <Navigate to="/access-denied" replace />;
   }
   return children;
 };
 
+// Protected Route for Vendors
+const VendorRoute = ({ children }) => {
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (!user || user.role !== "vendor") {
+    return <Navigate to="/access-denied" replace />;
+  }
+  return children;
+};
 
 function App() {
   return (
     <Routes>
-      {/* Default redirect */}
       {/* --------------------- PUBLIC ROUTES --------------------- */}
       <Route path="/" element={<Navigate to="/login" />} />
 
-      {/* Auth-related routes */}
       <Route path="/signup" element={<Signup />} />
       <Route path="/login" element={<Login />} />
       <Route path="/verify-email/:token" element={<VerifyEmail />} />
@@ -56,18 +61,25 @@ function App() {
      
 
 
-      {/* Admin-only route */}
-
-      {/* --------------------- ADMIN ROUTES (GROUPED) --------------------- */}
-      {/* Admin Dashboard */}
+      {/* --------------------- ADMIN ROUTES --------------------- */}
       <Route
         path="/admin"
         element={
           <AdminRoute>
             <>
               <Header />
-              <Header /> {/* Page header including logout button and user info */}
               <AdminDashboard />
+            </>
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/users"
+        element={
+          <AdminRoute>
+            <>
+              <Header />
+              <AllUsers />
             </>
           </AdminRoute>
         }
@@ -75,21 +87,8 @@ function App() {
 
       {/* Access Denied Page */}
       <Route path="/access-denied" element={<AccessDenied />} />
-      {/* Admin: View All Users */}
-      <Route
-        path="/admin/users"
-        element={
-          <AdminRoute>
-            <>
-              <Header /> 
-              <AllUsers />
-            </>
-          </AdminRoute>
-        }
-      />
 
-      {/* --------------------- PROFESSOR ROUTES (GROUPED) --------------------- */}
-      {/* Professor: List Workshops */}
+      {/* --------------------- PROFESSOR ROUTES --------------------- */}
       <Route
         path="/professor/workshops"
         element={
@@ -98,7 +97,6 @@ function App() {
           </ProfessorRoute>
         }
       />
-      {/* Professor: Create Workshop */}
       <Route
         path="/professor/workshops/new"
         element={
@@ -107,7 +105,6 @@ function App() {
           </ProfessorRoute>
         }
       />
-      {/* Professor: Edit Workshop (most specific, put last) */}
       <Route
         path="/professor/workshops/edit/:id"
         element={
@@ -116,24 +113,29 @@ function App() {
           </ProfessorRoute>
         }
       />
-           {/* --------------------- VENDOR ROUTES (NEW) --------------------- */}
-      {/* Vendor: Dashboard */}
+
+      {/* --------------------- VENDOR ROUTES --------------------- */}
       <Route
         path="/vendor-dashboard"
-        element={<VendorDashboard />}
+        element={
+          <VendorRoute>
+            <VendorDashboard />
+          </VendorRoute>
+        }
       />
-      {/* --------------------- STUDENT ROUTES (NEW) --------------------- */}
-      {/* Student: View Court Availability */}
+
+      {/* --------------------- STUDENT ROUTES --------------------- */}
       <Route
         path="/student/courts"
         element={
           <StudentRoute>
-            <Header /> 
-            <ViewCourts />
+            <>
+              <Header />
+              <ViewCourts />
+            </>
           </StudentRoute>
         }
       />
-      
     </Routes>
   );
 }
