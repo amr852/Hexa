@@ -135,11 +135,14 @@ function VendorDashboard() {
           </div>
         </div>
 
+        
+
         {/* Tabs */}
         <div className="vendor-tabs">
           {[
             { id: "applyBazaar", label: "Apply to Bazaar" },
             { id: "applyBooth", label: "Apply for Booth" },
+            { id: "viewUpcomingBazaars", label: "Upcoming Bazaars" },
             { id: "viewAccepted", label: "Upcoming Participations" },
             { id: "viewRequests", label: "My Requests" },
           ].map((t) => (
@@ -389,6 +392,41 @@ function VendorDashboard() {
               </button>
             </div>
           </form>
+        )}
+
+        {/* Upcoming Bazaars */}
+        {tab === "viewUpcomingBazaars" && (
+          <div className="vendor-card">
+            <h3>Upcoming Bazaars</h3>
+            <div className="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Bazaar Name</th>
+                    <th>Date</th>
+                    <th>Location</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bazaars.length > 0 ? (
+                    bazaars.map((bazaar, idx) => (
+                      <tr key={idx}>
+                        <td>{bazaar.name}</td>
+                        <td>{new Date(bazaar.date).toLocaleDateString()}</td>
+                        <td>{bazaar.location || "N/A"}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan="3" style={{ textAlign: "center", padding: "20px", color: "#6b7280" }}>
+                        No upcoming bazaars found
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
 
         {/* Upcoming Participations */}
