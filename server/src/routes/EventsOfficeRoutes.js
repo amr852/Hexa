@@ -12,6 +12,29 @@ router.get("/conference", authMiddleware, getAllConferences);
 router.get("/conference/:id", authMiddleware, getConference);
 router.post("/conference", authMiddleware, isEventsOffice, createConference);
 
+router.get("/search", async (req, res, next) => {
+  try {
+    const { q, type } = req.query;
+    const filter = {};
+
+    // Match title (event name)
+    if (q) {
+      filter.title = { $regex: q, $options: "i" }; // case-insensitive match
+    }
+
+    // Filter by type (conference, workshop, etc.)
+    if (type) {
+      filter.type = type;
+    }
+
+    // Populate organizer name if needed (if stored in User model)
+    const events = await Event.find(filter).populate("organizer", "name");
+
+    res.status(200).json({ events });
+  } catch (err) {
+    next(err);
+  }
+});
 
 
 

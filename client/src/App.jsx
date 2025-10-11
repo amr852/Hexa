@@ -23,7 +23,7 @@ import ViewCourts from "./pages/Student/ViewCourts.jsx";
 
 import ConfDetails from "./Pages/Conferences/ConfDetails";
 import Conferences from "./Pages/Conferences/Conferences";
-
+import SearchEvents from "./Pages/Conferences/SearchEvents.jsx";
 
 
 // ✅ Protected Route for Students
@@ -132,6 +132,8 @@ function App() {
 
         <Route path="/conferences" element={<ConfDetails />} />
         <Route path="/conference/:id" element={<Conferences />} />
+
+        
       </Routes>
     </>
   );
