@@ -45,3 +45,17 @@ export const isStudent = (req, res, next) => {
   }
   next();
 };
+
+export const isGucMember = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+
+  const allowedRoles = ['student', 'staff', 'ta', 'professor'];
+  
+  if (!allowedRoles.includes(req.user.role)) {
+    return res.status(403).json({ message: "Access denied. Only students, staff, TAs, and professors can register for events" });
+  }
+  
+  next();
+};
