@@ -13,6 +13,7 @@ import './models/Document.js';
 import './models/Poll.js';
 import './models/Court.js';
 import './models/GymSession.js';
+import './models/VendorApplication.js';
 
 import apiRouter from './routes/index.js';
 
