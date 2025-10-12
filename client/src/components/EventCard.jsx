@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './EventCard.css';
+import EditEventModal from './EditEventModal'; // Import the modal
 
 const EVENT_TYPE_COLORS = {
   workshop: '#e74c3c',      // Red
@@ -14,8 +15,9 @@ const EVENT_TYPE_COLORS = {
 
 const capitalize = (str) => str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
 
-const EventCard = ({ event, userRole, onDelete }) => {
+const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false); // State for edit modal
   const navigate = useNavigate();
 
   const type = event.type === 'court_reservation' ? 'booth' : event.type;
@@ -29,6 +31,8 @@ const EventCard = ({ event, userRole, onDelete }) => {
         return `http://localhost:3000/api/bazaar/${id}`;
       case 'conference':
         return `http://localhost:3000/api/events-office/conference/${id}`;
+      case 'workshop':
+        return `http://localhost:3000/api/professor/workshops/${id}`;
       default:
         return null;
     }
@@ -58,7 +62,37 @@ const EventCard = ({ event, userRole, onDelete }) => {
   };
 
   const handleEdit = () => {
-    navigate(`/events/${type}/${event._id}/edit`);
+    setIsEditModalOpen(true);
+  };
+
+  const handleUpdate = async (id, updatedData) => {
+    const url = getApiUrl(type, id);
+    if (!url) {
+      console.error('Invalid event type for update');
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem("token");
+      let response;
+      if (type === 'bazaar' || type === 'workshop') {
+        response = await axios.put(url, updatedData, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+      } else {
+        response = await axios.patch(url, updatedData, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+      }
+      onUpdate(response.data.data);
+      setIsEditModalOpen(false);
+    } catch (error) {
+      console.error('Failed to update event', error);
+    }
   };
 
   const details = [
@@ -97,6 +131,7 @@ const EventCard = ({ event, userRole, onDelete }) => {
           ))}
         </div>
         <div className="event-footer">
+<<<<<<< Updated upstream
   <div className="event-actions-left">
     {(userRole === 'admin' || userRole === 'events_office') && (
       <>
@@ -119,6 +154,20 @@ const EventCard = ({ event, userRole, onDelete }) => {
   </button>
 </div>
 
+=======
+          <div className="event-actions-left">
+            {(userRole === 'admin' || userRole === 'events_office' || userRole === 'professor') && (
+              <>
+                <button className="event-edit-btn" onClick={handleEdit}>Edit</button>
+                <button className="event-delete-btn" onClick={handleDelete}>Delete</button>
+              </>
+            )}
+          </div>
+          <button className="event-expand-btn" onClick={() => setIsModalOpen(true)}>
+            More Details
+          </button>
+        </div>
+>>>>>>> Stashed changes
       </div>
 
       {isModalOpen && (
@@ -147,6 +196,13 @@ const EventCard = ({ event, userRole, onDelete }) => {
           </div>
         </div>
       )}
+
+      <EditEventModal
+        event={event}
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        onSave={handleUpdate}
+      />
     </>
   );
 };
