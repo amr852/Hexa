@@ -17,6 +17,12 @@ export const getUpcomingBazaars = async (req, res, next) => {
     .select('title description startDate endDate location capacity')
     .sort({ startDate: 1 });
 
+    const formatLocation = (loc) => {
+      if (!loc) return "N/A";
+      const parts = [loc.room, loc.building, loc.campus, loc.city].filter(Boolean);
+      return parts.join(", ");
+    };
+
     res.json({
       message: "Bazaars retrieved successfully",
       total: bazaars.length,
@@ -26,7 +32,7 @@ export const getUpcomingBazaars = async (req, res, next) => {
         description: b.description,
         date: b.startDate,
         endDate: b.endDate,
-        location: b.location,
+        location: formatLocation(b.location),
         capacity: b.capacity
       }))
     });
@@ -121,6 +127,20 @@ export const applyForBooth = async (req, res, next) => {
     }
     if (!attendees || !Array.isArray(attendees) || attendees.length < 1 || attendees.length > 5) {
       return res.status(400).json({ message: "Attendees must be between 1 and 5" });
+    }
+
+    const existingApplication = await VendorApplication.findOne({
+      vendor: req.user.id,
+      applicationType: 'booth',
+      location,
+      status: { $in: ['pending', 'accepted'] }
+    });
+
+    if (existingApplication) {
+      return res.status(400).json({ 
+        message: "You have already applied for a booth at this location",
+        status: existingApplication.status
+      });
     }
 
     // Create application

@@ -31,8 +31,8 @@ function VendorDashboard() {
         const headers = { "Content-Type": "application/json" };
         if (token) headers["Authorization"] = `Bearer ${token}`;
         const response = await fetch("/api/vendor/bazaars", { headers });
-        if (!response.ok) throw new Error("Failed to fetch bazaars");
         const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Failed to fetch bazaars");
         setBazaars(data.bazaars || []);
       } catch (err) {
         setBazaars([]);
@@ -42,19 +42,45 @@ function VendorDashboard() {
     const fetchRequests = async () => {
       try {
         const token = localStorage.getItem("token");
+
         const response = await fetch("/api/vendor/requests", {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
-        if (!response.ok) throw new Error("Failed to fetch requests");
+
         const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.message || "Failed to fetch requests");
+        }
+
         setRequests(data.applications || []);
       } catch (err) {
+        console.error("Error fetching requests:", err.message);
         setRequests([]);
+        alert(err.message || "Failed to fetch requests");
       }
     };
 
+    const fetchAccepted = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const response = await fetch("/api/vendor/accepted", {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Failed to fetch accepted participations");
+
+        setAccepted(data.participations || []);
+      } catch (err) {
+        console.error("Error fetching accepted participations:", err.message);
+        setAccepted([]);
+      }
+    };
+
+
     fetchBazaars();
     fetchRequests();
+    fetchAccepted();
     setBooths([]);
     setAccepted([]);
   }, []);
@@ -81,6 +107,7 @@ function VendorDashboard() {
     e.preventDefault();
     try {
       const token = localStorage.getItem("token");
+
       const response = await fetch("/api/vendor/apply-bazaar", {
         method: "POST",
         headers: {
@@ -89,23 +116,31 @@ function VendorDashboard() {
         },
         body: JSON.stringify(bazaarForm),
       });
-      if (!response.ok) throw new Error("Failed to submit bazaar application");
-      const data = await response.json();
+
+      const data = await response.json(); // Always parse JSON first
+
+      if (!response.ok) {
+        // Use backend error message if available
+        throw new Error(data.message || "Failed to submit bazaar application");
+      }
+
       alert(data.message || "Bazaar application submitted!");
-      setBazaarForm({ bazaarId: "", attendees: [{ name: "", email: "" }], boothSize: "" });
+      setBazaarForm({
+        bazaarId: "",
+        attendees: [{ name: "", email: "" }],
+        boothSize: "",
+      });
     } catch (err) {
       alert(err.message || "Submission failed");
     }
   };
+
 
   // Booth submit
   const handleBoothSubmit = async (e) => {
     e.preventDefault();
     try {
       const token = localStorage.getItem("token");
-
-      // optional debugging line to verify what you're sending
-      console.log("Submitting boothForm:", boothForm);
 
       const response = await fetch("/api/vendor/apply-booth", {
         method: "POST",
@@ -115,14 +150,27 @@ function VendorDashboard() {
         },
         body: JSON.stringify(boothForm),
       });
-      if (!response.ok) throw new Error("Failed to submit booth application");
-      const data = await response.json();
+
+      const data = await response.json(); // Always parse the JSON first
+
+      if (!response.ok) {
+        // Throw backend-provided message if it exists
+        throw new Error(data.message || "Failed to submit booth application");
+      }
+
       alert(data.message || "Booth application submitted!");
-      setBoothForm({ location: "", attendees: [{ name: "", email: "" }], duration: "", boothSize: "" });
+      setBoothForm({ 
+        location: "", 
+        attendees: [{ name: "", email: "" }], 
+        duration: "", 
+        boothSize: "" 
+      });
+
     } catch (err) {
       alert(err.message || "Submission failed");
     }
   };
+
 
   return (
     <>
