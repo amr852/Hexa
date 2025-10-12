@@ -44,6 +44,9 @@
 }
 
 .event-type-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 1rem;
   color: #4a5568;
   margin-bottom: 0.2rem;
@@ -96,6 +99,11 @@
 
 .event-edit-btn:hover {
   color: #dd6b20;
+}
+
+.event-edit-btn:disabled {
+  color: #bdc3c7;
+  cursor: not-allowed;
 }
 
 .event-delete-btn {
@@ -240,4 +248,25 @@
 
 .event-modal-footer .event-expand-btn:hover {
   background-color: #2b6cb0;
+}
+
+.event-status-tag {
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: white;
+    text-transform: capitalize;
+}
+
+.event-status-tag.upcoming {
+    background-color: #3498db; /* Blue */
+}
+
+.event-status-tag.ongoing {
+    background-color: #27ae60; /* Green */
+}
+
+.event-status-tag.passed {
+    background-color: #7f8c8d; /* Gray */
 }

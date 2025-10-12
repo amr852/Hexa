@@ -23,6 +23,23 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
   const type = event.type === 'court_reservation' ? 'booth' : event.type;
   const color = EVENT_TYPE_COLORS[type] || EVENT_TYPE_COLORS.other;
 
+  const getEventStatus = (startDate, endDate) => {
+    const now = new Date();
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+
+    if (now > end) {
+      return 'passed';
+    } else if (now < start) {
+      return 'upcoming';
+    } else {
+      return 'ongoing';
+    }
+  };
+
+  const eventStatus = getEventStatus(event.startDate, event.endDate);
+  const isEditable = eventStatus === 'upcoming';
+
   const getApiUrl = (type, id) => {
     switch (type) {
       case 'trip':
@@ -120,7 +137,10 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
         <div className="event-header">
           <h3 className="event-title">{event.title}</h3>
         </div>
-        <p className="event-type-summary"><strong>{capitalize(type)}</strong></p>
+        <div className="event-type-summary">
+          <strong>{capitalize(type)}</strong>
+          <span className={`event-status-tag ${eventStatus}`}>{capitalize(eventStatus)}</span>
+        </div>
         <p className="event-description-summary">{event.description}</p>
         <div className="event-summary">
           {summaryDetails.map(d => (
@@ -131,14 +151,14 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
           ))}
         </div>
         <div className="event-footer">
-  <div className="event-actions-left">
-    {(userRole === 'admin' || userRole === 'events_office') && (
-      <>
-        <button className="event-edit-btn" onClick={handleEdit}>Edit</button>
-        <button className="event-delete-btn" onClick={handleDelete}>Delete</button>
-      </>
-    )}
-  </div>
+          <div className="event-actions-left">
+            {(userRole === 'admin' || userRole === 'events_office') && (
+              <>
+                <button className="event-edit-btn" onClick={handleEdit} disabled={!isEditable}>Edit</button>
+                <button className="event-delete-btn" onClick={handleDelete}>Delete</button>
+              </>
+            )}
+          </div>
   <button
     className="event-expand-btn"
     onClick={() => {
