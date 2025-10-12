@@ -28,7 +28,7 @@ import Conferences from "./Pages/Conferences/Conferences";
 import SearchEvents from "./Pages/Conferences/SearchEvents.jsx";
 import GymSession from "./Pages/GymSession/GymSession.jsx";
 import GymSessionView from "./Pages/GymSession/GymSessionView.jsx";
-
+import CreateEventPage from './Pages/Event/CreateEventPage.jsx';
 
 // Protected Route for Students
 const StudentRoute = ({ children }) => {
@@ -159,6 +159,7 @@ function App() {
 
         <Route path="/gymsession" element={<GymSession/>} />
         <Route path="/gymsessionview" element={<GymSessionView/>}/>
+        <Route path="/create-event" element={<CreateEventPage />} />
       </Routes>
     </>
   );
