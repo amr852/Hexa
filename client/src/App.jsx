@@ -26,8 +26,8 @@ import Events from "./Pages/Event/Events.jsx";
 import ConfDetails from "./Pages/Conferences/ConfDetails";
 import Conferences from "./Pages/Conferences/Conferences";
 import SearchEvents from "./Pages/Conferences/SearchEvents.jsx";
-
-
+import GymSession from "./Pages/GymSession/GymSession.jsx";
+import GymSessionView from "./Pages/GymSession/GymSessionView.jsx";
 // ✅ Protected Route for Students
 
 // Protected Route for Professors
@@ -166,7 +166,8 @@ function App() {
         <Route path="/conferences" element={<ConfDetails />} />
         <Route path="/conference/:id" element={<Conferences />} />
 
-        
+        <Route path="/gymsession" element={<GymSession/>} />
+        <Route path="/gymsessionview" element={<GymSessionView/>}/>
       </Routes>
     </>
   );
