@@ -131,7 +131,6 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
           ))}
         </div>
         <div className="event-footer">
-<<<<<<< Updated upstream
   <div className="event-actions-left">
     {(userRole === 'admin' || userRole === 'events_office') && (
       <>
@@ -154,20 +153,6 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
   </button>
 </div>
 
-=======
-          <div className="event-actions-left">
-            {(userRole === 'admin' || userRole === 'events_office' || userRole === 'professor') && (
-              <>
-                <button className="event-edit-btn" onClick={handleEdit}>Edit</button>
-                <button className="event-delete-btn" onClick={handleDelete}>Delete</button>
-              </>
-            )}
-          </div>
-          <button className="event-expand-btn" onClick={() => setIsModalOpen(true)}>
-            More Details
-          </button>
-        </div>
->>>>>>> Stashed changes
       </div>
 
       {isModalOpen && (

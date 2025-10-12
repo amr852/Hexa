@@ -28,16 +28,7 @@ import Conferences from "./Pages/Conferences/Conferences";
 import SearchEvents from "./Pages/Conferences/SearchEvents.jsx";
 import GymSession from "./Pages/GymSession/GymSession.jsx";
 import GymSessionView from "./Pages/GymSession/GymSessionView.jsx";
-// ✅ Protected Route for Students
 
-// Protected Route for Professors
-const ProfessorRoutes = ({ children }) => {
-  const user = JSON.parse(localStorage.getItem("user"));
-  if (!user || user.role !== "professor") {
-    return <Navigate to="/access-denied" replace />;
-  }
-  return children;
-};
 
 // Protected Route for Students
 const StudentRoute = ({ children }) => {
