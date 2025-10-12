@@ -97,18 +97,28 @@ const EventCard = ({ event, userRole, onDelete }) => {
           ))}
         </div>
         <div className="event-footer">
-          <div className="event-actions-left">
-            {(userRole === 'admin' || userRole === 'events_office') && (
-              <>
-                <button className="event-edit-btn" onClick={handleEdit}>Edit</button>
-                <button className="event-delete-btn" onClick={handleDelete}>Delete</button>
-              </>
-            )}
-          </div>
-          <button className="event-expand-btn" onClick={() => setIsModalOpen(true)}>
-            More Details
-          </button>
-        </div>
+  <div className="event-actions-left">
+    {(userRole === 'admin' || userRole === 'events_office') && (
+      <>
+        <button className="event-edit-btn" onClick={handleEdit}>Edit</button>
+        <button className="event-delete-btn" onClick={handleDelete}>Delete</button>
+      </>
+    )}
+  </div>
+  <button
+    className="event-expand-btn"
+    onClick={() => {
+      if (type === 'conference') {
+        navigate(`/conference/${event._id}`);
+      } else {
+        setIsModalOpen(true);
+      }
+    }}
+  >
+    More Details
+  </button>
+</div>
+
       </div>
 
       {isModalOpen && (

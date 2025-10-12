@@ -6,8 +6,11 @@ import './Events.css';
 
 const Events = () => {
   const [events, setEvents] = useState([]);
+  const [filteredEvents, setFilteredEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [query, setQuery] = useState('');
+  const [type, setType] = useState('');
   const user = JSON.parse(localStorage.getItem("user")) || {};
 
   useEffect(() => {
@@ -30,6 +33,7 @@ const Events = () => {
         ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
         setEvents(allEvents);
+        setFilteredEvents(allEvents);
         setLoading(false);
       } catch (err) {
         setError('Failed to fetch events. Please try again later.');
@@ -41,15 +45,30 @@ const Events = () => {
     fetchEvents();
   }, []);
 
+  // 🔍 Filter whenever user types or selects a type
+  useEffect(() => {
+    const filtered = events.filter(event => {
+      const matchesQuery =
+        event.title?.toLowerCase().includes(query.toLowerCase()) ||
+        event.professor?.toLowerCase().includes(query.toLowerCase());
+      const matchesType = type ? event.type === type : true;
+      return matchesQuery && matchesType;
+    });
+
+    setFilteredEvents(filtered);
+  }, [query, type, events]);
+
   const handleEventDelete = (deletedEventId) => {
-    setEvents(events.filter(event => event._id !== deletedEventId));
+    const updated = events.filter(event => event._id !== deletedEventId);
+    setEvents(updated);
+    setFilteredEvents(updated);
   };
 
   if (loading) {
     return (
       <div className="events-container">
         <Header />
-        <div className="events-loading">Loading events...</div>
+        <div className="events-loading"><strong>Loading...</strong></div>
       </div>
     );
   }
@@ -68,11 +87,33 @@ const Events = () => {
       <Header />
       <div className="events-content">
         <h1 className="events-title">Campus Events</h1>
+
+        {/* 🔍 Search Bar */}
+        <div className="events-search-bar">
+          <input
+            type="text"
+            placeholder="Search by event name or professor..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="events-search-input"
+          />
+          <select
+            value={type}
+            onChange={(e) => setType(e.target.value)}
+            className="events-filter-select"
+          >
+            <option value="">All Types</option>
+            <option value="trip">Trip</option>
+            <option value="bazaar">Bazaar</option>
+            <option value="conference">Conference</option>
+          </select>
+        </div>
+
         <div className="events-grid">
-          {events.length === 0 ? (
-            <div className="events-empty">No events available at the moment.</div>
+          {filteredEvents.length === 0 ? (
+            <div className="events-empty">No matching events found.</div>
           ) : (
-            events.map((event) => (
+            filteredEvents.map((event) => (
               <EventCard 
                 key={event._id} 
                 event={event}

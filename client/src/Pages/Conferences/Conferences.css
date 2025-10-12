@@ -10,6 +10,21 @@
   animation: fadeIn 0.9s ease-in-out;
 }
 
+.events-loading,
+.events-error,
+.events-empty {
+  text-align: center;
+  padding: 4rem;
+  font-size: 1.25rem;
+  color: #4a5568;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  margin: 2rem auto;
+  max-width: 600px;
+
+}
+
 /* ====== Main Card ====== */
 .conference-card {
   background: #ffffff;

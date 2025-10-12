@@ -26,13 +26,13 @@ function Conferences() {
     fetchConference();
   }, [id]);
 
-  if (loading) return <h2>Loading...</h2>;
+  if (loading) return <div className="events-loading"><h2>Loading...</h2></div>
   if (!conference) return <h2>Conference not found</h2>;
 
   return (
     <div className="conference-container">
       <div className="conference-card">
-        <Link to="/conferences" className="back-link">
+        <Link to="/events" className="back-link">
           ← Back
         </Link>
         <h1>{conference.title}</h1>
