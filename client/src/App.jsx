@@ -23,15 +23,6 @@ import ViewCourts from "./pages/Student/ViewCourts.jsx";
 import VendorDashboard from "./Pages/Vendor/vendor-dashboard";
 
 
-// Protected Route for Professors
-const ProfessorRoute = ({ children }) => {
-  const user = JSON.parse(localStorage.getItem("user"));
-  if (!user || user.role !== "professor") {
-    return <Navigate to="/access-denied" replace />;
-  }
-  return children;
-};
-
 // Protected Route for Students
 const StudentRoute = ({ children }) => {
   const user = JSON.parse(localStorage.getItem("user"));

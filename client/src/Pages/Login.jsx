@@ -28,6 +28,8 @@ function Login() {
         navigate("/admin");
       } else if (res.data?.user?.role === "professor") {
         navigate("/professor/workshops");
+      } else if (res.data?.user?.role === "vendor") {
+        navigate("/vendor-dashboard");
       } else {
         navigate("/");
       }
