@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
 import Header from '../../components/Header';
 import EventCard from '../../components/EventCard';
@@ -13,40 +13,42 @@ const Events = () => {
   const [type, setType] = useState('');
   const user = JSON.parse(localStorage.getItem("user")) || {};
 
+  const fetchEvents = useCallback(async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem("token");
+      const headers = {
+        Authorization: `Bearer ${token}`,
+      };
+      const [trips, bazaars, conferences] = await Promise.all([
+        axios.get('http://localhost:3000/api/trips', { headers }),
+        axios.get('http://localhost:3000/api/bazaar', { headers }),
+        axios.get('http://localhost:3000/api/events-office/conference', { headers })
+      ]);
+
+      const allEvents = [
+        ...(trips.data.data || []).map(event => ({ ...event, type: 'trip' })),
+        ...(bazaars.data || []).map(event => ({ ...event, type: 'bazaar' })),
+        ...(conferences.data.Conference || []).map(event => ({ ...event, type: 'conference' }))
+      ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+      setEvents(allEvents);
+      // The filtering useEffect will handle setting filteredEvents
+    } catch (err) {
+      setError('Failed to fetch events. Please try again later.');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, []); // Empty dependency array means this function is created once
+
   useEffect(() => {
-    const fetchEvents = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        const headers = {
-          Authorization: `Bearer ${token}`,
-        };
-        const [trips, bazaars, conferences] = await Promise.all([
-          axios.get('http://localhost:3000/api/trips', { headers }),
-          axios.get('http://localhost:3000/api/bazaar', { headers }),
-          axios.get('http://localhost:3000/api/events-office/conference', { headers })
-        ]);
-
-        const allEvents = [
-          ...(trips.data.data || []).map(event => ({ ...event, type: 'trip' })),
-          ...(bazaars.data || []).map(event => ({ ...event, type: 'bazaar' })),
-          ...(conferences.data.Conference || []).map(event => ({ ...event, type: 'conference' }))
-        ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-
-        setEvents(allEvents);
-        setFilteredEvents(allEvents);
-        setLoading(false);
-      } catch (err) {
-        setError('Failed to fetch events. Please try again later.');
-        console.error(err);
-        setLoading(false);
-      }
-    };
-
     fetchEvents();
-  }, []);
+  }, [fetchEvents]);
 
   // 🔍 Filter whenever user types or selects a type
   useEffect(() => {
+    // This effect now correctly handles both initial load and filtering
     const filtered = events.filter(event => {
       const matchesQuery =
         event.title?.toLowerCase().includes(query.toLowerCase()) ||
@@ -58,10 +60,14 @@ const Events = () => {
     setFilteredEvents(filtered);
   }, [query, type, events]);
 
-  const handleEventDelete = (deletedEventId) => {
-    const updated = events.filter(event => event._id !== deletedEventId);
-    setEvents(updated);
-    setFilteredEvents(updated);
+  const handleEventDelete = () => {
+    // After a successful delete in the child component, refetch all events
+    fetchEvents();
+  };
+
+  const handleEventUpdate = () => {
+    // After a successful update in the child component, refetch all events
+    fetchEvents();
   };
 
   if (loading) {
@@ -119,6 +125,7 @@ const Events = () => {
                 event={event}
                 userRole={user.role}
                 onDelete={handleEventDelete}
+                onUpdate={handleEventUpdate}
               />
             ))
           )}
