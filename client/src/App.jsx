@@ -35,6 +35,7 @@ import ManageVendorApplications from "./Pages/Event/ManageVendorApplications.jsx
 import ManageWorkshops from "./Pages/Event/ManageWorkshops.jsx";
 import PrfessorDashBoard from "./Pages/Professor/ProfessorDashboard.jsx";
 import StudentDashboard from "./Pages/Student/StudentDashboard.jsx";
+import AdminDashboard2 from "./Pages/Admin/Admin-Dashboard.jsx";
 
 // Protected Route for Students
 const StudentRoute = ({ children }) => {
@@ -57,7 +58,7 @@ const VendorRoute = ({ children }) => {
 //Protected Route for Events Office
 const EventsOfficeRoute = ({ children }) => {
   const user = JSON.parse(localStorage.getItem("user"));
-  if (!user || user.role !== "events_office") {
+  if (!user || (user.role !== "events_office" && user.role !== "admin")) {
     return <Navigate to="/access-denied" replace />;
   }
   return children;
@@ -96,7 +97,7 @@ function App() {
             <AdminRoute>
               <>
                 <Header />
-                <AdminDashboard />
+                <AdminDashboard2 />
               </>
             </AdminRoute>
           }
@@ -108,6 +109,17 @@ function App() {
               <>
                 <Header />
                 <AllUsers />
+              </>
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admindashboard"
+          element={
+            <AdminRoute>
+              <>
+                <Header />
+                <AdminDashboard />
               </>
             </AdminRoute>
           }

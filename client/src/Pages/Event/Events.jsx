@@ -55,9 +55,17 @@ const Events = () => {
 
   useEffect(() => {
     const filtered = events.filter(event => {
-      const matchesQuery =
-        event.title?.toLowerCase().includes(query.toLowerCase()) ||
-        event.professor?.toLowerCase().includes(query.toLowerCase());
+      const lowerCaseQuery = query.toLowerCase();
+
+      const matchesTitle = event.title?.toLowerCase().includes(lowerCaseQuery);
+
+      let matchesOrganizer = false;
+      if (event.type === 'workshop' && event.organizer) {
+        const fullName = `${event.organizer.firstName} ${event.organizer.lastName}`.toLowerCase();
+        matchesOrganizer = fullName.includes(lowerCaseQuery);
+      }
+
+      const matchesQuery = matchesTitle || matchesOrganizer;
       const matchesType = type ? event.type === type : true;
       return matchesQuery && matchesType;
     });

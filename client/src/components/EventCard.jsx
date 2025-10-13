@@ -131,7 +131,7 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     { label: 'Capacity', value: event.capacity },
     { label: 'Spots Remaining', value: event.spotsRemaining },
     { label: 'Price', value: event.price ? `${event.price} ${event.currency || 'EGP'}` : 'Free' },
-    { label: 'Organizer', value: event.organizerType },
+    { label: 'Organizer', value: type === 'workshop' && event.organizer ? `${event.organizer.firstName} ${event.organizer.lastName}` : event.organizerType },
     { label: 'Status', value: capitalize(event.status) },
   ].filter(d => d.value);
 

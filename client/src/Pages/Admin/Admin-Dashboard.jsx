@@ -1,0 +1,69 @@
+import React from "react";
+import { useNavigate } from "react-router-dom";
+import Header from "../../components/Header";
+import "./Admin-Dashboard.css";
+import AdminDashboard from "./AdminDashboard";
+import {
+  CalendarCheck,
+  Storefront,
+  AirplaneTilt,
+  ChalkboardTeacher,
+  Buildings,
+  Activity,
+} from "phosphor-react";
+
+function EventsOfficeDashboard() {
+  const navigate = useNavigate();
+
+  const cards = [
+    {
+      title: "All Upcoming Events",
+      desc: "Browse and manage all scheduled events.",
+      icon: <CalendarCheck size={28} weight="duotone" />,
+      actionText: "View Events",
+      onClick: () => navigate("/events"),
+    },
+    {
+      title: "Vendor Applications",
+      desc: "Review applications from vendors for bazaars and booths.",
+      icon: <Storefront size={28} weight="duotone" />,
+      actionText: "Manage Applications",
+      onClick: () => navigate("/events-office/vendor-applications"),
+    },{
+      title: "Admin dashboard",
+      desc: "Admin Functionality.",
+      icon: <Storefront size={28} weight="duotone" />,
+      actionText: "Admin Functionality",
+      onClick: () => navigate("/admindashboard"),
+    },
+    
+  ];
+
+  return (
+    <div className="eo-dashboard">
+      
+      <main className="eo-content">
+        <header className="eo-header">
+          <h1>Events Office Dashboard</h1>
+          <p className="subtitle">Quick access to events, bazaars, trips, workshops, conferences, and gym sessions</p>
+        </header>
+
+        {/* Cards Grid */}
+        <section className="eo-grid" aria-label="Quick actions">
+          {cards.map((c) => (
+            <article className="eo-card" key={c.title}>
+              <div className="eo-card-icon" aria-hidden="true">{c.icon}</div>
+              <h2 className="eo-card-title">{c.title}</h2>
+              <p className="eo-card-desc">{c.desc}</p>
+              <button className="eo-card-action" onClick={c.onClick}>
+                {c.actionText}
+              </button>
+            </article>
+          ))}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+export default EventsOfficeDashboard;
