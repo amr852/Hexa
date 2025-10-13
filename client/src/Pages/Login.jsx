@@ -22,6 +22,7 @@ function Login() {
       // Save token + user in localStorage
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
+      localStorage.setItem("userRole", res.data.user.role);
 
       // Redirect based on role
       if (res.data?.user?.role === "admin") {

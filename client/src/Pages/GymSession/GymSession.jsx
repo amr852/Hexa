@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./GymSession.css";
 
 function GymSession() {
+  const navigate = useNavigate();
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -218,6 +220,15 @@ function GymSession() {
 
   return (
     <div className="gym-container">
+      {/* Back Button */}
+      <button 
+        className="gym-back-button" 
+        onClick={() => navigate(-1)}
+        aria-label="Go back"
+      >
+        ← Back
+      </button>
+
       <h1>Gym Sessions</h1>
 
       {error && <div className="error-message">{error}</div>}

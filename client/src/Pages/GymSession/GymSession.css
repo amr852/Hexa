@@ -221,3 +221,30 @@ button {
     width: 100%;
   }
 }
+
+/* Back Button */
+.gym-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: linear-gradient(90deg, #1E3A8A, #3B82F6);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.6rem 1.2rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-bottom: 1.5rem;
+}
+
+.gym-back-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.3);
+  background: linear-gradient(90deg, #3B82F6, #1E3A8A);
+}
+
+.gym-back-button:active {
+  transform: translateY(0);
+}

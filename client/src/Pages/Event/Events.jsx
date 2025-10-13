@@ -1,10 +1,12 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 import Header from '../../components/Header';
 import EventCard from '../../components/EventCard';
 import './Events.css';
 
 const Events = () => {
+  const navigate = useNavigate();
   const [events, setEvents] = useState([]);
   const [filteredEvents, setFilteredEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -33,22 +35,19 @@ const Events = () => {
       ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
       setEvents(allEvents);
-      // The filtering useEffect will handle setting filteredEvents
     } catch (err) {
       setError('Failed to fetch events. Please try again later.');
       console.error(err);
     } finally {
       setLoading(false);
     }
-  }, []); // Empty dependency array means this function is created once
+  }, []);
 
   useEffect(() => {
     fetchEvents();
   }, [fetchEvents]);
 
-  // 🔍 Filter whenever user types or selects a type
   useEffect(() => {
-    // This effect now correctly handles both initial load and filtering
     const filtered = events.filter(event => {
       const matchesQuery =
         event.title?.toLowerCase().includes(query.toLowerCase()) ||
@@ -61,12 +60,10 @@ const Events = () => {
   }, [query, type, events]);
 
   const handleEventDelete = () => {
-    // After a successful delete in the child component, refetch all events
     fetchEvents();
   };
 
   const handleEventUpdate = () => {
-    // After a successful update in the child component, refetch all events
     fetchEvents();
   };
 
@@ -92,9 +89,18 @@ const Events = () => {
     <div className="events-container">
       <Header />
       <div className="events-content">
+        {/* Back Button */}
+        <button 
+          className="events-back-button" 
+          onClick={() => navigate(-1)}
+          aria-label="Go back"
+        >
+          ← Back
+        </button>
+
         <h1 className="events-title">Campus Events</h1>
 
-        {/* 🔍 Search Bar */}
+        {/* Search Bar */}
         <div className="events-search-bar">
           <input
             type="text"
