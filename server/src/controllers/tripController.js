@@ -20,13 +20,14 @@ export const createTrip = async (req, res) => {
       organizer: req.user._id, // Use the authenticated user's ID
       startDate,
       endDate,
-      location,
+      location: typeof location === 'string' ? { campus: location } : location,
       capacity,
       spotsRemaining: capacity,
       price,
       meta: {
         registrationDeadline,
       },
+      status: 'published',
     });
 
     const savedTrip = await newTrip.save();

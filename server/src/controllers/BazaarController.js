@@ -17,7 +17,8 @@ export async function createBazaar(req, res) {
         startTime: startTime,
         endTime: endTime,
         registrationDeadline: registrationdeadline
-      }
+      },
+      status: 'published',
     });
     
     res.status(201).json(bazaar);

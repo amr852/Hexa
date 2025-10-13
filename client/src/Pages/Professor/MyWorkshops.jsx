@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import "./ProfessorDashboard.css";
+import "./MyWorkshops.css";
 
 export default function MyWorkshops() {
   const [workshops, setWorkshops] = useState([]);
@@ -35,11 +35,10 @@ export default function MyWorkshops() {
     fetchWorkshops();
   }, [fetchWorkshops]);
 
-  // ✅ Toast-based delete confirmation
   const handleDelete = (workshopId) => {
     toast.info(
       <div>
-        <p>🗑️ Are you sure you want to delete this workshop?</p>
+        <p>Are you sure you want to delete this workshop?</p>
         <div style={{ display: "flex", gap: "10px", marginTop: "8px" }}>
           <button
             style={{
@@ -55,11 +54,11 @@ export default function MyWorkshops() {
                 await axios.delete(`http://localhost:3000/api/professor/workshops/${workshopId}`, {
                   headers: { Authorization: `Bearer ${token}` },
                 });
-                toast.success("✅ Workshop deleted successfully!");
+                toast.success("Workshop deleted successfully!");
                 fetchWorkshops();
               } catch (err) {
                 console.error("Error deleting workshop:", err);
-                toast.error(err.response?.data?.message || "❌ Failed to delete workshop.");
+                toast.error(err.response?.data?.message || "Failed to delete workshop.");
               }
             }}
           >
@@ -80,7 +79,7 @@ export default function MyWorkshops() {
           </button>
         </div>
       </div>,
-      { autoClose: false } // Keeps the toast open until user decides
+      { autoClose: false }
     );
   };
 
@@ -88,6 +87,15 @@ export default function MyWorkshops() {
 
   return (
     <div className="professor-page">
+      {/* Back Button */}
+      <button 
+        className="back-btn" 
+        onClick={() => navigate(-1)}
+        aria-label="Go back"
+      >
+        ← Back
+      </button>
+
       <h2 className="title">My Workshops</h2>
 
       <button

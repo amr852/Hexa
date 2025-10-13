@@ -31,6 +31,9 @@ import GymSession from "./Pages/GymSession/GymSession.jsx";
 import GymSessionView from "./Pages/GymSession/GymSessionView.jsx";
 import CreateEventPage from './Pages/Event/CreateEventPage.jsx';
 
+import PrfessorDashBoard from "./Pages/Professor/ProfessorDashboard.jsx";
+import StudentDashboard from "./Pages/Student/StudentDashboard.jsx";
+
 // Protected Route for Students
 const StudentRoute = ({ children }) => {
   const user = JSON.parse(localStorage.getItem("user"));
@@ -48,6 +51,15 @@ const VendorRoute = ({ children }) => {
   }
   return children;
 };
+
+//Protected Route for Events Office
+const EventsOfficeRoute = ({ children }) => {
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (!user || user.role !== "events_office") {
+    return <Navigate to="/access-denied" replace />;
+  }
+  return children;
+}
 
 function App() {
   return (
@@ -75,9 +87,6 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password/:token" element={<ResetPassword />} />
 
-        <Route path="//events" element={<Events />} />
-        <Route path="/eventsofficedashboard" element={<EventsOfficeDashboard />} />
-
         {/* --------------------- ADMIN ROUTES --------------------- */}
         <Route
           path="/admin"
@@ -103,6 +112,7 @@ function App() {
         />
 
         {/* --------------------- PROFESSOR ROUTES --------------------- */}
+        <Route path="/professor-dashboard" element={<PrfessorDashBoard />} />
         <Route
           path="/professor/workshops"
           element={
@@ -133,6 +143,14 @@ function App() {
 
         {/* --------------------- STUDENT ROUTES --------------------- */}
         <Route
+          path="/student-dashboard"
+          element={
+            <StudentRoute>
+                <StudentDashboard />
+            </StudentRoute>
+          }
+        />
+        <Route
           path="/student/courts"
           element={
             <StudentRoute>
@@ -157,6 +175,25 @@ function App() {
         {/* --------------------- ACCESS DENIED --------------------- */}
         <Route path="/access-denied" element={<AccessDenied />} />
 
+        {/* --------------------- Events Office Routes --------------------- */}
+        
+        <Route 
+          path="/eventsofficedashboard" 
+          element={
+            <EventsOfficeRoute> 
+              <EventsOfficeDashboard /> 
+            </EventsOfficeRoute>
+          } 
+        />
+        <Route 
+          path="/create-event" 
+          element={
+            <EventsOfficeRoute> 
+              <CreateEventPage /> 
+            </EventsOfficeRoute>
+          } 
+        />
+        <Route path="/events" element={<Events />} />
 
         {/* --------------------- CONFERENCES ROUTES --------------------- */}
         <Route path="/conferences" element={<ConfDetails />} />
@@ -166,7 +203,6 @@ function App() {
         <Route path="/gymsessions" element={<GymSession/>} />
         <Route path="/gymsessionsview" element={<GymSessionView/>}/>
         
-        <Route path="/create-event" element={<CreateEventPage />} />
       </Routes>
     </>
   );

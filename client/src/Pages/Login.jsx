@@ -28,10 +28,14 @@ function Login() {
       if (res.data?.user?.role === "admin") {
         navigate("/admin");
       } else if (res.data?.user?.role === "professor") {
-        navigate("/professor/workshops");
+        navigate("/professor-dashboard");
       } else if (res.data?.user?.role === "vendor") {
         navigate("/vendor-dashboard");
-      } else {
+      } else if (res.data?.user?.role === "events_office") {
+        navigate("/eventsofficedashboard");
+      } else if (res.data?.user?.role === "student") {
+        navigate("/student-dashboard");
+      }else {
         navigate("/");
       }
     } catch (err) {

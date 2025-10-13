@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {createConference ,getAllConferences ,getConference ,updateConference ,deleteConference} from "../controllers/ConferencesController.js";
+import { getWorkshops, getBooths } from "../controllers/EventOfficeController.js";
 import { authMiddleware, isEventsOffice } from "../middleware/auth.js";
 
 
@@ -11,6 +12,9 @@ router.patch("/conference/:id", authMiddleware, isEventsOffice, updateConference
 router.get("/conference", authMiddleware, getAllConferences);
 router.get("/conference/:id", authMiddleware, getConference);
 router.post("/conference", authMiddleware, isEventsOffice, createConference);
+
+router.get('/workshops', authMiddleware, getWorkshops);
+router.get('/booths', authMiddleware, getBooths);
 
 router.get("/search", async (req, res, next) => {
   try {

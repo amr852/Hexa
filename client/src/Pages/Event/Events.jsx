@@ -22,16 +22,20 @@ const Events = () => {
       const headers = {
         Authorization: `Bearer ${token}`,
       };
-      const [trips, bazaars, conferences] = await Promise.all([
+      const [trips, bazaars, conferences, workshops, booths] = await Promise.all([
         axios.get('http://localhost:3000/api/trips', { headers }),
         axios.get('http://localhost:3000/api/bazaar', { headers }),
-        axios.get('http://localhost:3000/api/events-office/conference', { headers })
+        axios.get('http://localhost:3000/api/events-office/conference', { headers }),
+        axios.get('http://localhost:3000/api/events-office/workshops', { headers }),
+        axios.get('http://localhost:3000/api/events-office/booths', { headers })
       ]);
 
       const allEvents = [
         ...(trips.data.data || []).map(event => ({ ...event, type: 'trip' })),
         ...(bazaars.data || []).map(event => ({ ...event, type: 'bazaar' })),
-        ...(conferences.data.Conference || []).map(event => ({ ...event, type: 'conference' }))
+        ...(conferences.data.Conference || []).map(event => ({ ...event, type: 'conference' })),
+        ...(workshops.data.data || []).map(event => ({ ...event, type: 'workshop' })),
+        ...(booths.data.data || []).map(event => ({ ...event, type: 'booth' }))
       ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
       setEvents(allEvents);
@@ -118,6 +122,8 @@ const Events = () => {
             <option value="trip">Trip</option>
             <option value="bazaar">Bazaar</option>
             <option value="conference">Conference</option>
+            <option value="workshop">Workshop</option>
+            <option value="booth">Booth</option>
           </select>
         </div>
 
