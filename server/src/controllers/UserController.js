@@ -1,4 +1,5 @@
 import Registration from "../models/Registration.js";
+import Event from "../models/Event.js"; // Import the Event model
 
 /**
  * @desc    Get all event registrations for the currently logged-in user
@@ -22,6 +23,56 @@ export const getMyRegistrations = async (req, res, next) => {
       registrations: registrations,
     });
   } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Register the current user for an event
+ * @route   POST /api/users/events/register
+ * @access  Private
+ */
+export const registerForEvent = async (req, res, next) => {
+  try {
+    const { eventId, firstName, lastName, email, gucId } = req.body;
+    const userId = req.user.id;
+
+    // 1. Validate input
+    if (!eventId) {
+      return res.status(400).json({ message: "Event ID is required." });
+    }
+
+    // 2. Check if the event exists and is available for registration
+    const event = await Event.findById(eventId);
+    if (!event) {
+      return res.status(404).json({ message: "Event not found." });
+    }
+
+    // Optional: Add logic here to check if registration is still open,
+    // if the event is in the future, or if there are available spots.
+
+    // 3. Create and save the new registration
+    // The unique index on the Registration model will prevent duplicate entries
+    const newRegistration = new Registration({
+      event: eventId,
+      user: userId,
+      firstName,
+      lastName,
+      email,
+      gucId,
+    });
+
+    await newRegistration.save();
+
+    res.status(201).json({
+      message: "Successfully registered for the event!",
+      registration: newRegistration,
+    });
+  } catch (error) {
+    // Handle unique constraint violation (user already registered)
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "You are already registered for this event." });
+    }
     next(error);
   }
 };
