@@ -19,9 +19,17 @@ import MyWorkshops from "./Pages/Professor/MyWorkshops.jsx";
 import CreateWorkshop from "./Pages/Professor/CreateWorkshop.jsx";
 import EditWorkshop from "./Pages/Professor/EditWorkshop.jsx";
 import AllUsers from "./Pages/Admin/AllUsers.jsx"; 
-import ViewCourts from "./pages/Student/ViewCourts.jsx"; 
+import ViewCourts from "./Pages/Student/ViewCourts.jsx"; 
 import VendorDashboard from "./Pages/Vendor/vendor-dashboard";
+import Events from "./Pages/Event/Events.jsx";
+import EventsOfficeDashboard from "./Pages/Event/EventsOfficeDashboard.jsx";
 
+import ConfDetails from "./Pages/Conferences/ConfDetails";
+import Conferences from "./Pages/Conferences/Conferences";
+import SearchEvents from "./Pages/Conferences/SearchEvents.jsx";
+import GymSession from "./Pages/GymSession/GymSession.jsx";
+import GymSessionView from "./Pages/GymSession/GymSessionView.jsx";
+import CreateEventPage from './Pages/Event/CreateEventPage.jsx';
 
 // Protected Route for Students
 const StudentRoute = ({ children }) => {
@@ -66,6 +74,9 @@ function App() {
         <Route path="/account-not-verified" element={<AccountNotVerified />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password/:token" element={<ResetPassword />} />
+
+        <Route path="//events" element={<Events />} />
+        <Route path="/eventsofficedashboard" element={<EventsOfficeDashboard />} />
 
         {/* --------------------- ADMIN ROUTES --------------------- */}
         <Route
@@ -145,6 +156,17 @@ function App() {
 
         {/* --------------------- ACCESS DENIED --------------------- */}
         <Route path="/access-denied" element={<AccessDenied />} />
+
+
+        {/* --------------------- CONFERENCES ROUTES --------------------- */}
+        <Route path="/conferences" element={<ConfDetails />} />
+        <Route path="/conference/:id" element={<Conferences />} />
+        
+        {/* --------------------- GYMSESSION ROUTES --------------------- */}
+        <Route path="/gymsessions" element={<GymSession/>} />
+        <Route path="/gymsessionsview" element={<GymSessionView/>}/>
+        
+        <Route path="/create-event" element={<CreateEventPage />} />
       </Routes>
     </>
   );

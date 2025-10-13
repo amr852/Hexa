@@ -65,3 +65,12 @@ export const isVendor = (req, res, next) => {
   }
   next();
 };
+
+export const isEventsOffice = (req, res, next) => {
+  console.log('<<<<<<<<<< CHECKING USER ROLE >>>>>>>>>>');
+  console.log("User role:", req.user?.role);
+  if (req.user?.role !== "events_office" && req.user?.role !== "admin") {
+    return res.status(403).json({ msg: "❌ Access denied events_officer only" });
+  }
+  next();
+};

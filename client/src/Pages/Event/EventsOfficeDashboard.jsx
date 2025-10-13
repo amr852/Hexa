@@ -1,0 +1,89 @@
+import React from "react";
+import { useNavigate } from "react-router-dom";
+import Header from "../../components/Header";
+import "./EventsOfficeDashboard.css";
+import {
+  CalendarCheck,
+  Storefront,
+  AirplaneTilt,
+  ChalkboardTeacher,
+  Buildings,
+  Activity,
+} from "phosphor-react";
+
+function EventsOfficeDashboard() {
+  const navigate = useNavigate();
+
+  const cards = [
+    {
+      title: "All Upcoming Events",
+      desc: "Browse and manage all scheduled events.",
+      icon: <CalendarCheck size={28} weight="duotone" />,
+      actionText: "View Events",
+      onClick: () => navigate("/events"),
+    },
+    {
+      title: "Create Events",
+      desc: "Create a new event and configure details.",
+      icon: <Buildings size={28} weight="duotone" />,
+      actionText: "Create Event",
+      onClick: () => navigate("/create-event"),
+    },
+    {
+      title: "Gym Sessions",
+      desc: "Create or View gym sessions",
+      icon: <Activity size={28} weight="duotone" />,
+      actionText: "Manage Gym Sessions",
+      onClick: () => navigate("/gymsessions"),
+    },
+    /*{
+      title: "Bazaars",
+      desc: "Create, edit, or delete bazaar listings.",
+      icon: <Storefront size={28} weight="duotone" />,
+      actionText: "Manage Bazaars",
+      onClick: () => navigate("/events-office/bazaars"),
+    },
+    {
+      title: "Trips",
+      desc: "Plan university trips: create, edit, or delete.",
+      icon: <AirplaneTilt size={28} weight="duotone" />,
+      actionText: "Manage Trips",
+      onClick: () => navigate("/events-office/trips"),
+    },
+    {
+      title: "Workshops",
+      desc: "Review professor submissions: accept, reject, or request edits.",
+      icon: <ChalkboardTeacher size={28} weight="duotone" />,
+      actionText: "Review Workshops",
+      onClick: () => navigate("/events-office/workshops"),
+    },*/
+  ];
+
+  return (
+    <div className="eo-dashboard">
+      <Header />
+      <main className="eo-content">
+        <header className="eo-header">
+          <h1>Events Office Dashboard</h1>
+          <p className="subtitle">Quick access to events, bazaars, trips, workshops, conferences, and gym sessions</p>
+        </header>
+
+        {/* Cards Grid */}
+        <section className="eo-grid" aria-label="Quick actions">
+          {cards.map((c) => (
+            <article className="eo-card" key={c.title}>
+              <div className="eo-card-icon" aria-hidden="true">{c.icon}</div>
+              <h2 className="eo-card-title">{c.title}</h2>
+              <p className="eo-card-desc">{c.desc}</p>
+              <button className="eo-card-action" onClick={c.onClick}>
+                {c.actionText}
+              </button>
+            </article>
+          ))}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+export default EventsOfficeDashboard;

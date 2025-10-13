@@ -1,0 +1,60 @@
+/* Center Stepper horizontally and place it near the top of the page */
+.stepper-wrapper {
+  position: absolute;
+  top: 60px; /* adjust this for spacing from top */
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: fit-content;
+  z-index: 10;
+}
+
+/* Step circles + connecting lines */
+.step-indicator-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-indicator {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.step-indicator-inner {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 1rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: all 0.3s ease;
+}
+
+.step-connector {
+  width: 80px;
+  height: 4px;
+  transition: background-color 0.3s ease;
+}
+
+/* Step labels below circles */
+.step-labels {
+  display: flex;
+  justify-content: space-between;
+  width: 220px;
+  margin-top: 8px;
+}
+
+.step-label {
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+.step-label.active-label {
+  color: #5227ff;
+  font-weight: 600;
+}

@@ -11,18 +11,13 @@ export const createTrip = async (req, res) => {
       description,
       capacity,
       registrationDeadline,
-      organizerId,
     } = req.body;
-
-    if (!organizerId) {
-      return res.status(400).json({ message: 'Bad Request: organizerId is required in the request body for testing.' });
-    }
 
     const newTrip = new Event({
       title: name,
       description: description,
       type: 'trip',
-      organizer: organizerId,
+      organizer: req.user._id, // Use the authenticated user's ID
       startDate,
       endDate,
       location,
@@ -78,15 +73,20 @@ export const updateTrip = async (req, res) => {
       updateData.title = name;
     }
     
-    const updatedTrip = await Event.findOneAndUpdate(
-      { _id: id, type: 'trip' },
-      { $set: updateData },
-      { new: true, runValidators: true }
-    );
+    // First, find the trip to check for ownership
+    const trip = await Event.findOne({ _id: id, type: 'trip' });
 
-    if (!updatedTrip) {
+    if (!trip) {
       return res.status(404).json({ message: 'Trip not found.' });
     }
+
+    // Authorization check: User must be the organizer or an admin/events_office
+    if (trip.organizer.toString() !== req.user._id.toString() && !['admin', 'events_office'].includes(req.user.role)) {
+      return res.status(403).json({ message: 'Forbidden: You are not authorized to update this trip.' });
+    }
+
+    // If authorized, proceed with the update
+    const updatedTrip = await Event.findByIdAndUpdate(id, { $set: updateData }, { new: true, runValidators: true });
 
     res.status(200).json({ message: 'Trip updated successfully', data: updatedTrip });
   } catch (error) {
@@ -98,11 +98,19 @@ export const deleteTrip = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const deletedTrip = await Event.findOneAndDelete({ _id: id, type: 'trip' });
+    const trip = await Event.findOne({ _id: id, type: 'trip' });
 
-    if (!deletedTrip) {
+    if (!trip) {
       return res.status(404).json({ message: 'Trip not found.' });
     }
+
+    // Authorization check: User must be the organizer or an admin/events_office
+    if (trip.organizer.toString() !== req.user._id.toString() && !['admin', 'events_office'].includes(req.user.role)) {
+      return res.status(403).json({ message: 'Forbidden: You are not authorized to delete this trip.' });
+    }
+
+    // If authorized, proceed with deletion
+    await Event.deleteOne({ _id: id });
 
     res.status(200).json({ message: 'Trip deleted successfully.' });
   } catch (error) {

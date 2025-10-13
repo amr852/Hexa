@@ -1,0 +1,272 @@
+.event-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.event-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+}
+
+.event-card-border {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+}
+
+.event-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.5rem;
+}
+
+.event-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1a202c;
+  margin: 0;
+}
+
+.event-description-summary {
+  font-size: 1rem;
+  color: #718096; /* Gray text */
+  margin-bottom: 1.0rem;
+}
+
+.event-type-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  color: #4a5568;
+  margin-bottom: 0.2rem;
+  text-transform: uppercase;
+  font-style: bold;
+}
+
+.event-summary {
+  font-size: 1rem;
+  color: #4a5568;
+  margin-bottom: 1.0rem;
+}
+
+.event-footer {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.event-actions-left {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.event-expand-btn,
+.event-edit-btn,
+.event-delete-btn {
+  background-color: transparent;
+  border: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.3s ease;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+}
+
+.event-expand-btn {
+  color: #4299e1;
+}
+
+.event-expand-btn:hover {
+  color: #2b6cb0;
+}
+
+.event-edit-btn {
+  color: #f6ad55;
+}
+
+.event-edit-btn:hover {
+  color: #dd6b20;
+}
+
+.event-edit-btn:disabled {
+  color: #bdc3c7;
+  cursor: not-allowed;
+}
+
+.event-delete-btn {
+  color: #e53e3e;
+}
+
+.event-delete-btn:hover {
+  color: #c53030;
+}
+
+.event-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.event-modal-overlay.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.event-modal {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  padding: 2rem;
+  width: 90%;
+  max-width: 600px;
+  transform: scale(0.95);
+  transition: transform 0.3s ease;
+}
+
+.event-modal-overlay.active .event-modal {
+  transform: scale(1);
+}
+
+.event-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.event-modal-title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #1a202c;
+  margin: 0;
+}
+
+.event-modal-close-btn {
+  background: transparent;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: #4a5568;
+  transition: color 0.3s ease;
+}
+
+.event-modal-close-btn:hover {
+  color: #1a202c;
+}
+
+.event-modal-body {
+  font-size: 1rem;
+  color: #4a5568;
+}
+
+.event-detail {
+  display: flex;
+  margin-bottom: 0.5rem;
+}
+
+.event-detail-label {
+  font-weight: 600;
+  color: #2d3748;
+  margin-right: 0.5rem;
+}
+
+.event-detail-value {
+  color: #4a5568;
+}
+
+.event-description {
+  margin-top: 1rem;
+}
+
+.event-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* Styles for the edit modal form */
+.form-group {
+  margin-bottom: 1.5rem;
+}
+
+.form-group label {
+  display: block;
+  font-weight: 600;
+  color: #2d3748;
+  margin-bottom: 0.5rem;
+}
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 1rem;
+  color: #4a5568;
+  transition: border-color 0.3s ease;
+  box-sizing: border-box; /* Add this */
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: #4299e1;
+}
+
+.event-modal-footer .event-expand-btn {
+  background-color: #4299e1;
+  color: #fff;
+}
+
+.event-modal-footer .event-expand-btn:hover {
+  background-color: #2b6cb0;
+}
+
+.event-status-tag {
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: white;
+    text-transform: capitalize;
+}
+
+.event-status-tag.upcoming {
+    background-color: #3498db; /* Blue */
+}
+
+.event-status-tag.ongoing {
+    background-color: #27ae60; /* Green */
+}
+
+.event-status-tag.passed {
+    background-color: #7f8c8d; /* Gray */
+}

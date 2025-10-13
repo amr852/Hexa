@@ -33,7 +33,7 @@ export async function getAllBazaar(req, res) {
     const bazaars = await Event.find({ type: 'bazaar' });
     res.status(200).json(bazaars);
   } catch (error) {
-    res.status(500).json({ message: 'Can not find Bazaars :c', error: error.message });
+    res.status(500).json({ message: 'Cannot find Bazaars :c', error: error.message });
   }
 }
 
@@ -41,7 +41,7 @@ export async function getAllBazaar(req, res) {
 export async function getBazaarById(req, res) {
   try {
     const bazaar = await Event.findOne({ _id: req.params.id, type: 'bazaar' });
-    if (!bazaar) return res.status(404).json({ message: 'Can not find this bazaar :c' });
+    if (!bazaar) return res.status(404).json({ message: 'Cannot find this bazaar :c' });
     res.status(200).json(bazaar);
   } catch (error) {
     res.status(500).json({ message: 'Server error :P', error: error.message });
@@ -50,12 +50,22 @@ export async function getBazaarById(req, res) {
 
 export async function updateBazaar(req, res) {
   try {
-    const updated = await Event.findOneAndUpdate(
-      { _id: req.params.id, type: 'bazaar' },
-      req.body,
-      { new: true, runValidators: true }
-    );
-    if (!updated) return res.status(404).json({ message: 'Can not find this bazaar :c' });
+    const bazaar = await Event.findOne({
+      _id: req.params.id,
+      type: "bazaar",
+    });
+    if(!bazaar) return res.status(404).json({ message: 'Cannot find this bazaar :c' });
+    if (bazaar.organizer.toString()!==req.user.id && !['events_office', 'admin'].includes(req.user.role)) 
+      return res.status(403).json({message: 'Forbidden action :p'})
+
+    
+    const now= new Date();
+    const bazaarStart = new Date(`${bazaar.startDate}T${bazaar.meta?.startTime || "00:00"}`);
+    if (now >= bazaarStart){
+      return res.status(400).json({message: "Cannot edit a bazaar that has already started :o"})
+    }
+
+    const updated = await Event.findOneAndUpdate({_id: req.params.id, type: "bazaar"}, req.body, {new: true, runValidators:true})
     res.status(200).json(updated);
   } catch (error) {
     res.status(500).json({ message: 'Server error :c', error: error.message });
@@ -64,8 +74,16 @@ export async function updateBazaar(req, res) {
 
 export async function deleteBazaar(req, res) {
   try {
-    const deleted = await Event.findOneAndDelete({ _id: req.params.id, type: 'bazaar' });
-    if (!deleted) return res.status(404).json({ message: 'Can not find bazaar :c' });
+   const bazaar = await Event.findOne({
+    _id: req.params.id,
+    type: "bazaar",
+
+   })
+   if(!bazaar) return res.status(404).json({ message: 'Can not find bazaar :c' });
+
+    if (bazaar.organizer.toString()!==req.user.id && !['events_office', 'admin'].includes(req.user.role)) return res.status(403).json({message: 'Forbidden action :p'})
+
+      await Event.findOneAndDelete({_id:req.params.id, type:"bazaar"})
     res.status(200).json({ message: 'Bazaar deleted successfully :p' });
   } catch (error) {
     res.status(500).json({ message: 'server error :c', error: error.message });
