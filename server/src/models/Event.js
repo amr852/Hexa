@@ -5,7 +5,7 @@ const ApprovalSchema = new Schema({
   step: { type: String },
   role: { type: String },
   by: { type: Schema.Types.ObjectId, ref: 'User' },
-  status: { type: String, enum: ['pending','approved','rejected'], default: 'pending' },
+  status: { type: String, enum: ['pending','approved','rejected', 'edits-requested'], default: 'pending' },
   comment: { type: String },
   at: { type: Date }
 }, { _id: false });
@@ -29,7 +29,7 @@ const EventSchema = new Schema({
   spotsRemaining: { type: Number },
   price: { type: Number, default: 0 },
   currency: { type: String, default: 'EGP' },
-  status: { type: String, enum: ['draft','pending','approved','published','cancelled'], default: 'draft' },
+  status: { type: String, enum: ['change-requested','draft','pending','approved','published','cancelled', 'rejected'], default: 'draft' },
   vendors: [{ type: Schema.Types.ObjectId, ref: 'User' }],
   participants: [{ type: Schema.Types.ObjectId, ref: 'User' }],
   documents: [{ type: Schema.Types.ObjectId, ref: 'Document' }],

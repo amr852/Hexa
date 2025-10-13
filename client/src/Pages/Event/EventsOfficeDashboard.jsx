@@ -36,13 +36,14 @@ function EventsOfficeDashboard() {
       actionText: "Manage Gym Sessions",
       onClick: () => navigate("/gymsessions"),
     },
-    /*{
-      title: "Bazaars",
-      desc: "Create, edit, or delete bazaar listings.",
-      icon: <Storefront size={28} weight="duotone" />,
-      actionText: "Manage Bazaars",
-      onClick: () => navigate("/events-office/bazaars"),
+    {
+      title: "Professor Workshops Requests",
+      desc: "Review professor submissions: accept, reject, or request edits.",
+      icon: <ChalkboardTeacher size={28} weight="duotone" />,
+      actionText: "Review Workshops",
+      onClick: () => navigate("/events-office/workshops"),
     },
+    /*
     {
       title: "Trips",
       desc: "Plan university trips: create, edit, or delete.",
@@ -50,13 +51,7 @@ function EventsOfficeDashboard() {
       actionText: "Manage Trips",
       onClick: () => navigate("/events-office/trips"),
     },
-    {
-      title: "Workshops",
-      desc: "Review professor submissions: accept, reject, or request edits.",
-      icon: <ChalkboardTeacher size={28} weight="duotone" />,
-      actionText: "Review Workshops",
-      onClick: () => navigate("/events-office/workshops"),
-    },*/
+    */
   ];
 
   return (

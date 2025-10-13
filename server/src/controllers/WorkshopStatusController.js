@@ -87,7 +87,7 @@ export async function requestWorkshopEdits(req,res){
            
         if (workshop.organizer.toString() !==  req.user.id && req.user.role !== 'events_office') return res.status(403).json({mesage: 'Unauthorized access :v',error: error.mesage})
 
-        workshop.status = 'draft';
+        workshop.status = 'change-requested';
         workshop.approvals.push({
             step: 'review',
             role: 'admin',

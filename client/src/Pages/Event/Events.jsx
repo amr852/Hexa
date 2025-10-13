@@ -34,7 +34,9 @@ const Events = () => {
         ...(trips.data.data || []).map(event => ({ ...event, type: 'trip' })),
         ...(bazaars.data || []).map(event => ({ ...event, type: 'bazaar' })),
         ...(conferences.data.Conference || []).map(event => ({ ...event, type: 'conference' })),
-        ...(workshops.data.data || []).map(event => ({ ...event, type: 'workshop' })),
+        ...(workshops.data.data || [])
+          .filter(event => event.status === 'approved') // Only show approved workshops
+          .map(event => ({ ...event, type: 'workshop' })),
         ...(booths.data.data || []).map(event => ({ ...event, type: 'booth' }))
       ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
@@ -71,6 +73,24 @@ const Events = () => {
     fetchEvents();
   };
 
+  const handleBackNavigation = () => {
+    // Navigate to the appropriate dashboard based on user role for a more reliable UX
+    switch (user.role) {
+      case 'admin':
+        navigate('/admin');
+        break;
+      case 'events_office':
+        navigate('/eventsofficedashboard');
+        break;
+      case 'professor':
+        navigate('/professor-dashboard');
+        break;
+      default:
+        // Fallback for other roles or if history is preferred
+        navigate(-1);
+    }
+  };
+
   if (loading) {
     return (
       <div className="events-container">
@@ -96,7 +116,7 @@ const Events = () => {
         {/* Back Button */}
         <button 
           className="events-back-button" 
-          onClick={() => navigate(-1)}
+          onClick={handleBackNavigation}
           aria-label="Go back"
         >
           ← Back

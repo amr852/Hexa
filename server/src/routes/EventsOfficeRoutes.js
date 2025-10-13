@@ -2,6 +2,7 @@ import { Router } from "express";
 import {createConference ,getAllConferences ,getConference ,updateConference ,deleteConference} from "../controllers/ConferencesController.js";
 import { getWorkshops, getBooths } from "../controllers/EventOfficeController.js";
 import { authMiddleware, isEventsOffice } from "../middleware/auth.js";
+import workshopStatusRoutes from './workshopRoutes.js'; // Import the workshop status routes
 
 
 const router = Router();
@@ -15,6 +16,9 @@ router.post("/conference", authMiddleware, isEventsOffice, createConference);
 
 router.get('/workshops', authMiddleware, getWorkshops);
 router.get('/booths', authMiddleware, getBooths);
+
+// Mount the workshop status routes (accept, reject, request-edits) under the /workshops path
+router.use('/workshops', workshopStatusRoutes);
 
 router.get("/search", async (req, res, next) => {
   try {

@@ -83,6 +83,13 @@ export default function MyWorkshops() {
     );
   };
 
+  // Helper function to format status text
+  const formatStatus = (status) => {
+    if (!status) return 'Pending';
+    if (status === 'change-requested') return 'Changes Requested';
+    return status.charAt(0).toUpperCase() + status.slice(1);
+  };
+
   if (loading) return <p>Loading workshops...</p>;
 
   return (
@@ -113,6 +120,7 @@ export default function MyWorkshops() {
             <th>Start</th>
             <th>End</th>
             <th>Capacity</th>
+            <th>Status</th>
             <th>Actions</th>
           </tr>
         </thead>
@@ -126,15 +134,22 @@ export default function MyWorkshops() {
                 <td>{new Date(w.endDate).toLocaleString()}</td>
                 <td>{w.capacity}</td>
                 <td>
+                  <span className={`status-badge status-${w.status}`}>
+                    {formatStatus(w.status)}
+                  </span>
+                </td>
+                <td>
                   <button
                     className="edit-btn"
                     onClick={() => navigate(`/professor/workshops/edit/${w._id}`)}
+                    disabled={w.status === 'approved'}
                   >
                     Edit
                   </button>
                   <button
                     className="delete-btn"
                     onClick={() => handleDelete(w._id)}
+                    disabled={w.status === 'approved'}
                   >
                     Delete
                   </button>
@@ -143,7 +158,7 @@ export default function MyWorkshops() {
             ))
           ) : (
             <tr>
-              <td colSpan="6">No workshops found.</td>
+              <td colSpan="7">No workshops found.</td>
             </tr>
           )}
         </tbody>
