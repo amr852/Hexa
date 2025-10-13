@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './EventCard.css';
+import { toast } from 'react-toastify';
 import EditEventModal from './EditEventModal'; // Import the modal
 
 const EVENT_TYPE_COLORS = {
@@ -18,6 +19,7 @@ const capitalize = (str) => str ? str.charAt(0).toUpperCase() + str.slice(1) : '
 const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false); // State for edit modal
+  const user = JSON.parse(localStorage.getItem("user")) || {};
   const navigate = useNavigate();
 
   const type = event.type === 'court_reservation' ? 'booth' : event.type;
@@ -121,6 +123,41 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     }
   };
 
+  const handleRegister = async () => {
+    if (!window.confirm(`Are you sure you want to register for "${event.title}"?`)) {
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem("token");
+      const payload = {
+        eventId: event._id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        gucId: user.gucId,
+      };
+
+      const res = await axios.post(
+        "http://localhost:3000/api/users/events/register",
+        payload,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
+      toast.success(res.data.message || "Registration successful!");
+    } catch (error) {
+      console.error("Registration failed:", error);
+      toast.error(error.response?.data?.message || "Registration failed. Please try again.");
+    }
+  };
+
+  const canRegister =
+    ['student', 'staff', 'ta', 'professor'].includes(userRole) &&
+    ['trip', 'workshop'].includes(type) &&
+    eventStatus === 'upcoming';
+
   const details = [
     { label: 'Title', value: event.title },
     { label: 'Type', value: capitalize(type) },
@@ -166,6 +203,9 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
                 <button className="event-edit-btn" onClick={handleEdit} disabled={!isEditable}>Edit</button>
                 <button className="event-delete-btn" onClick={handleDelete}>Delete</button>
               </>
+            )}
+            {canRegister && (
+              <button className="event-register-btn" onClick={handleRegister}>Register</button>
             )}
           </div>
   <button

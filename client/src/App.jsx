@@ -36,6 +36,7 @@ import ManageWorkshops from "./Pages/Event/ManageWorkshops.jsx";
 import PrfessorDashBoard from "./Pages/Professor/ProfessorDashboard.jsx";
 import StudentDashboard from "./Pages/Student/StudentDashboard.jsx";
 import AdminDashboard2 from "./Pages/Admin/Admin-Dashboard.jsx";
+import MyRegistrations from "./Pages/Event/MyRegistrations.jsx";
 
 // Protected Route for Students
 const StudentRoute = ({ children }) => {
@@ -63,6 +64,16 @@ const EventsOfficeRoute = ({ children }) => {
   }
   return children;
 }
+
+// Protected Route for GUC Members (Student, Staff, TA, Professor)
+const GucMemberRoute = ({ children }) => {
+  const user = JSON.parse(localStorage.getItem("user"));
+  const allowedRoles = ['student', 'staff', 'ta', 'professor', 'admin'];
+  if (!user || !allowedRoles.includes(user.role)) {
+    return <Navigate to="/access-denied" replace />;
+  }
+  return children;
+};
 
 function App() {
   return (
@@ -227,6 +238,14 @@ function App() {
         />
         <Route path="/events" element={<Events />} />
 
+        <Route
+          path="/my-registrations"
+          element={
+            <GucMemberRoute>
+              <MyRegistrations />
+            </GucMemberRoute>
+          }
+        />
         {/* --------------------- CONFERENCES ROUTES --------------------- */}
         <Route path="/conferences" element={<ConfDetails />} />
         <Route path="/conference/:id" element={<Conferences />} />

@@ -1,8 +1,14 @@
 import express from "express";
+import { getMyRegistrations } from "../controllers/UserController.js";
 import { authMiddleware } from "../middleware/auth.js";
-import { isGucMember } from '../middleware/auth.js';
-import { registerForTripOrWorkshop } from "../controllers/UserController.js";
 
 const router = express.Router();
-router.post("/events/register", authMiddleware, isGucMember, registerForTripOrWorkshop);
+
+// This route matches the one called from the frontend MyRegistrations.jsx page
+router.get(
+  "/events/my-registrations",
+  authMiddleware, // Ensures only logged-in users can access this
+  getMyRegistrations
+);
+
 export default router;

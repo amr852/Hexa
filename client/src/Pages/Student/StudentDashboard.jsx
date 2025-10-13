@@ -28,7 +28,13 @@ function StudentDashboard() {
       icon: <CalendarCheck size={28} weight="duotone" />,
       actionText: "View Events",
       onClick: () => navigate("/events"),
-    },
+    },{
+      title: "Registered Events",
+      desc: "Registered Events.",
+      icon: <CalendarCheck size={28} weight="duotone" />,
+      actionText: "View Events",
+      onClick: () => navigate("/my-registrations"),
+    }
   ];
 
   return (

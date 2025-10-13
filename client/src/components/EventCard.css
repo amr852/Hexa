@@ -74,7 +74,8 @@
 
 .event-expand-btn,
 .event-edit-btn,
-.event-delete-btn {
+.event-delete-btn,
+.event-register-btn {
   background-color: transparent;
   border: none;
   font-size: 0.9rem;
@@ -112,6 +113,14 @@
 
 .event-delete-btn:hover {
   color: #c53030;
+}
+
+.event-register-btn {
+  color: #27ae60; /* Green */
+}
+
+.event-register-btn:hover {
+  color: #229954; /* Darker Green */
 }
 
 .event-modal-overlay {
