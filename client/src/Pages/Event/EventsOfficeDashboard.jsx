@@ -43,6 +43,13 @@ function EventsOfficeDashboard() {
       actionText: "Review Workshops",
       onClick: () => navigate("/events-office/workshops"),
     },
+    {
+      title: "Vendor Applications",
+      desc: "Review applications from vendors for bazaars and booths.",
+      icon: <Storefront size={28} weight="duotone" />,
+      actionText: "Manage Applications",
+      onClick: () => navigate("/events-office/vendor-applications"),
+    },
     /*
     {
       title: "Trips",

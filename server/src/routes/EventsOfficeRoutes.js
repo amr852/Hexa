@@ -1,7 +1,8 @@
 import { Router } from "express";
 import {createConference ,getAllConferences ,getConference ,updateConference ,deleteConference} from "../controllers/ConferencesController.js";
-import { getWorkshops, getBooths } from "../controllers/EventOfficeController.js";
+import { getWorkshops, getBooths, getVendorApplications, deleteEvent } from "../controllers/EventOfficeController.js";
 import { authMiddleware, isEventsOffice } from "../middleware/auth.js";
+import { acceptApplication, rejectApplication } from "../controllers/VendorApplicationStatusController.js";
 import workshopStatusRoutes from './workshopRoutes.js'; // Import the workshop status routes
 
 
@@ -19,6 +20,14 @@ router.get('/booths', authMiddleware, getBooths);
 
 // Mount the workshop status routes (accept, reject, request-edits) under the /workshops path
 router.use('/workshops', workshopStatusRoutes);
+
+// Routes for managing vendor applications
+router.get('/vendor-applications', authMiddleware, isEventsOffice, getVendorApplications);
+router.put('/vendor-applications/:appId/accept', authMiddleware, isEventsOffice, acceptApplication);
+router.put('/vendor-applications/:appId/reject', authMiddleware, isEventsOffice, rejectApplication);
+
+// Generic route for Events Office to delete any event
+router.delete('/events/:id', authMiddleware, isEventsOffice, deleteEvent);
 
 router.get("/search", async (req, res, next) => {
   try {

@@ -31,6 +31,7 @@ import GymSession from "./Pages/GymSession/GymSession.jsx";
 import GymSessionView from "./Pages/GymSession/GymSessionView.jsx";
 import CreateEventPage from './Pages/Event/CreateEventPage.jsx';
 
+import ManageVendorApplications from "./Pages/Event/ManageVendorApplications.jsx";
 import ManageWorkshops from "./Pages/Event/ManageWorkshops.jsx";
 import PrfessorDashBoard from "./Pages/Professor/ProfessorDashboard.jsx";
 import StudentDashboard from "./Pages/Student/StudentDashboard.jsx";
@@ -200,6 +201,15 @@ function App() {
             <EventsOfficeRoute> 
               <Header />
               <ManageWorkshops /> 
+            </EventsOfficeRoute>
+          } 
+        />
+        <Route 
+          path="/events-office/vendor-applications" 
+          element={
+            <EventsOfficeRoute> 
+              <Header />
+              <ManageVendorApplications /> 
             </EventsOfficeRoute>
           } 
         />

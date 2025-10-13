@@ -56,16 +56,25 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
   };
 
   const handleDelete = async () => {
-    const url = getApiUrl(type, event._id);
-    if (!url) {
-      console.error('Invalid event type for deletion');
-      return;
-    }
-
     if (window.confirm('Are you sure you want to delete this event?')) {
+      let deleteUrl = '';
+
+      // The Events Office and Admins should use the generic, powerful delete endpoint.
+      if (userRole === 'events_office' || userRole === 'admin') {
+        deleteUrl = `http://localhost:3000/api/events-office/events/${event._id}`;
+      } else {
+        // Fallback to the old method for other roles if necessary.
+        deleteUrl = getApiUrl(type, event._id);
+      }
+
+      if (!deleteUrl) {
+        console.error(`Deletion for event type "${type}" is not configured for your role.`);
+        return;
+      }
+
       try {
         const token = localStorage.getItem("token");
-        await axios.delete(url, {
+        await axios.delete(deleteUrl, {
           headers: {
             Authorization: `Bearer ${token}`,
           },

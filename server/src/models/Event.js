@@ -13,7 +13,7 @@ const ApprovalSchema = new Schema({
 const EventSchema = new Schema({
   title: { type: String, required: true },
   description: { type: String },
-  type: { type: String, enum: ['bazaar','trip','competition','workshop','conference','gym_session','court_reservation','other'], required: true },
+  type: { type: String, enum: ['booth','bazaar','trip','competition','workshop','conference','gym_session','court_reservation','other'], required: true },
   category: { type: String },
   organizer: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   organizerType: { type: String, enum: ['user','vendor'], default: 'user' },
