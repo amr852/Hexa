@@ -1,24 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './EventCard.css';
 import { toast } from 'react-toastify';
-import EditEventModal from './EditEventModal'; // Import the modal
+import EditEventModal from './EditEventModal';
+import RegistrationModal from './RegistrationModal';
 
 const EVENT_TYPE_COLORS = {
-  workshop: '#e74c3c',      // Red
-  trip: '#2980b9',          // Blue
-  bazaar: '#27ae60',        // Green
-  conference: '#8e44ad',    // Purple
-  booth: '#f39c12',         // Orange
-  other: '#7f8c8d'          // Gray fallback
+  workshop: '#e74c3c',
+  trip: '#2980b9',
+  bazaar: '#27ae60',
+  conference: '#8e44ad',
+  booth: '#f39c12',
+  other: '#7f8c8d'
 };
 
 const capitalize = (str) => str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
 
 const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false); // State for edit modal
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+  const [vendorDetails, setVendorDetails] = useState([]);
+  const [loadingVendors, setLoadingVendors] = useState(false);
   const user = JSON.parse(localStorage.getItem("user")) || {};
   const navigate = useNavigate();
 
@@ -42,6 +46,33 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
   const eventStatus = getEventStatus(event.startDate, event.endDate);
   const isEditable = eventStatus === 'upcoming';
 
+  // Fetch vendor details when modal opens for bazaar or booth
+  useEffect(() => {
+    const fetchVendors = async () => {
+      if (isModalOpen && (type === 'bazaar' || type === 'booth') && event.vendors && event.vendors.length > 0) {
+        setLoadingVendors(true);
+        try {
+          const token = localStorage.getItem("token");
+          // Fetch vendor details
+          const vendorPromises = event.vendors.map(vendorId =>
+            axios.get(`http://localhost:3000/api/users/${vendorId}`, {
+              headers: { Authorization: `Bearer ${token}` }
+            })
+          );
+          const vendorResponses = await Promise.all(vendorPromises);
+          setVendorDetails(vendorResponses.map(res => res.data));
+        } catch (error) {
+          console.error('Failed to fetch vendor details', error);
+          toast.error('Failed to load vendor information');
+        } finally {
+          setLoadingVendors(false);
+        }
+      }
+    };
+
+    fetchVendors();
+  }, [isModalOpen, type, event.vendors]);
+
   const getApiUrl = (type, id) => {
     switch (type) {
       case 'trip':
@@ -61,11 +92,9 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     if (window.confirm('Are you sure you want to delete this event?')) {
       let deleteUrl = '';
 
-      // The Events Office and Admins should use the generic, powerful delete endpoint.
       if (userRole === 'events_office' || userRole === 'admin') {
         deleteUrl = `http://localhost:3000/api/events-office/events/${event._id}`;
       } else {
-        // Fallback to the old method for other roles if necessary.
         deleteUrl = getApiUrl(type, event._id);
       }
 
@@ -123,19 +152,15 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     }
   };
 
-  const handleRegister = async () => {
-    if (!window.confirm(`Are you sure you want to register for "${event.title}"?`)) {
-      return;
-    }
-
+  const handleRegisterSubmit = async (formData) => {
     try {
       const token = localStorage.getItem("token");
       const payload = {
         eventId: event._id,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        gucId: user.gucId,
+        email: formData.email,
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        gucId: formData.gucId,
       };
 
       const res = await axios.post(
@@ -147,6 +172,7 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
       );
 
       toast.success(res.data.message || "Registration successful!");
+      setIsRegisterModalOpen(false);
     } catch (error) {
       console.error("Registration failed:", error);
       toast.error(error.response?.data?.message || "Registration failed. Please try again.");
@@ -198,30 +224,36 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
         </div>
         <div className="event-footer">
           <div className="event-actions-left">
+            {/* Only Events Office can edit */}
+            {userRole === 'events_office' && (
+              <button className="event-edit-btn" onClick={handleEdit} disabled={!isEditable}>Edit</button>
+            )}
+            {/* Both Admin and Events Office can delete */}
             {(userRole === 'admin' || userRole === 'events_office') && (
-              <>
-                <button className="event-edit-btn" onClick={handleEdit} disabled={!isEditable}>Edit</button>
-                <button className="event-delete-btn" onClick={handleDelete}>Delete</button>
-              </>
+              <button className="event-delete-btn" onClick={handleDelete}>Delete</button>
             )}
             {canRegister && (
-              <button className="event-register-btn" onClick={handleRegister}>Register</button>
+              <button 
+                className="event-register-btn" 
+                onClick={() => setIsRegisterModalOpen(true)}
+              >
+                Register
+              </button>
             )}
           </div>
-  <button
-    className="event-expand-btn"
-    onClick={() => {
-      if (type === 'conference') {
-        navigate(`/conference/${event._id}`);
-      } else {
-        setIsModalOpen(true);
-      }
-    }}
-  >
-    More Details
-  </button>
-</div>
-
+          <button
+            className="event-expand-btn"
+            onClick={() => {
+              if (type === 'conference') {
+                navigate(`/conference/${event._id}`);
+              } else {
+                setIsModalOpen(true);
+              }
+            }}
+          >
+            More Details
+          </button>
+        </div>
       </div>
 
       {isModalOpen && (
@@ -246,6 +278,49 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
                   <span className="event-detail-value">{event.description}</span>
                 </div>
               )}
+
+              {/* Vendor Details Section for Bazaar and Booth */}
+              {(type === 'bazaar' || type === 'booth') && (
+                <div style={{ marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid #e2e8f0' }}>
+                  <h4 style={{ fontSize: '1.2rem', fontWeight: '600', color: '#2d3748', marginBottom: '1rem' }}>
+                    Participating Vendors
+                  </h4>
+                  {loadingVendors ? (
+                    <p style={{ color: '#4a5568' }}>Loading vendor information...</p>
+                  ) : vendorDetails.length > 0 ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                      {vendorDetails.map((vendor, index) => (
+                        <div 
+                          key={index} 
+                          style={{ 
+                            padding: '1rem', 
+                            backgroundColor: '#f7fafc', 
+                            borderRadius: '8px',
+                            border: '1px solid #e2e8f0'
+                          }}
+                        >
+                          <div className="event-detail">
+                            <span className="event-detail-label">Company:</span>
+                            <span className="event-detail-value">{vendor.vendorProfile?.companyName || 'N/A'}</span>
+                          </div>
+                          <div className="event-detail">
+                            <span className="event-detail-label">Contact:</span>
+                            <span className="event-detail-value">{vendor.email}</span>
+                          </div>
+                          {vendor.phone && (
+                            <div className="event-detail">
+                              <span className="event-detail-label">Phone:</span>
+                              <span className="event-detail-value">{vendor.phone}</span>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p style={{ color: '#718096' }}>No vendors registered yet.</p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -256,6 +331,13 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
         onSave={handleUpdate}
+      />
+
+      <RegistrationModal
+        event={event}
+        isOpen={isRegisterModalOpen}
+        onClose={() => setIsRegisterModalOpen(false)}
+        onSubmit={handleRegisterSubmit}
       />
     </>
   );

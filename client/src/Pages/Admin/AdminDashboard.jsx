@@ -9,7 +9,7 @@ function AdminDashboard() {
   const [users, setUsers] = useState([]);
   const [pendingStaff, setPendingStaff] = useState([]);
   const token = localStorage.getItem("token");
-  const navigate = useNavigate(); // <--- ADD THIS LINE
+  const navigate = useNavigate();
 
   const fetchUsers = async () => {
     try {
@@ -74,6 +74,28 @@ function AdminDashboard() {
   return (
     <div className="admin-container">
       <div className="admin-card">
+        {/* Back Button */}
+        <button 
+          onClick={() => navigate(-1)} 
+          className="back-btn"
+          style={{
+            marginBottom: '1rem',
+            padding: '0.5rem 1rem',
+            backgroundColor: '#4a5568',
+            color: 'white',
+            border: 'none',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            fontSize: '0.9rem',
+            fontWeight: '600',
+            transition: 'background-color 0.3s ease'
+          }}
+          onMouseOver={(e) => e.target.style.backgroundColor = '#2d3748'}
+          onMouseOut={(e) => e.target.style.backgroundColor = '#4a5568'}
+        >
+          ← Back
+        </button>
+
         <h2>Admin Dashboard</h2>
 
         {/* Top Bar */}
@@ -99,7 +121,6 @@ function AdminDashboard() {
           </select>
           <button type="submit">Create Account</button>
         </form>
-
 
         {/* Existing Admins */}
         <h3>Existing Admin / Events Office Accounts</h3>

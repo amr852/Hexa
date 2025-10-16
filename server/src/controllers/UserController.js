@@ -1,5 +1,6 @@
 import Registration from "../models/Registration.js";
 import Event from "../models/Event.js"; // Import the Event model
+import User from "../models/User.js";
 
 /**
  * @desc    Get all event registrations for the currently logged-in user
@@ -74,5 +75,18 @@ export const registerForEvent = async (req, res, next) => {
       return res.status(409).json({ message: "You are already registered for this event." });
     }
     next(error);
+  }
+};
+
+export const getUserById = async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id)
+      .select('email phone vendorProfile firstName lastName');
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+    res.json(user);
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching user", error: error.message });
   }
 };

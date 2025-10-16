@@ -32,7 +32,7 @@ function StudentDashboard() {
       title: "Registered Events",
       desc: "Registered Events.",
       icon: <CalendarCheck size={28} weight="duotone" />,
-      actionText: "View Events",
+      actionText: "Registered Events",
       onClick: () => navigate("/my-registrations"),
     }
   ];

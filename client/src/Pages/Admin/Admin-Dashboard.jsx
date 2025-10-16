@@ -44,8 +44,8 @@ function EventsOfficeDashboard() {
       
       <main className="eo-content">
         <header className="eo-header">
-          <h1>Events Office Dashboard</h1>
-          <p className="subtitle">Quick access to events, bazaars, trips, workshops, conferences, and gym sessions</p>
+          <h1>Admin Dashboard</h1>
+          <p className="subtitle">Quick access to Admin actions</p>
         </header>
 
         {/* Cards Grid */}
