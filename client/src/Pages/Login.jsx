@@ -35,6 +35,8 @@ function Login() {
         navigate("/eventsofficedashboard");
       } else if (res.data?.user?.role === "student") {
         navigate("/student-dashboard");
+      }else if(res.data?.user?.role === "ta"){
+        navigate("/ta-dashboard");
       }else {
         navigate("/");
       }

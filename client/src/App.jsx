@@ -37,6 +37,7 @@ import PrfessorDashBoard from "./Pages/Professor/ProfessorDashboard.jsx";
 import StudentDashboard from "./Pages/Student/StudentDashboard.jsx";
 import AdminDashboard2 from "./Pages/Admin/Admin-Dashboard.jsx";
 import MyRegistrations from "./Pages/Event/MyRegistrations.jsx";
+import TADashboard from "./Pages/TA/ta-dashboard.jsx";
 
 // Protected Route for Students
 const StudentRoute = ({ children }) => {
@@ -70,6 +71,15 @@ const GucMemberRoute = ({ children }) => {
   const user = JSON.parse(localStorage.getItem("user"));
   const allowedRoles = ['student', 'staff', 'ta', 'professor', 'admin'];
   if (!user || !allowedRoles.includes(user.role)) {
+    return <Navigate to="/access-denied" replace />;
+  }
+  return children;
+};
+
+// Protected Route for TAs
+const TARoute = ({ children }) => {
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (!user || user.role !== "ta") {
     return <Navigate to="/access-denied" replace />;
   }
   return children;
@@ -194,6 +204,16 @@ function App() {
             <VendorRoute>
               <VendorDashboard />
             </VendorRoute>
+          }
+        />
+
+        {/* --------------------- TAs ROUTES --------------------- */}
+        <Route
+          path="/ta-dashboard"
+          element={
+            <TARoute>
+                <TADashboard />
+            </TARoute>
           }
         />
 
