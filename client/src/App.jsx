@@ -38,6 +38,7 @@ import StudentDashboard from "./Pages/Student/StudentDashboard.jsx";
 import AdminDashboard2 from "./Pages/Admin/Admin-Dashboard.jsx";
 import MyRegistrations from "./Pages/Event/MyRegistrations.jsx";
 import TADashboard from "./Pages/TA/ta-dashboard.jsx";
+import StaffDashboard from "./Pages/Staff/Staff-Dashboard.jsx";
 
 // Protected Route for Students
 const StudentRoute = ({ children }) => {
@@ -84,6 +85,15 @@ const TARoute = ({ children }) => {
   }
   return children;
 };
+
+// Protected Route for Staff
+const StaffRoute = ({ children }) => {
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (!user || user.role !== "staff") {
+    return <Navigate to="/access-denied" replace />;
+  }
+  return children;
+};  
 
 function App() {
   return (
@@ -214,6 +224,16 @@ function App() {
             <TARoute>
                 <TADashboard />
             </TARoute>
+          }
+        />
+
+        {/* --------------------- STAFF ROUTES --------------------- */}
+        <Route
+          path="/staff-dashboard"
+          element={
+            <StaffRoute>
+                <StaffDashboard />
+            </StaffRoute>
           }
         />
 

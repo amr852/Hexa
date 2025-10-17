@@ -49,10 +49,55 @@ export const registerForEvent = async (req, res, next) => {
       return res.status(404).json({ message: "Event not found." });
     }
 
-    // Optional: Add logic here to check if registration is still open,
-    // if the event is in the future, or if there are available spots.
+    // 3. Check if user is trying to register for their own workshop
+    if (event.type === 'workshop' && event.organizer.toString() === userId) {
+      return res.status(403).json({ 
+        message: "You cannot register for a workshop you organized." 
+      });
+    }
 
-    // 3. Create and save the new registration
+    // 4. Check if registration is still open and event is valid
+    const now = new Date();
+    
+    // Check if event has already started or ended
+    if (event.startDate && new Date(event.startDate) < now) {
+      return res.status(400).json({ 
+        message: "Cannot register for an event that has already started." 
+      });
+    }
+
+    // Check if event has ended
+    if (event.endDate && new Date(event.endDate) < now) {
+      return res.status(400).json({ 
+        message: "Cannot register for an event that has already ended." 
+      });
+    }
+
+    // Check if registration deadline has passed (if it exists in meta or other field)
+    if (event.meta?.registrationDeadline && new Date(event.meta.registrationDeadline) < now) {
+      return res.status(400).json({ 
+        message: "Registration deadline has passed." 
+      });
+    }
+
+    // Check if there are available spots
+    if (event.capacity && event.spotsRemaining !== undefined) {
+      if (event.spotsRemaining <= 0) {
+        return res.status(400).json({ 
+          message: "This event is fully booked. No spots remaining." 
+        });
+      }
+    }
+
+    // Check if event status allows registration
+    const allowedStatuses = ['approved', 'published'];
+    if (!allowedStatuses.includes(event.status)) {
+      return res.status(400).json({ 
+        message: `Cannot register for this event. Event status: ${event.status}` 
+      });
+    }
+
+    // 5. Create and save the new registration
     // The unique index on the Registration model will prevent duplicate entries
     const newRegistration = new Registration({
       event: eventId,
@@ -64,6 +109,12 @@ export const registerForEvent = async (req, res, next) => {
     });
 
     await newRegistration.save();
+
+    // 6. Update spotsRemaining if capacity is set
+    if (event.capacity && event.spotsRemaining !== undefined) {
+      event.spotsRemaining -= 1;
+      await event.save();
+    }
 
     res.status(201).json({
       message: "Successfully registered for the event!",

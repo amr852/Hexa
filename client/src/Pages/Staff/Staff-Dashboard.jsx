@@ -1,0 +1,68 @@
+import React from "react";
+import { useNavigate } from "react-router-dom";
+import Header from "../../components/Header";
+import "./Staff-Dashboard.css";
+import {
+  CalendarCheck,
+  Storefront,
+  AirplaneTilt,
+  ChalkboardTeacher,
+  Buildings,
+  Activity,
+} from "phosphor-react";
+
+function StaffDashboard() {
+  const navigate = useNavigate();
+
+  const cards = [
+    {
+      title: "Events",
+      desc: "View Events.",
+      icon: <CalendarCheck size={28} weight="duotone" />,
+      actionText: "View Events",
+      onClick: () => navigate("/events"),
+    },
+    {
+      title: "Registered Events",
+      desc: "Registered Events.",
+      icon: <CalendarCheck size={28} weight="duotone" />,
+      actionText: "Registered Events",
+      onClick: () => navigate("/my-registrations"),
+    },
+    {
+      title: "Gym Schedule",
+      desc: "Scheduled Gym sessions.",
+      icon: <CalendarCheck size={28} weight="duotone" />,
+      actionText: "View Schedule",
+      onClick: () => navigate("/gymsessions"),
+    }
+  ];
+
+  return (
+    <div className="eo-dashboard">
+      <Header />
+      <main className="eo-content">
+        <header className="eo-header">
+          <h1>Student Dashboard</h1>
+          <p className="subtitle">Quick access to Student actions</p>
+        </header>
+
+        {/* Cards Grid */}
+        <section className="eo-grid" aria-label="Quick actions">
+          {cards.map((c) => (
+            <article className="eo-card" key={c.title}>
+              <div className="eo-card-icon" aria-hidden="true">{c.icon}</div>
+              <h2 className="eo-card-title">{c.title}</h2>
+              <p className="eo-card-desc">{c.desc}</p>
+              <button className="eo-card-action" onClick={c.onClick}>
+                {c.actionText}
+              </button>
+            </article>
+          ))}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+export default StaffDashboard;

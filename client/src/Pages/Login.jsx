@@ -37,9 +37,12 @@ function Login() {
         navigate("/student-dashboard");
       }else if(res.data?.user?.role === "ta"){
         navigate("/ta-dashboard");
-      }else {
+      }else if(res.data?.user?.role === "staff"){
+        navigate("/staff-dashboard");
+      }else{
         navigate("/");
       }
+      
     } catch (err) {
       // Check for the specific 'ACCOUNT_NOT_VERIFIED' error from the backend
       if (err.response?.status === 403 && err.response?.data?.code === 'ACCOUNT_NOT_VERIFIED') {
