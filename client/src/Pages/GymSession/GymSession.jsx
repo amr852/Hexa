@@ -216,7 +216,7 @@ function GymSession() {
       </div>
     );
 
-  const isEventsOfficer = userRole === "events_office" || userRole === "admin";
+  const isEventsOfficer = userRole === "events_office";
 
   return (
     <div className="gym-container">

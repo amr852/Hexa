@@ -1,4 +1,3 @@
-import Bazaar from '../models/Bazaar.js';
 import GymSession from '../models/GymSession.js';
 
 export async function createSession(req, res){

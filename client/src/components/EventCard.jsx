@@ -322,6 +322,11 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
                 </div>
               )}
             </div>
+            <div className="event-modal-footer">
+              <button className="event-cancel-btn" onClick={() => setIsModalOpen(false)}>
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

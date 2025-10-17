@@ -172,10 +172,13 @@ const EditEventModal = ({ event, isOpen, onClose, onSave }) => {
           <form onSubmit={handleSubmit}>
             {error && <p style={{ color: 'red' }}>{error}</p>}
             {renderFields()}
-            <div className="event-modal-footer">
-              <button type="submit" className="event-expand-btn">Save</button>
-            </div>
           </form>
+        </div>
+        <div className="event-modal-footer">
+          <button type="button" className="event-cancel-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className="event-expand-btn" onClick={handleSubmit}>Save</button>
         </div>
       </div>
     </div>

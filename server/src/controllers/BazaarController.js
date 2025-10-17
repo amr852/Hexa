@@ -1,4 +1,3 @@
-import Bazaar from '../models/Bazaar.js';
 import Event from "../models/Event.js";
 
 export async function createBazaar(req, res) {

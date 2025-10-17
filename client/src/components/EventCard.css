@@ -151,6 +151,8 @@
   padding: 2rem;
   width: 90%;
   max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
   transform: scale(0.95);
   transition: transform 0.3s ease;
 }
@@ -188,6 +190,23 @@
   color: #1a202c;
 }
 
+.event-cancel-btn {
+  border: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  background-color: #e53e3e;
+  color: #fff;
+}
+
+.event-cancel-btn:hover {
+  background-color: #c53030;
+  color: #fff;
+}
+
 .event-modal-body {
   font-size: 1rem;
   color: #4a5568;
@@ -214,7 +233,7 @@
 
 .event-modal-footer {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   margin-top: 2rem;
   padding-top: 1rem;
   border-top: 1px solid #e2e8f0;
