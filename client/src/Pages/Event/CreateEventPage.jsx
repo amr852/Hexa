@@ -122,131 +122,121 @@ const CreateEventPage = () => {
 
 
   const handleSubmit = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        toast.error("You must be logged in to create an event.");
-        return;
-      }
+  try {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      toast.error("You must be logged in to create an event.");
+      return;
+    }
 
-      let payload;
-      let url;
-      let eventName;
+    let payload;
+    let url;
+    let eventName;
 
-      if (eventType === "conference") {
-        const data = formData.conference;
-        eventName = "Conference";
+    if (eventType === "conference") {
+      // (no registration deadline here, unchanged)
+      const data = formData.conference;
+      eventName = "Conference";
+      const requiredFields = [
+        "title", "startDate", "endDate", "time", "description", 
+        "fullAgenda", "link", "budget", "fundingSource", "extras"
+      ];
+      if (!validateForm(data, requiredFields)) return;
+      if (!validateDates(data.startDate, data.endDate)) return;
 
-        const requiredFields = [
-          "title", "startDate", "endDate", "time", "description", 
-          "fullAgenda", "link", "budget", "fundingSource", "extras"
-        ];
+      url = "http://localhost:3000/api/events-office/conference";
+      payload = cleanObject({
+        title: data.title.trim(),
+        startdate: data.startDate,
+        enddate: data.endDate,
+        time: data.time?.trim(),
+        shortDesc: data.description?.trim(),
+        fullAgenda: data.fullAgenda?.trim(),
+        link: data.link?.trim(),
+        budget: data.budget ? Number(data.budget) : undefined,
+        sourceFund: data.fundingSource?.trim(),
+        extras: data.extras?.trim(),
+      });
 
-        if (!validateForm(data, requiredFields)) {
-          return; // Stop submission if validation fails
-        }
+    } else if (eventType === "trip") {
+      const data = formData.trip;
+      eventName = "Trip";
 
-        // Date validation
-        if (!validateDates(data.startDate, data.endDate)) {
-          return;
-        }
+      const requiredFields = [
+        "title", "location", "price", "startDate", 
+        "endDate", "description", "capacity", "registrationDeadline"
+      ];
+      if (!validateForm(data, requiredFields)) return;
+      if (!validateDates(data.startDate, data.endDate)) return;
 
-        url = "http://localhost:3000/api/events-office/conference";
-        payload = cleanObject({
-          title: data.title.trim(),
-          startdate: data.startDate,
-          enddate: data.endDate,
-          time: data.time?.trim(),
-          shortDesc: data.description?.trim(), // Mapped from standardized state
-          fullAgenda: data.fullAgenda?.trim(),
-          link: data.link?.trim(),
-          budget: data.budget ? Number(data.budget) : undefined,
-          sourceFund: data.fundingSource?.trim(),
-          extras: data.extras?.trim(),
-        });
-      } else if (eventType === "trip") {
-        const data = formData.trip;
-        eventName = "Trip";
+      url = "http://localhost:3000/api/trips";
+      payload = cleanObject({
+        name: data.title.trim(),
+        location: data.location.trim(),
+        price: data.price ? Number(data.price) : undefined,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        description: data.description.trim(),
+        capacity: data.capacity ? Number(data.capacity) : undefined,
 
-        const requiredFields = [
-          "title", "location", "price", "startDate", 
-          "endDate", "description", "capacity", "registrationDeadline"
-        ];
-
-        if (!validateForm(data, requiredFields)) {
-          return; // Stop submission if validation fails
-        }
-
-        // Date validation
-        if (!validateDates(data.startDate, data.endDate)) {
-          return;
-        }
-
-        url = "http://localhost:3000/api/trips";
-        payload = cleanObject({
-          name: data.title.trim(), // Mapped from standardized state
-          location: data.location.trim(),
-          price: data.price ? Number(data.price) : undefined,
-          startDate: data.startDate,
-          endDate: data.endDate,
-          description: data.description.trim(),
-          capacity: data.capacity ? Number(data.capacity) : undefined,
+        // ⚡ Wrap registration deadline in meta (backend expects it there)
+        meta: {
           registrationDeadline: data.registrationDeadline,
-        });
-      } else if (eventType === "bazaar") {
-        const data = formData.bazaar;
-        eventName = "Bazaar";
-
-        const requiredFields = [
-          "title", "startDate", "endDate", "startTime", 
-          "endTime", "location", "description", "registrationDeadline"
-        ];
-
-        if (!validateForm(data, requiredFields)) {
-          return; // Stop submission if validation fails
-        }
-
-        // Date validation
-        if (!validateDates(data.startDate, data.endDate)) {
-          return;
-        }
-
-        url = "http://localhost:3000/api/bazaar";
-        payload = cleanObject({
-          name: data.title.trim(), // Mapped from standardized state
-          startdate: data.startDate, // Mapped from standardized state
-          enddate: data.endDate, // Mapped from standardized state
-          startTime: data.startTime?.trim(),
-          endTime: data.endTime?.trim(),
-          location: data.location.trim(),
-          short_description: data.description.trim(), // Mapped from standardized state
-          registrationdeadline: data.registrationDeadline, // Mapped from standardized state
-        });
-      } else {
-        toast.error("Invalid event type selected.");
-        return;
-      }
-
-      console.log("📤 Submitting:", payload);
-
-      const res = await axios.post(url, payload, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
         },
       });
 
-      if (res.status === 201 || res.status === 200) {
-        toast.success(`✅ ${eventName} created successfully!`);
-        navigate("/events"); // Navigate to the events page
-      } else {
-        toast.error("Something went wrong. Please try again.");
-      }
-    } catch (error) {
-      console.error("❌ Error submitting form:", error.response?.data || error);
-      toast.error(`Failed to create ${eventType}. Check console for details.`);
+    } else if (eventType === "bazaar") {
+      const data = formData.bazaar;
+      eventName = "Bazaar";
+
+      const requiredFields = [
+        "title", "startDate", "endDate", "startTime", 
+        "endTime", "location", "description", "registrationDeadline"
+      ];
+      if (!validateForm(data, requiredFields)) return;
+      if (!validateDates(data.startDate, data.endDate)) return;
+
+      url = "http://localhost:3000/api/bazaar";
+      payload = cleanObject({
+        name: data.title.trim(),
+        startdate: data.startDate,
+        enddate: data.endDate,
+        startTime: data.startTime?.trim(),
+        endTime: data.endTime?.trim(),
+        location: data.location.trim(),
+        short_description: data.description.trim(),
+
+        // ⚡ Same fix for bazaar
+        meta: {
+          registrationDeadline: data.registrationDeadline,
+        },
+      });
+    } else {
+      toast.error("Invalid event type selected.");
+      return;
     }
-  };
+
+    console.log("📤 Submitting:", payload);
+
+    const res = await axios.post(url, payload, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (res.status === 201 || res.status === 200) {
+      toast.success(`✅ ${eventName} created successfully!`);
+      navigate("/events");
+    } else {
+      toast.error("Something went wrong. Please try again.");
+    }
+  } catch (error) {
+    console.error("❌ Error submitting form:", error.response?.data || error);
+    toast.error(`Failed to create ${eventType}. Check console for details.`);
+  }
+};
+
 
   // --- Step 1 ---
   const StepOne = (

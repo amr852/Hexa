@@ -67,33 +67,56 @@ export const getTripById = async (req, res) => {
 export const updateTrip = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, ...otherUpdates } = req.body;
+    const { name, location, ...otherUpdates } = req.body;
 
-    const updateData = { ...otherUpdates };
-    if (name) {
-      updateData.title = name;
-    }
-    
-    // First, find the trip to check for ownership
+    // Find the trip first (existence + authorization check)
     const trip = await Event.findOne({ _id: id, type: 'trip' });
-
     if (!trip) {
       return res.status(404).json({ message: 'Trip not found.' });
     }
 
-    // Authorization check: User must be the organizer or an admin/events_office
-    if (trip.organizer.toString() !== req.user._id.toString() && !['admin', 'events_office'].includes(req.user.role)) {
-      return res.status(403).json({ message: 'Forbidden: You are not authorized to update this trip.' });
+    // Authorization check
+    if (
+      trip.organizer.toString() !== req.user._id.toString() &&
+      !['admin', 'events_office'].includes(req.user.role)
+    ) {
+      return res.status(403).json({
+        message: 'Forbidden: You are not authorized to update this trip.',
+      });
     }
 
-    // If authorized, proceed with the update
-    const updatedTrip = await Event.findByIdAndUpdate(id, { $set: updateData }, { new: true, runValidators: true });
+    // Prepare update data
+    const updateData = { ...otherUpdates };
+    if (name) updateData.title = name;
 
-    res.status(200).json({ message: 'Trip updated successfully', data: updatedTrip });
+    // ✅ Handle simple location input from text field
+    if (location && typeof location === 'string') {
+      updateData.location = {
+        ...trip.location?._doc, // preserve other subfields if any
+        campus: location.trim(),
+      };
+    }
+
+    // Update trip
+    const updatedTrip = await Event.findByIdAndUpdate(
+      id,
+      { $set: updateData },
+      { new: true, runValidators: true }
+    );
+
+    res.status(200).json({
+      message: 'Trip updated successfully',
+      data: updatedTrip,
+    });
   } catch (error) {
-    res.status(500).json({ message: 'Error updating trip', error: error.message });
+    res.status(500).json({
+      message: 'Error updating trip',
+      error: error.message,
+    });
   }
 };
+
+
 
 export const deleteTrip = async (req, res) => {
   try {

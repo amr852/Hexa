@@ -16,13 +16,6 @@ function StudentDashboard() {
 
   const cards = [
     {
-      title: "Courts",
-      desc: "View Courts.",
-      icon: <CalendarCheck size={28} weight="duotone" />,
-      actionText: "View Courts",
-      onClick: () => navigate("/student/courts"),
-    },
-    {
       title: "Events",
       desc: "View Events.",
       icon: <CalendarCheck size={28} weight="duotone" />,
@@ -34,7 +27,21 @@ function StudentDashboard() {
       icon: <CalendarCheck size={28} weight="duotone" />,
       actionText: "Registered Events",
       onClick: () => navigate("/my-registrations"),
-    }
+    },
+    {
+      title: "Gym Schedule",
+      desc: "Scheduled Gym sessions.",
+      icon: <CalendarCheck size={28} weight="duotone" />,
+      actionText: "View Schedule",
+      onClick: () => navigate("/gymsessions"),
+    },
+    {
+      title: "Courts",
+      desc: "View Courts.",
+      icon: <CalendarCheck size={28} weight="duotone" />,
+      actionText: "View Courts",
+      onClick: () => navigate("/student/courts"),
+    },
   ];
 
   return (

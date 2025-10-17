@@ -37,7 +37,7 @@ import PrfessorDashBoard from "./Pages/Professor/ProfessorDashboard.jsx";
 import StudentDashboard from "./Pages/Student/StudentDashboard.jsx";
 import AdminDashboard2 from "./Pages/Admin/Admin-Dashboard.jsx";
 import MyRegistrations from "./Pages/Event/MyRegistrations.jsx";
-import TADashboard from "./Pages/TA/ta-dashboard.jsx";
+import TADashboard from "./Pages/TA/TA-Dashboard.jsx";
 import StaffDashboard from "./Pages/Staff/Staff-Dashboard.jsx";
 
 // Protected Route for Students
@@ -276,7 +276,7 @@ function App() {
             </EventsOfficeRoute>
           } 
         />
-        <Route path="/events" element={<Events />} />
+        <Route path="/events" element={<GucMemberRoute> <Events /></GucMemberRoute>} />
 
         <Route
           path="/my-registrations"
@@ -287,12 +287,12 @@ function App() {
           }
         />
         {/* --------------------- CONFERENCES ROUTES --------------------- */}
-        <Route path="/conferences" element={<ConfDetails />} />
-        <Route path="/conference/:id" element={<Conferences />} />
+        <Route path="/conferences" element={ <GucMemberRoute> <ConfDetails /> </GucMemberRoute>} />
+        <Route path="/conference/:id" element={<GucMemberRoute> <Conferences /> </GucMemberRoute>} />
         
         {/* --------------------- GYMSESSION ROUTES --------------------- */}
-        <Route path="/gymsessions" element={<GymSession/>} />
-        <Route path="/gymsessionsview" element={<GymSessionView/>}/>
+        <Route path="/gymsessions" element={<GucMemberRoute> <GymSession/> </GucMemberRoute>} />
+        <Route path="/gymsessionsview" element={<GucMemberRoute> <GymSessionView/> </GucMemberRoute>}/>
         
       </Routes>
     </>

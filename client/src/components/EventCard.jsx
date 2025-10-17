@@ -44,7 +44,7 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
   };
 
   const eventStatus = getEventStatus(event.startDate, event.endDate);
-  const isEditable = eventStatus === 'upcoming';
+  const isEditable = (eventStatus === 'upcoming') && !(event.type === 'workshop') && !(event.type === 'booth');
 
   // Fetch vendor details when modal opens for bazaar or booth
   useEffect(() => {
@@ -105,18 +105,32 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
 
       try {
         const token = localStorage.getItem("token");
-        await axios.delete(deleteUrl, {
+        const response = await axios.delete(deleteUrl, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
         });
+
+        // ✅ Show success message in toast
+        toast.success(response.data?.message || "Event deleted successfully.");
+
         onDelete(event._id);
         setIsModalOpen(false);
+
       } catch (error) {
         console.error('Failed to delete event', error);
+
+        // ✅ Show error message in toast
+        if (error.response?.data?.message) {
+          toast.error(error.response.data.message);
+        } else {
+          toast.error("Failed to delete event. Please try again.");
+        }
       }
     }
   };
+
+
 
   const handleEdit = () => {
     setIsEditModalOpen(true);

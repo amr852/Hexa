@@ -43,8 +43,8 @@ function StaffDashboard() {
       <Header />
       <main className="eo-content">
         <header className="eo-header">
-          <h1>Student Dashboard</h1>
-          <p className="subtitle">Quick access to Student actions</p>
+          <h1>Staff Dashboard</h1>
+          <p className="subtitle">Quick access to Staff actions</p>
         </header>
 
         {/* Cards Grid */}

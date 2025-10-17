@@ -43,8 +43,8 @@ function TADashboard() {
       <Header />
       <main className="eo-content">
         <header className="eo-header">
-          <h1>Student Dashboard</h1>
-          <p className="subtitle">Quick access to Student actions</p>
+          <h1>TA Dashboard</h1>
+          <p className="subtitle">Quick access to TA actions</p>
         </header>
 
         {/* Cards Grid */}

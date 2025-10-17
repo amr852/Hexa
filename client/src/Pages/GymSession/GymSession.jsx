@@ -9,6 +9,7 @@ function GymSession() {
   const [error, setError] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [selectedMonth, setSelectedMonth] = useState(""); // 🟢 Filter by Month
   const [formData, setFormData] = useState({
     date: "",
     time: "",
@@ -53,6 +54,12 @@ function GymSession() {
     fetchSessions();
   }, []);
 
+  // 🟢 Automatically select current month on load
+  useEffect(() => {
+    const currentMonth = new Date().getMonth() + 1; // months are 0-indexed
+    setSelectedMonth(currentMonth.toString());
+  }, []);
+
   const fetchSessions = async () => {
     try {
       setLoading(true);
@@ -71,7 +78,7 @@ function GymSession() {
     }
   };
 
-  // Handle form change
+  // Handle form input change
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -83,14 +90,12 @@ function GymSession() {
     }));
   };
 
-  // ✅ FIXED HANDLEEDIT FUNCTION
+  // Handle edit
   const handleEdit = (session) => {
-    // Format date -> YYYY-MM-DD
     const formattedDate = session.date
       ? new Date(session.date).toISOString().split("T")[0]
       : "";
 
-    // Format time -> HH:mm (24-hour)
     let formattedTime = session.time || "";
     if (formattedTime.includes("AM") || formattedTime.includes("PM")) {
       const [time, modifier] = formattedTime.split(" ");
@@ -174,7 +179,7 @@ function GymSession() {
     }
   };
 
-  // Handle Delete
+  // Handle delete
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this session?")) return;
     try {
@@ -209,6 +214,15 @@ function GymSession() {
     setEditingId(null);
   };
 
+  // 🟢 Apply month filter
+  const filteredSessions = selectedMonth
+    ? sessions.filter((session) => {
+        if (!session.date) return false;
+        const sessionMonth = new Date(session.date).getMonth() + 1;
+        return sessionMonth === parseInt(selectedMonth);
+      })
+    : sessions;
+
   if (loading)
     return (
       <div className="gym-container">
@@ -221,8 +235,8 @@ function GymSession() {
   return (
     <div className="gym-container">
       {/* Back Button */}
-      <button 
-        className="gym-back-button" 
+      <button
+        className="gym-back-button"
         onClick={() => navigate(-1)}
         aria-label="Go back"
       >
@@ -241,6 +255,30 @@ function GymSession() {
           {showForm ? "Close Form" : "+ Create New Session"}
         </button>
       )}
+
+      {/* 🟢 Filter by Month Dropdown */}
+      <div className="filter-bar">
+        <label htmlFor="monthFilter">Filter by Month:</label>
+        <select
+          id="monthFilter"
+          value={selectedMonth}
+          onChange={(e) => setSelectedMonth(e.target.value)}
+        >
+          <option value="">All Months</option>
+          <option value="1">January</option>
+          <option value="2">February</option>
+          <option value="3">March</option>
+          <option value="4">April</option>
+          <option value="5">May</option>
+          <option value="6">June</option>
+          <option value="7">July</option>
+          <option value="8">August</option>
+          <option value="9">September</option>
+          <option value="10">October</option>
+          <option value="11">November</option>
+          <option value="12">December</option>
+        </select>
+      </div>
 
       {showForm && (
         <form className="session-form" onSubmit={handleSubmit}>
@@ -322,11 +360,11 @@ function GymSession() {
         </form>
       )}
 
-      {sessions.length === 0 ? (
-        <p className="no-sessions">No gym sessions available</p>
+      {filteredSessions.length === 0 ? (
+        <p className="no-sessions">No gym sessions available for this month</p>
       ) : (
         <div className="sessions-grid">
-          {sessions.map((session) => (
+          {filteredSessions.map((session) => (
             <div key={session._id} className="session-card">
               <div className="session-header">
                 <h3>{session.type}</h3>

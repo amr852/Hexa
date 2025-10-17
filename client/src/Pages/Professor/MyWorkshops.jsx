@@ -97,7 +97,7 @@ export default function MyWorkshops() {
       {/* Back Button */}
       <button 
         className="back-btn" 
-        onClick={() => navigate(-1)}
+        onClick={() => navigate("/professor-dashboard")}
         aria-label="Go back"
       >
         ← Back
@@ -142,7 +142,7 @@ export default function MyWorkshops() {
                   <button
                     className="edit-btn"
                     onClick={() => navigate(`/professor/workshops/edit/${w._id}`)}
-                    disabled={w.status === 'approved'}
+                    disabled={w.status === 'approved' || w.status === 'rejected'}
                   >
                     Edit
                   </button>

@@ -12,13 +12,23 @@ const Header = () => {
     navigate('/login');
   };
 
-  // The user's name could be composed of first/last name or be a company name
-  const userName = user.firstName ? `${user.firstName} ${user.lastName}` : user.companyName;
+  // 🟢 Determine display name:
+  // 1. If vendor -> use vendorProfile.companyName
+  // 2. Else if has first/last name -> show them
+  // 3. Else fallback to email (optional)
+  const userName =
+    user?.role === 'vendor'
+      ? user?.vendorProfile?.companyName || 'Vendor'
+      : user?.firstName
+      ? `${user.firstName} ${user.lastName || ''}`.trim()
+      : user?.email || 'User';
 
   return (
     <header className="app-header">
       <div className="user-info">
-        <p>Welcome, <strong>{userName}</strong> ({user.role})</p>
+        <p>
+          Welcome, <strong>{userName}</strong> ({user?.role})
+        </p>
       </div>
       <button onClick={handleLogout} className="logout-button">
         Logout

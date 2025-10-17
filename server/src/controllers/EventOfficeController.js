@@ -1,5 +1,6 @@
 import Event from '../models/Event.js';
 import VendorApplication from '../models/vendorApplication.js';
+import Registration from '../models/Registration.js';
 
 export async function getWorkshops (req, res) {
   try {
