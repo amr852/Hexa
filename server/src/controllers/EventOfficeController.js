@@ -53,13 +53,25 @@ export async function deleteEvent(req, res, next) {
   try {
     const { id } = req.params;
 
-    // Find and delete the event by its ID.
-    // The isEventsOffice middleware already protects this route.
-    const event = await Event.findByIdAndDelete(id);
+    // Find the event first (don't delete yet)
+    const event = await Event.findById(id);
 
     if (!event) {
       return res.status(404).json({ message: "Event not found." });
     }
+
+    // Check if there are any registrations for this event
+    const registrationCount = await Registration.countDocuments({ event: id });
+
+    if (registrationCount > 0) {
+      return res.status(400).json({ 
+        message: `Cannot delete this event. There are ${registrationCount} registered user(s).`,
+        registeredUsers: registrationCount
+      });
+    }
+
+    // If no registrations exist, proceed with deletion
+    await Event.findByIdAndDelete(id);
 
     res.status(200).json({ message: `✅ ${event.type || 'Event'} deleted successfully.` });
   } catch (err) {
