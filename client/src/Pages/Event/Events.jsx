@@ -93,6 +93,18 @@ const Events = () => {
       case 'professor':
         navigate('/professor-dashboard');
         break;
+      case 'student':
+        navigate('/student-dashboard');
+        break;
+      case 'vendor':
+        navigate('/vendor-dashboard');
+        break;
+      case 'ta':
+        navigate('/ta-dashboard');
+        break;
+      case 'staff':
+        navigate('/staff-dashboard');
+        break;
       default:
         // Fallback for other roles or if history is preferred
         navigate(-1);
