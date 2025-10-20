@@ -2,21 +2,18 @@ import Event from "../models/Event.js";
 
 export async function createBazaar(req, res) {
   try {
-    const { name, startdate, enddate, startTime, endTime,location, short_description, registrationdeadline } = req.body;
+    // ✅ Destructure the full body, including the nested meta object
+    const { name, startdate, enddate, location, short_description, meta } = req.body;
     
     const bazaar = await Event.create({
       title: name,
       startDate: startdate,
       endDate: enddate,
       description: short_description,
-      location: typeof location === 'string' ? { campus: location } : location,
+      location: typeof location === 'string' ? { campus: location } : location, // Handle simple string location
       type: 'bazaar',
       organizer: req.user.id,
-      meta: {
-        startTime: startTime,
-        endTime: endTime,
-        registrationDeadline: registrationdeadline
-      },
+      meta: meta, // ✅ Pass the received meta object directly
       status: 'published',
     });
     

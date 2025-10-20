@@ -1,6 +1,7 @@
 import Event from '../models/Event.js';
 
 export const createTrip = async (req, res) => {
+  // ✅ Use a more specific try-catch block to provide better error feedback
   try {
     const {
       name,
@@ -10,8 +11,16 @@ export const createTrip = async (req, res) => {
       endDate,
       description,
       capacity,
-      registrationDeadline,
+      meta, // ✅ Destructure the meta object from the request body
     } = req.body;
+
+    // --- Validation ---
+    if (!name || !location || !startDate || !endDate) {
+      return res.status(400).json({ message: 'Name, location, start date, and end date are required.' });
+    }
+    if (new Date(endDate) <= new Date(startDate)) {
+      return res.status(400).json({ message: 'End date must be after the start date.' });
+    }
 
     const newTrip = new Event({
       title: name,
@@ -24,15 +33,14 @@ export const createTrip = async (req, res) => {
       capacity,
       spotsRemaining: capacity,
       price,
-      meta: {
-        registrationDeadline,
-      },
+      meta, // ✅ Pass the received meta object directly
       status: 'published',
     });
 
     const savedTrip = await newTrip.save();
     res.status(201).json({ message: 'Trip created successfully', data: savedTrip });
   } catch (error) {
+    // Handle potential database errors (e.g., validation)
     res.status(500).json({ message: 'Error creating trip', error: error.message });
   }
 };
@@ -95,6 +103,15 @@ export const updateTrip = async (req, res) => {
         ...trip.location?._doc, // preserve other subfields if any
         campus: location.trim(),
       };
+    }
+
+    // ✅ Robustly handle registration deadline from either root or meta
+    const newRegistrationDeadline = req.body.registrationDeadline || req.body.meta?.registrationDeadline;
+    if (newRegistrationDeadline) {
+      // Ensure 'meta' exists and update the deadline
+      updateData.meta = { ...trip.meta, ...updateData.meta, registrationDeadline: newRegistrationDeadline };
+      // Clean up top-level field if it exists to avoid confusion
+      delete otherUpdates.registrationDeadline;
     }
 
     // Update trip

@@ -210,6 +210,7 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     { label: 'Price', value: event.price ? `${event.price} ${event.currency || 'EGP'}` : 'Free' },
     { label: 'Organizer', value: type === 'workshop' && event.organizer ? `${event.organizer.firstName} ${event.organizer.lastName}` : event.organizerType },
     { label: 'Status', value: capitalize(event.status) },
+    { label: 'Registration Deadline', value: event.meta?.registrationDeadline && new Date(event.meta.registrationDeadline).toLocaleString() },
   ].filter(d => d.value);
 
   const summaryDetails = details.filter(d =>

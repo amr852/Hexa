@@ -70,7 +70,7 @@ const EventsOfficeRoute = ({ children }) => {
 // Protected Route for GUC Members (Student, Staff, TA, Professor)
 const GucMemberRoute = ({ children }) => {
   const user = JSON.parse(localStorage.getItem("user"));
-  const allowedRoles = ['student', 'staff', 'ta', 'professor', 'admin'];
+  const allowedRoles = ['student', 'staff', 'ta', 'professor', 'admin','events_office'];
   if (!user || !allowedRoles.includes(user.role)) {
     return <Navigate to="/access-denied" replace />;
   }

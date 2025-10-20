@@ -15,8 +15,8 @@ const EditEventModal = ({ event, isOpen, onClose, onSave }) => {
         endDate: event.endDate ? new Date(event.endDate).toISOString().slice(0, 16) : '',
         location: event.location?.campus || event.location?.city || '',
         capacity: event.capacity || '',
-        price: event.price || '',
-        registrationDeadline: event.registrationDeadline ? new Date(event.registrationDeadline).toISOString().slice(0, 16) : '',
+        price: event.price ?? '',
+        registrationDeadline: event.meta?.registrationDeadline ? new Date(event.meta.registrationDeadline).toISOString().slice(0, 16) : '',
         agenda: event.agenda || '',
         website: event.website || '',
         budget: event.budget || '',
@@ -42,7 +42,19 @@ const EditEventModal = ({ event, isOpen, onClose, onSave }) => {
       return;
     }
     setError('');
-    onSave(event._id, formData);
+
+    // Prepare payload, nesting deadline in meta for trip/bazaar
+    const payload = { ...formData };
+    if ((event.type === 'trip' || event.type === 'bazaar') && payload.registrationDeadline) {
+      payload.meta = {
+        ...event.meta, // Preserve other meta fields
+        registrationDeadline: payload.registrationDeadline,
+      };
+      // The top-level field is no longer needed in the payload
+      delete payload.registrationDeadline;
+    }
+
+    onSave(event._id, payload);
   };
 
   const renderFields = () => {
