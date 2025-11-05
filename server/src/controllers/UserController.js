@@ -1,6 +1,9 @@
 import Registration from "../models/Registration.js";
 import Event from "../models/Event.js"; // Import the Event model
 import User from "../models/User.js";
+import Wallet from "../models/Wallet.js";
+import Transaction from "../models/Transaction.js";
+import { sendEmail } from "../utils/sendEmail.js";
 
 /**
  * @desc    Get all event registrations for the currently logged-in user
@@ -97,6 +100,55 @@ export const registerForEvent = async (req, res, next) => {
       });
     }
 
+    // 5. Handle Payment if the event is not free
+    if (event.price > 0) {
+      const wallet = await Wallet.findOne({ user: userId });
+
+      if (!wallet || wallet.balance < event.price) {
+        return res.status(402).json({ 
+          message: "Insufficient wallet balance. Please top up your wallet to register." 
+        });
+      }
+
+      // Deduct from wallet and create a transaction record
+      wallet.balance -= event.price;
+      await wallet.save();
+
+      await Transaction.create({
+        wallet: wallet._id,
+        amount: event.price,
+        type: 'payment',
+        status: 'completed',
+        description: `Payment for event: ${event.title}`,
+        reference: event._id,
+        referenceModel: 'Event'
+      });
+    }
+
+    // 7. Send Payment Confirmation Email
+    if (event.price > 0) {
+      const emailHtml = `
+        <h3>Dear ${firstName} ${lastName},</h3>
+        <p>Thank you for registering for <strong>${event.title}</strong>!</p>
+        <p>Your payment of <strong>EGP ${event.price.toFixed(2)}</strong> has been successfully processed.</p>
+        <p>We look forward to seeing you at the event.</p>
+        <br />
+        <p>Best Regards,<br>GUC Portal Team</p>
+      `;
+
+      try {
+        await sendEmail(
+          email,
+          `Payment Confirmation for ${event.title}`,
+          emailHtml
+        );
+        console.log(`Payment confirmation email sent to ${email}`);
+      } catch (emailError) {
+        console.error("Error sending payment confirmation email:", emailError);
+        // Consider logging this error or taking other appropriate action
+      }
+    }
+
     // 5. Create and save the new registration
     // The unique index on the Registration model will prevent duplicate entries
     const newRegistration = new Registration({
@@ -106,6 +158,11 @@ export const registerForEvent = async (req, res, next) => {
       lastName,
       email,
       gucId,
+      payment: {
+        paid: event.price > 0,
+        amount: event.price,
+        method: event.price > 0 ? 'wallet' : 'free'
+      }
     });
 
     await newRegistration.save();
@@ -125,6 +182,64 @@ export const registerForEvent = async (req, res, next) => {
     if (error.code === 11000) {
       return res.status(409).json({ message: "You are already registered for this event." });
     }
+    next(error);
+  }
+};
+
+/**
+ * @desc    Unregister the current user from an event and provide a refund if applicable
+ * @route   DELETE /api/users/events/unregister/:registrationId
+ * @access  Private
+ */
+export const unregisterFromEvent = async (req, res, next) => {
+  try {
+    const { registrationId } = req.params;
+    const userId = req.user.id;
+
+    // 1. Find the registration
+    const registration = await Registration.findById(registrationId).populate('event');
+
+    if (!registration) {
+      return res.status(404).json({ message: "Registration not found." });
+    }
+
+    // 2. Verify the user owns the registration
+    if (registration.user.toString() !== userId) {
+      return res.status(403).json({ message: "You are not authorized to unregister from this event." });
+    }
+
+    // 3. Check if the event allows refunds (2 weeks before start date)
+    const refundCutoff = new Date(registration.event.startDate);
+    refundCutoff.setDate(refundCutoff.getDate() - 14); // 14 days before
+    if (new Date() > refundCutoff) {
+      return res.status(400).json({ message: "It's too late to unregister and receive a refund. The refund cutoff has passed." });
+    }
+
+    // 4. Process the refund
+    if (registration.payment.paid) {
+      const wallet = await Wallet.findOne({ user: userId });
+      if (wallet) {
+        wallet.balance += registration.payment.amount;
+        await wallet.save();
+
+        await Transaction.create({
+          wallet: wallet._id,
+          amount: registration.payment.amount,
+          type: 'refund',
+          status: 'completed',
+          description: `Refund for event: ${registration.event.title}`,
+          reference: registration.event._id,
+          referenceModel: 'Event'
+        });
+      }
+    }
+
+    // 5. Remove the registration
+    await Registration.deleteOne({ _id: registrationId });
+
+    res.status(200).json({ message: "Successfully unregistered from the event. A refund has been issued." });
+
+  } catch (error) {
     next(error);
   }
 };

@@ -1,0 +1,148 @@
+/* d:/Git-Hub Projects/Hexa/client/src/components/WalletModal.css */
+.wallet-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.wallet-modal-content {
+  background: white;
+  padding: 2rem;
+  border-radius: 8px;
+  width: 90%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+}
+
+.wallet-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+}
+
+.wallet-modal-header h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  color: #333;
+}
+
+.wallet-modal-close-btn {
+  background: none;
+  border: none;
+  font-size: 2rem;
+  cursor: pointer;
+  color: #888;
+}
+
+.wallet-balance-section,
+.wallet-top-up-section,
+.wallet-transactions-section {
+  margin-bottom: 1.5rem;
+}
+
+.wallet-balance-section h4,
+.wallet-top-up-section h4,
+.wallet-transactions-section h4 {
+  margin-bottom: 0.5rem;
+  color: #555;
+  font-size: 1.1rem;
+}
+
+.wallet-balance {
+  font-size: 2rem;
+  font-weight: bold;
+  color: #27ae60;
+}
+
+.wallet-top-up-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.wallet-top-up-form input {
+  flex-grow: 1;
+  padding: 0.75rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.wallet-top-up-form button {
+  padding: 0.75rem 1.5rem;
+  background-color: #3498db;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.wallet-top-up-form button:hover {
+  background-color: #2980b9;
+}
+
+.wallet-transactions-list {
+  max-height: 250px;
+  overflow-y: auto;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  padding: 0.5rem;
+}
+
+.wallet-transaction-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.75rem;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.wallet-transaction-item:last-child {
+  border-bottom: none;
+}
+
+.wallet-transaction-details {
+  display: flex;
+  flex-direction: column;
+}
+
+.wallet-transaction-desc {
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.wallet-transaction-date {
+  font-size: 0.8rem;
+  color: #888;
+}
+
+.wallet-transaction-amount {
+  font-weight: bold;
+}
+
+.wallet-transaction-amount.deposit,
+.wallet-transaction-amount.refund {
+  color: #27ae60; /* Green */
+}
+
+.wallet-transaction-amount.payment,
+.wallet-transaction-amount.withdrawal {
+  color: #c0392b; /* Red */
+}
+
+.wallet-error {
+  color: #c0392b;
+  background-color: #fbeae5;
+  padding: 1rem;
+  border-radius: 4px;
+}

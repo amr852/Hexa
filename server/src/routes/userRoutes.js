@@ -1,6 +1,7 @@
 import express from "express";
 import {
   getMyRegistrations,
+  unregisterFromEvent,
   getUserById,
   registerForEvent,
 } from "../controllers/UserController.js";
@@ -21,6 +22,13 @@ router.post(
   "/events/register",
   authMiddleware, // Protects the route, ensuring user is logged in
   registerForEvent
+);
+
+// This route handles the event unregistration DELETE request from the frontend
+router.delete(
+  "/events/unregister/:registrationId",
+  authMiddleware, // Protects the route, ensuring user is logged in
+  unregisterFromEvent
 );
 
 // get details of a user with their id

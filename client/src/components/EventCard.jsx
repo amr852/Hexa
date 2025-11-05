@@ -187,6 +187,10 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
 
       toast.success(res.data.message || "Registration successful!");
       setIsRegisterModalOpen(false);
+
+      // Dispatch a custom event to notify the header to update the balance
+      window.dispatchEvent(new CustomEvent('walletUpdate'));
+
     } catch (error) {
       console.error("Registration failed:", error);
       toast.error(error.response?.data?.message || "Registration failed. Please try again.");
