@@ -1,5 +1,7 @@
 import Event from "../models/Event.js";
 import VendorApplication from "../models/vendorApplication.js";
+import Document from "../models/Document.js"; // Ensure Document model is imported
+import asyncHandler from 'express-async-handler';
 
 /**
  * Get all upcoming/published bazaars
@@ -236,3 +238,28 @@ export const getMyAcceptedParticipations = async (req, res, next) => {
     next(err);
   }
 };
+
+/**
+ * @desc    Get all documents uploaded by a vendor
+ * @route   GET /api/vendor/uploads
+ * @access  Private (Vendor)
+ */
+export const getVendorUploads = asyncHandler(async (req, res) => {
+  // The user's ID is available from the auth middleware
+  const vendorId = req.user._id;
+
+  // Find all documents where the owner is the vendor.
+  // Based on your authController.js, the ownerModel is 'User'.
+  const documents = await Document.find({
+    owner: vendorId,
+    ownerModel: 'User',
+    // Optional: filter for image types if you only want to show images
+    mimeType: { $in: ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'] }
+  }).sort({ uploadedAt: -1 });
+
+  if (!documents) {
+    return res.status(404).json({ message: 'No documents found.' });
+  }
+
+  res.status(200).json({ documents });
+});
