@@ -2,7 +2,9 @@ import Wallet from '../models/Wallet.js';
 import User from '../models/User.js';
 import Transaction from '../models/Transaction.js';
 import asyncHandler from 'express-async-handler';
+import Stripe from 'stripe';
 
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 const ALLOWED_ROLES_FOR_WALLET = ['student', 'staff', 'ta', 'professor', 'vendor'];
 
 /**
@@ -11,21 +13,16 @@ const ALLOWED_ROLES_FOR_WALLET = ['student', 'staff', 'ta', 'professor', 'vendor
  * @access  Private
  */
 export const getWallet = asyncHandler(async (req, res) => {
-  // 1. Check if the user's role is permitted to have a wallet
   if (!ALLOWED_ROLES_FOR_WALLET.includes(req.user.role)) {
     return res.status(403).json({ 
       message: 'Access denied. Your role does not support wallet functionality.' 
     });
   }
 
-  // The user's ID is attached to the request by the auth middleware
   const userId = req.user._id;
-
-  // Find the wallet associated with the user
   const wallet = await Wallet.findOne({ user: userId });
 
   if (!wallet) {
-    // If no wallet exists, create one for the user with a default balance of 0
     const newWallet = await Wallet.create({ user: userId, balance: 0 });
     return res.status(201).json({
       message: 'Wallet created.',
@@ -41,12 +38,10 @@ export const getWallet = asyncHandler(async (req, res) => {
 });
 
 /**
- * @desc    Top up user's wallet
+ * @desc    Old manual top-up (still works if you want to skip Stripe)
  * @route   POST /api/wallet/top-up
- * @access  Private
  */
 export const topUpWallet = asyncHandler(async (req, res) => {
-  // 1. Check if the user's role is permitted to have a wallet
   if (!ALLOWED_ROLES_FOR_WALLET.includes(req.user.role)) {
     return res.status(403).json({ 
       message: 'Access denied. Your role does not support wallet functionality.' 
@@ -56,31 +51,87 @@ export const topUpWallet = asyncHandler(async (req, res) => {
   const userId = req.user._id;
   const { amount } = req.body;
 
-  // 1. Validate amount
   if (!amount || isNaN(amount) || Number(amount) <= 0) {
     return res.status(400).json({ message: 'A valid positive amount is required.' });
   }
 
   const numericAmount = Number(amount);
-
-  // 2. Find the user's wallet
   const wallet = await Wallet.findOne({ user: userId });
   if (!wallet) {
     return res.status(404).json({ message: 'Wallet not found.' });
   }
 
-  // 3. Create a deposit transaction
   await Transaction.create({
     wallet: wallet._id,
     amount: numericAmount,
     type: 'deposit',
     status: 'completed',
-    description: 'Wallet top-up',
+    description: 'Manual Wallet Top-up',
   });
 
-  // 4. Update wallet balance
   wallet.balance += numericAmount;
   await wallet.save();
 
   res.status(200).json({ message: 'Wallet topped up successfully.', balance: wallet.balance });
+});
+
+/**
+ * @desc    Create Stripe PaymentIntent for wallet top-up
+ * @route   POST /api/wallet/create-payment-intent
+ * @access  Private
+ */
+export const createPaymentIntent = asyncHandler(async (req, res) => {
+  const { amount } = req.body;
+  const userId = req.user._id;
+
+  if (!amount || isNaN(amount) || amount <= 0) {
+    return res.status(400).json({ message: 'Invalid top-up amount.' });
+  }
+
+  const amountInCents = Math.round(amount * 100);
+
+  const paymentIntent = await stripe.paymentIntents.create({
+    amount: amountInCents,
+    currency: 'egp',
+    metadata: { userId: userId.toString() },
+  });
+
+  res.status(200).json({ clientSecret: paymentIntent.client_secret });
+});
+
+/**
+ * @desc    Confirm wallet top-up after Stripe payment success
+ * @route   POST /api/wallet/confirm-top-up
+ * @access  Private
+ */
+export const confirmTopUp = asyncHandler(async (req, res) => {
+  const { amount, paymentIntentId } = req.body;
+  const userId = req.user._id;
+
+  if (!amount || !paymentIntentId) {
+    return res.status(400).json({ message: 'Missing payment details.' });
+  }
+
+  const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+  if (paymentIntent.status !== 'succeeded') {
+    return res.status(400).json({ message: 'Payment not completed.' });
+  }
+
+  const wallet = await Wallet.findOne({ user: userId });
+  if (!wallet) {
+    return res.status(404).json({ message: 'Wallet not found.' });
+  }
+
+  await Transaction.create({
+    wallet: wallet._id,
+    amount: Number(amount),
+    type: 'deposit',
+    status: 'completed',
+    description: 'Stripe Wallet Top-up',
+  });
+
+  wallet.balance += Number(amount);
+  await wallet.save();
+
+  res.status(200).json({ message: 'Wallet updated successfully', balance: wallet.balance });
 });
