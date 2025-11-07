@@ -2,6 +2,7 @@ import Registration from "../models/Registration.js";
 import Event from "../models/Event.js";
 import User from "../models/User.js";
 import Rating from "../models/Rating.js"; // Import the Rating model
+import Comment from "../models/Comment.js";
 
 // ... (existing code)
 
@@ -76,6 +77,10 @@ export const getMyRegistrations = async (req, res, next) => {
     const ratingsMap = new Map();
     userRatings.forEach(r => ratingsMap.set(r.event.toString(), { score: r.score, text: r.text }));
 
+    const userComments = await Comment.find({ user: userId }).select('event text');
+    const commentsMap = new Map();
+    userComments.forEach(c => commentsMap.set(c.event.toString(), { _id: c._id, text: c.text }));
+
     const registrations = await Registration.find({ user: userId })
       .populate({
         path: "event",
@@ -84,15 +89,16 @@ export const getMyRegistrations = async (req, res, next) => {
       .lean()
       .sort({ registeredAt: -1 });
 
-    // Add the `rating` object to each registration if it exists
-    const registrationsWithRating = registrations.map(reg => ({
+    // Add the `rating` and `comment` object to each registration if it exists
+    const registrationsWithDetails = registrations.map(reg => ({
       ...reg,
       rating: reg.event ? ratingsMap.get(reg.event._id.toString()) : null,
+      comment: reg.event ? commentsMap.get(reg.event._id.toString()) : null,
     }));
 
     res.status(200).json({
       message: "Successfully fetched user registrations.",
-      registrations: registrationsWithRating,
+      registrations: registrationsWithDetails,
     });
   } catch (error) {
     next(error);

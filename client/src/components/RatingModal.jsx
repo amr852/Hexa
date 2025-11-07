@@ -14,14 +14,14 @@ const RatingModal = ({ eventId, token, onClose, onRatingSuccess }) => {
     }
     setError(null);
     try {
-      await axios.post(
+      const response = await axios.post(
         `http://localhost:3000/api/users/events/${eventId}/rate`,
         { score },
         {
           headers: { Authorization: `Bearer ${token}` },
         }
       );
-      onRatingSuccess();
+      onRatingSuccess(response.data);
       onClose();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to submit rating.");
