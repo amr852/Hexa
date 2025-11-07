@@ -43,7 +43,7 @@ setupTransporter().catch(console.error);
 export const sendEmail = async (to, subject, html, attachments = []) => {
   try {
     const info = await transporter.sendMail({
-      from: `"GUC Portal" <${process.env.EMAIL_USER || 'noreply@gucportal.com'}>`,
+      from: `"Hexa Team" <${process.env.EMAIL_USER || 'noreply@gucportal.com'}>`,
       to,
       subject,
       html,
