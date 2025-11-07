@@ -1,5 +1,4 @@
 import Joi from "joi";
-import Conference from "../models/Conference.js";
 import Event from "../models/Event.js";
 
 const ConferenceSchema = Joi.object({
@@ -27,7 +26,7 @@ const ConferenceSchema = Joi.object({
  
 export async function createConference(req, res, next) {
   try {
-    const { value, error } = ConferenceSchema.validate(req.body);
+    const { value, error } = ConferenceSchema.validate(req.body );
     if (error) return res.status(400).json({ message: error.message });
     
     const { title, startdate, enddate, time, shortDesc, fullAgenda, link, budget, sourceFund, extras } = value;
@@ -49,9 +48,9 @@ export async function createConference(req, res, next) {
       }
     });
     
-    res.status(201).json({ Conference: doc });
+    res.status(201).json({ message: 'Conference Created Successfully',Conference: doc });
   } catch (err) {
-    if (err.code === 11000) return res.status(409).json({ message: 'Duplicate Conference for this merchant' });
+    if (err.code === 11000) return res.status(409).json({ message: 'Duplicate Conference' });
     next(err);
   }
 }
@@ -79,13 +78,21 @@ export async function getConference(req, res, next) {
 export async function updateConference(req, res, next) {
   try {
     const { id } = req.params;
+    const event = await Event.findOne({ _id: id, type: 'conference' });
+    if (!event) return res.status(404).json({ message: 'Conference not found' });
+
+    // Allow update only if user is the organizer or an admin/events_office
+    if (event.organizer.toString() !== req.user.id && !['events_office', 'admin'].includes(req.user.role)) {
+      return res.status(403).json({ message: 'Forbidden: You are not authorized to update this conference' });
+    }
+
     const doc = await Event.findOneAndUpdate(
       { _id: id, type: 'conference' },
       req.body,
       { new: true, runValidators: true }
     );
     if (!doc) return res.status(404).json({ message: 'Conference not found' });
-    res.status(200).json({ Conference: doc });
+    res.status(200).json({ message:"Conference updated successfully", Conference: doc });
   } catch (err) {
     next(err);
   }
@@ -94,6 +101,13 @@ export async function updateConference(req, res, next) {
 export async function deleteConference(req, res, next) {
   try {
     const { id } = req.params;
+    const event = await Event.findOne({ _id: id, type: 'conference' });
+    if (!event) return res.status(404).json({ message: "Conference not found" });
+
+    // Allow delete only if user is the organizer or an admin/events_office
+    if (event.organizer.toString() !== req.user.id && !['events_office', 'admin'].includes(req.user.role)) {
+      return res.status(403).json({ message: 'Forbidden: You are not authorized to delete this conference' });
+    }
     const doc = await Event.findOneAndDelete({ _id: id, type: 'conference' });
     if (!doc) {
       return res.status(404).json({ message: "Conference not found" });
@@ -102,4 +116,5 @@ export async function deleteConference(req, res, next) {
   } catch (err) {
     next(err);
   }
+  
 }

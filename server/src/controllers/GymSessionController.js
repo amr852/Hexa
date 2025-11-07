@@ -37,8 +37,15 @@ export async function getSessionById(req,res){
 
 export async function updateSession(req, res){
     try{
-        const updated = await GymSession.findByIdAndUpdate(req.params.id,req.body, { new:true });
-        if (!updated) return res.status(404).json({message:'Session not found :c'})
+        const Session = await GymSession.findById(req.params.id);
+        if (!Session) return res.status(404).json({message:'Session not found :c'})
+
+        if (req.user.role !== 'events_office')
+            return res.status(403).json({message: 'Forbidden action :p'})
+
+        const updated = await GymSession.findOneAndUpdate({
+           _id: req.params.id,
+        },req.body,{new: true, runValidators:true})
         res.status(200).json(updated)
     }
     catch(error){
@@ -48,8 +55,14 @@ export async function updateSession(req, res){
 
 export async function deleteSession(req, res){
     try{
-        const deleted= await GymSession.findByIdAndDelete(req.params.id);
+        const deleted= await GymSession.findById(req.params.id);
+
         if (!deleted) return res.status(404).json({message:'Session not found :C'})
+
+        if (req.user.role !== 'events_office')
+             return res.status(403).json({message: 'Forbidden action :p'})
+
+        await GymSession.findOneAndDelete({_id: req.params.id})
         res.status(200).json({message:'Session deleted successfully :c'})
     }catch(error){
         res.status(500).json({message:error.message})

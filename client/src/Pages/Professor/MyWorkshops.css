@@ -1,0 +1,112 @@
+/* General Page Styling */
+.professor-page {
+  max-width: 1200px;
+  margin: 2rem auto;
+  padding: 2rem;
+  background-color: #f9fafb;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.title {
+  font-size: 2rem;
+  color: #111827;
+  margin-bottom: 1rem;
+}
+
+/* Buttons */
+.back-btn, .create-btn {
+  padding: 0.6rem 1.2rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.back-btn {
+  background-color: #fff;
+  color: #374151;
+  border-color: #d1d5db;
+  margin-bottom: 1.5rem;
+}
+
+.create-btn {
+  background-color: #3b82f6;
+  color: white;
+  margin-bottom: 1.5rem;
+}
+
+.create-btn:hover {
+  background-color: #2563eb;
+}
+
+/* Table Styling */
+.professor-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.professor-table th, .professor-table td {
+  padding: 12px 15px;
+  text-align: left;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.professor-table th {
+  background-color: #f3f4f6;
+  color: #374151;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+}
+
+.professor-table tbody tr:hover {
+  background-color: #f9fafb;
+}
+
+.professor-table .edit-btn, .professor-table .delete-btn {
+  padding: 5px 10px;
+  border: none;
+  border-radius: 5px;
+  color: white;
+  cursor: pointer;
+  margin-right: 5px;
+}
+
+.professor-table .edit-btn { background-color: #f59e0b; }
+.professor-table .delete-btn { background-color: #ef4444; }
+
+.professor-table button:disabled {
+  background-color: #9ca3af;
+  cursor: not-allowed;
+}
+
+/* Status Badge Styling */
+.professor-table .status-badge {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  color: #fff !important; /* Use important to ensure override */
+}
+
+.professor-table .status-pending {
+  background-color: #da8a00; /* Amber */
+}
+
+.professor-table .status-approved {
+  background-color: #22c55e; /* Green */
+}
+
+.professor-table .status-rejected {
+  background-color: #ef4444; /* Red */
+}
+
+.professor-table .status-change-requested, .professor-table .status-draft {
+  background-color: #6366f1; /* Indigo for Changes Requested or Draft */
+}

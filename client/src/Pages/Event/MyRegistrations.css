@@ -1,0 +1,124 @@
+/* General Page Styling */
+.my-registrations-page {
+  min-height: 100vh;
+  background-color: #f0f2f5;
+}
+
+.my-registrations-content {
+  max-width: 1200px;
+  margin: 2rem auto;
+  padding: 2rem;
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.07);
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Title */
+.my-registrations-title {
+  font-size: 2.2rem;
+  color: #1E3A8A;
+  margin-bottom: 2rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* Back Button */
+.registrations-back-btn {
+  display: inline-flex;
+  background: linear-gradient(90deg, #1E3A8A, #3B82F6);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.7rem 1.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-bottom: 1.5rem;
+}
+
+.registrations-back-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.3);
+}
+
+/* Loading and Error States */
+.registrations-loading,
+.registrations-error {
+  text-align: center;
+  padding: 3rem;
+  font-size: 1.1rem;
+  color: #4a5568;
+  background: #f9fafb;
+  border-radius: 8px;
+}
+
+.registrations-error {
+  color: #c53030;
+  background-color: #fff5f5;
+  border: 1px solid #fed7d7;
+}
+
+/* Table Styling */
+.registrations-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.registrations-table th,
+.registrations-table td {
+  padding: 14px 18px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.registrations-table th {
+  background-color: #f8f9fa;
+  color: #343a40;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.registrations-table tbody tr:hover {
+  background-color: #f1f3f5;
+}
+
+.no-registrations {
+  text-align: center;
+  color: #6b7280;
+  font-style: italic;
+  padding: 2rem;
+}
+
+/* Status Badges */
+.registration-status-badge,
+.event-status-badge {
+  padding: 5px 12px;
+  border-radius: 15px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: white;
+  text-transform: capitalize;
+}
+
+.registration-status-badge.status-registered {
+  background-color: #22c55e; /* Green */
+}
+
+.registration-status-badge.status-waitlisted {
+  background-color: #f59e0b; /* Amber */
+}
+
+.registration-status-badge.status-cancelled {
+  background-color: #ef4444; /* Red */
+}
+
+.event-status-badge.upcoming { background-color: #3498db; } /* Blue */
+.event-status-badge.ongoing { background-color: #27ae60; } /* Green */
+.event-status-badge.passed { background-color: #7f8c8d; } /* Gray */

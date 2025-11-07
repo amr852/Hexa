@@ -45,3 +45,32 @@ export const isStudent = (req, res, next) => {
   }
   next();
 };
+
+export const isGucMember = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+
+  const allowedRoles = ['student', 'staff', 'ta', 'professor'];
+  
+  if (!allowedRoles.includes(req.user.role)) {
+    return res.status(403).json({ message: "Access denied. Only students, staff, TAs, and professors can register for events" });
+  }
+  
+  next();
+};
+export const isVendor = (req, res, next) => {
+  if (req.user?.role !== "vendor") {
+    return res.status(403).json({ msg: "❌ Access denied, vendors only" });
+  }
+  next();
+};
+
+export const isEventsOffice = (req, res, next) => {
+  console.log('<<<<<<<<<< CHECKING USER ROLE >>>>>>>>>>');
+  console.log("User role:", req.user?.role);
+  if (req.user?.role !== "events_office" && req.user?.role !== "admin") {
+    return res.status(403).json({ msg: "❌ Access denied events_officer only" });
+  }
+  next();
+};

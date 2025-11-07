@@ -1,6 +1,7 @@
 import Event from '../models/Event.js';
 
 export const createTrip = async (req, res) => {
+  // ✅ Use a more specific try-catch block to provide better error feedback
   try {
     const {
       name,
@@ -10,33 +11,36 @@ export const createTrip = async (req, res) => {
       endDate,
       description,
       capacity,
-      registrationDeadline,
-      organizerId,
+      meta, // ✅ Destructure the meta object from the request body
     } = req.body;
 
-    if (!organizerId) {
-      return res.status(400).json({ message: 'Bad Request: organizerId is required in the request body for testing.' });
+    // --- Validation ---
+    if (!name || !location || !startDate || !endDate) {
+      return res.status(400).json({ message: 'Name, location, start date, and end date are required.' });
+    }
+    if (new Date(endDate) <= new Date(startDate)) {
+      return res.status(400).json({ message: 'End date must be after the start date.' });
     }
 
     const newTrip = new Event({
       title: name,
       description: description,
       type: 'trip',
-      organizer: organizerId,
+      organizer: req.user._id, // Use the authenticated user's ID
       startDate,
       endDate,
-      location,
+      location: typeof location === 'string' ? { campus: location } : location,
       capacity,
       spotsRemaining: capacity,
       price,
-      meta: {
-        registrationDeadline,
-      },
+      meta, // ✅ Pass the received meta object directly
+      status: 'published',
     });
 
     const savedTrip = await newTrip.save();
     res.status(201).json({ message: 'Trip created successfully', data: savedTrip });
   } catch (error) {
+    // Handle potential database errors (e.g., validation)
     res.status(500).json({ message: 'Error creating trip', error: error.message });
   }
 };
@@ -71,38 +75,83 @@ export const getTripById = async (req, res) => {
 export const updateTrip = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, ...otherUpdates } = req.body;
+    const { name, location, ...otherUpdates } = req.body;
 
-    const updateData = { ...otherUpdates };
-    if (name) {
-      updateData.title = name;
+    // Find the trip first (existence + authorization check)
+    const trip = await Event.findOne({ _id: id, type: 'trip' });
+    if (!trip) {
+      return res.status(404).json({ message: 'Trip not found.' });
     }
-    
-    const updatedTrip = await Event.findOneAndUpdate(
-      { _id: id, type: 'trip' },
+
+    // Authorization check
+    if (
+      trip.organizer.toString() !== req.user._id.toString() &&
+      !['admin', 'events_office'].includes(req.user.role)
+    ) {
+      return res.status(403).json({
+        message: 'Forbidden: You are not authorized to update this trip.',
+      });
+    }
+
+    // Prepare update data
+    const updateData = { ...otherUpdates };
+    if (name) updateData.title = name;
+
+    // ✅ Handle simple location input from text field
+    if (location && typeof location === 'string') {
+      updateData.location = {
+        ...trip.location?._doc, // preserve other subfields if any
+        campus: location.trim(),
+      };
+    }
+
+    // ✅ Robustly handle registration deadline from either root or meta
+    const newRegistrationDeadline = req.body.registrationDeadline || req.body.meta?.registrationDeadline;
+    if (newRegistrationDeadline) {
+      // Ensure 'meta' exists and update the deadline
+      updateData.meta = { ...trip.meta, ...updateData.meta, registrationDeadline: newRegistrationDeadline };
+      // Clean up top-level field if it exists to avoid confusion
+      delete otherUpdates.registrationDeadline;
+    }
+
+    // Update trip
+    const updatedTrip = await Event.findByIdAndUpdate(
+      id,
       { $set: updateData },
       { new: true, runValidators: true }
     );
 
-    if (!updatedTrip) {
-      return res.status(404).json({ message: 'Trip not found.' });
-    }
-
-    res.status(200).json({ message: 'Trip updated successfully', data: updatedTrip });
+    res.status(200).json({
+      message: 'Trip updated successfully',
+      data: updatedTrip,
+    });
   } catch (error) {
-    res.status(500).json({ message: 'Error updating trip', error: error.message });
+    res.status(500).json({
+      message: 'Error updating trip',
+      error: error.message,
+    });
   }
 };
+
+
 
 export const deleteTrip = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const deletedTrip = await Event.findOneAndDelete({ _id: id, type: 'trip' });
+    const trip = await Event.findOne({ _id: id, type: 'trip' });
 
-    if (!deletedTrip) {
+    if (!trip) {
       return res.status(404).json({ message: 'Trip not found.' });
     }
+
+    // Authorization check: User must be the organizer or an admin/events_office
+    if (trip.organizer.toString() !== req.user._id.toString() && !['admin', 'events_office'].includes(req.user.role)) {
+      return res.status(403).json({ message: 'Forbidden: You are not authorized to delete this trip.' });
+    }
+
+    // If authorized, proceed with deletion
+    await Event.deleteOne({ _id: id });
 
     res.status(200).json({ message: 'Trip deleted successfully.' });
   } catch (error) {

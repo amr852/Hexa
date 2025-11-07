@@ -1,166 +1,138 @@
-/* ====== Base Container ====== */
-.professor-page {
+/* === Theme (aligned with Admin) === */
+:root {
+  --eo-bg: #f6f9fc;
+  --eo-text: #0a2540;
+  --eo-muted: #555;
+  --eo-card-bg: #ffffff;
+  --eo-border: #cfd9e6;
+  --eo-accent: #0077ff;
+  --eo-primary: #0a2540;
+  --eo-primary-hover: #081d33;
+  --eo-shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.05);
+  --eo-shadow-lg: 0 10px 24px rgba(0, 0, 0, 0.10);
+}
+
+.eo-dashboard {
+  background-color: var(--eo-bg);
   min-height: 100vh;
-  background: linear-gradient(135deg, #eaf4fc, #ffffff);
-  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  padding: 2.5rem;
-  animation: fadeIn 0.8s ease-in-out;
+  color: var(--eo-text);
+  font-family: "Poppins", sans-serif;
+  animation: eoFadeIn 0.6s ease-in-out;
 }
 
-/* ====== Page Title ====== */
-.title {
-  color: #1E3A8A;
+.eo-content {
+  max-width: 1100px;
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+}
+
+/* === Header === */
+.eo-header {
   text-align: center;
-  font-size: 2rem;
-  font-weight: 700;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.75rem;
 }
 
-/* ====== Create Button ====== */
-.create-btn {
-  display: block;
-  margin: 0 auto 2rem auto;
-  background: linear-gradient(90deg, #1E3A8A, #3B82F6);
+.eo-header h1 {
+  font-size: 1.8rem;
+  font-weight: 600;
+}
+
+.eo-header .subtitle {
+  color: var(--eo-muted);
+  margin-top: 0.4rem;
+  font-size: 0.95rem;
+}
+
+/* === Cards Grid === */
+.eo-grid {
+  display: grid;
+  gap: 1.1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 1024px) {
+  .eo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .eo-grid { grid-template-columns: 1fr; }
+}
+
+/* === Card === */
+.eo-card {
+  background: var(--eo-card-bg);
+  border: 1px solid var(--eo-border);
+  border-radius: 14px;
+  padding: 1.25rem;
+  box-shadow: var(--eo-shadow-sm);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.eo-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--eo-shadow-lg);
+  border-color: var(--eo-accent);
+}
+
+.eo-card:focus-within {
+  outline: 2px solid var(--eo-accent);
+  outline-offset: 2px;
+}
+
+.eo-card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #e7f1ff;
+  color: var(--eo-accent);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04);
+}
+
+.eo-card-title {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0.2rem 0 0;
+  color: var(--eo-primary);
+}
+
+.eo-card-desc {
+  color: #333;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  flex: 1;
+}
+
+/* === Action Button === */
+.eo-card-action {
+  align-self: flex-start;
+  background: var(--eo-primary);
   color: #fff;
   border: none;
-  border-radius: 8px;
-  padding: 0.85rem 1.5rem;
-  font-size: 1rem;
+  border-radius: 10px;
+  padding: 0.55rem 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.3s ease;
+  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 6px 12px rgba(10, 37, 64, 0.18);
 }
 
-.create-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.25);
-}
-
-/* ====== Workshops Table ====== */
-.professor-table {
-  width: 100%;
-  border-collapse: collapse;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 8px 24px rgba(30, 58, 138, 0.1);
-  background-color: #ffffff;
-  animation: slideUp 0.8s ease-out;
-}
-
-.professor-table th,
-.professor-table td {
-  padding: 0.9rem 1rem;
-  text-align: center;
-  border-bottom: 1px solid #E2E8F0;
-  font-size: 0.95rem;
-  color: #1E293B;
-}
-
-.professor-table th {
-  background-color: #DBEAFE;
-  color: #1E3A8A;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.professor-table tr:hover {
-  background-color: #F9FAFB;
-  transition: background-color 0.3s ease;
-}
-
-/* ====== Buttons (Edit/Delete) ====== */
-.edit-btn {
-  background-color: #3B82F6;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  padding: 0.5rem 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.3s ease, transform 0.2s ease;
-}
-
-.edit-btn:hover {
-  background-color: #1E3A8A;
+.eo-card-action:hover {
+  background: var(--eo-primary-hover);
   transform: translateY(-2px);
 }
 
-.delete-btn {
-  background-color: #DC2626;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  padding: 0.5rem 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.3s ease, transform 0.2s ease;
+/* === Animation === */
+@keyframes eoFadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
-.delete-btn:hover {
-  background-color: #B91C1C;
-  transform: translateY(-2px);
-}
-
-/* ====== No Workshops State ====== */
-.professor-table td[colspan="6"] {
-  text-align: center;
-  color: #6B7280;
-  font-style: italic;
-  padding: 1.5rem;
-}
-
-/* ====== Animations ====== */
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(40px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* ====== Responsive Design ====== */
-@media (max-width: 992px) {
-  .professor-page {
-    padding: 1.5rem;
-  }
-
-  .create-btn {
-    width: 100%;
-  }
-
-  .professor-table th,
-  .professor-table td {
-    padding: 0.7rem;
-    font-size: 0.9rem;
-  }
-}
-
-@media (max-width: 768px) {
-  .professor-table {
-    display: block;
-    overflow-x: auto;
-    white-space: nowrap;
-  }
-
-  .title {
-    font-size: 1.6rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .title {
-    font-size: 1.4rem;
-  }
-
-  .create-btn {
-    font-size: 0.95rem;
-  }
+/* === Accessibility helpers === */
+.eo-card-action:focus {
+  outline: 2px solid var(--eo-accent);
+  outline-offset: 2px;
 }

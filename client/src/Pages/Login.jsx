@@ -22,15 +22,27 @@ function Login() {
       // Save token + user in localStorage
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
+      localStorage.setItem("userRole", res.data.user.role);
 
       // Redirect based on role
       if (res.data?.user?.role === "admin") {
         navigate("/admin");
       } else if (res.data?.user?.role === "professor") {
-        navigate("/professor/workshops");
-      } else {
+        navigate("/professor-dashboard");
+      } else if (res.data?.user?.role === "vendor") {
+        navigate("/vendor-dashboard");
+      } else if (res.data?.user?.role === "events_office") {
+        navigate("/eventsofficedashboard");
+      } else if (res.data?.user?.role === "student") {
+        navigate("/student-dashboard");
+      }else if(res.data?.user?.role === "ta"){
+        navigate("/ta-dashboard");
+      }else if(res.data?.user?.role === "staff"){
+        navigate("/staff-dashboard");
+      }else{
         navigate("/");
       }
+      
     } catch (err) {
       // Check for the specific 'ACCOUNT_NOT_VERIFIED' error from the backend
       if (err.response?.status === 403 && err.response?.data?.code === 'ACCOUNT_NOT_VERIFIED') {

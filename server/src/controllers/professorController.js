@@ -172,6 +172,11 @@ export const editWorkshop = async (req, res, next) => {
       }
     }
 
+    // Find the workshop to check its current status
+    const workshopToUpdate = await Event.findOne({ _id: workshopId, organizer: req.user.id, type: "workshop" });
+    if (!workshopToUpdate) return res.status(404).json({ message: "Workshop not found or you do not have permission to edit it." });
+
+
     const updatedWorkshop = await Event.findOneAndUpdate(
       { _id: workshopId, organizer: req.user.id, type: "workshop" },
       { $set: filteredUpdates },
@@ -180,6 +185,12 @@ export const editWorkshop = async (req, res, next) => {
 
     if (!updatedWorkshop)
       return res.status(404).json({ message: "Workshop not found or no permission" });
+
+    // If the workshop status was 'change-requested', set it back to 'pending' for re-approval.
+    if (workshopToUpdate.status === 'change-requested') {
+      updatedWorkshop.status = 'pending';
+      await updatedWorkshop.save();
+    }
 
     res.json({ message: "✅ Workshop updated successfully", workshop: updatedWorkshop });
   } catch (err) {
