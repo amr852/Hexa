@@ -100,6 +100,15 @@ export const registerForEvent = async (req, res, next) => {
       });
     }
 
+    // 5. Check if the user is already registered
+    const existingRegistration = await Registration.findOne({ event: eventId, user: userId });
+    if (existingRegistration) {
+      return res.status(409).json({ 
+        message: "You are already registered for this event." 
+      });
+    }
+
+
     // 5. Handle Payment if the event is not free
     if (event.price > 0) {
       const wallet = await Wallet.findOne({ user: userId });
