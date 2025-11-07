@@ -3,11 +3,21 @@ import {
   getMyRegistrations,
   getUserById,
   registerForEvent,
+  rateEvent, // Import the new controller function
 } from "../controllers/UserController.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { get } from "http";
 
 const router = express.Router();
+
+// ... (existing routes)
+
+// Route for a user to rate an event
+router.post(
+  "/events/:eventId/rate",
+  authMiddleware, // Protect the route
+  rateEvent
+);
 
 // This route matches the one called from the frontend MyRegistrations.jsx page
 router.get(

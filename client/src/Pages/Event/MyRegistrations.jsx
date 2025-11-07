@@ -2,12 +2,27 @@ import React, { useEffect, useState, useCallback } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import Header from "../../components/Header";
+import RatingModal from "../../components/RatingModal";
 import "./MyRegistrations.css";
+
+const StarRating = ({ score }) => {
+  const stars = [];
+  for (let i = 1; i <= 5; i++) {
+    stars.push(
+      <span key={i} className={`star ${i <= score ? 'filled' : ''}`}>
+        &#9733;
+      </span>
+    );
+  }
+  return <div className="star-rating">{stars}</div>;
+};
 
 const MyRegistrations = () => {
   const [registrations, setRegistrations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
+  const [selectedEventId, setSelectedEventId] = useState(null);
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
 
@@ -18,11 +33,8 @@ const MyRegistrations = () => {
       const res = await axios.get("http://localhost:3000/api/users/events/my-registrations", {
         headers: { Authorization: `Bearer ${token}` },
       });
-      // The backend might return the data in `res.data.registrations` or `res.data.data`.
-      // This handles both cases to make the component more robust.
       const registrationsData = res.data.registrations || res.data.data || [];
       setRegistrations(registrationsData);
-
     } catch (err) {
       console.error("Error fetching registrations:", err);
       setError("Failed to fetch your registered events. Please try again later.");
@@ -55,6 +67,21 @@ const MyRegistrations = () => {
     return 'Ongoing';
   };
 
+  const handleOpenRatingModal = (eventId) => {
+    setSelectedEventId(eventId);
+    setIsRatingModalOpen(true);
+  };
+
+  const handleCloseRatingModal = () => {
+    setSelectedEventId(null);
+    setIsRatingModalOpen(false);
+  };
+
+  const handleRatingSuccess = () => {
+    // Refetch registrations to update the UI, e.g., hide the rate button
+    fetchRegistrations();
+  };
+
   return (
     <div className="my-registrations-page">
       <Header />
@@ -81,6 +108,7 @@ const MyRegistrations = () => {
                 <th>Start Date</th>
                 <th>Event Status</th>
                 <th>Registration Status</th>
+                <th>Rating/Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -100,17 +128,39 @@ const MyRegistrations = () => {
                         {formatStatus(reg.status)}
                       </span>
                     </td>
+                    <td>
+                      {reg.rating ? (
+                        <StarRating score={reg.rating.score} />
+                      ) : (
+                        getEventStatus(reg.event?.startDate, reg.event?.endDate) === 'Passed' && (
+                          <button
+                            className="rate-event-btn"
+                            onClick={() => handleOpenRatingModal(reg.event._id)}
+                          >
+                            Rate
+                          </button>
+                        )
+                      )}
+                    </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan="5" className="no-registrations">You have not registered for any events yet.</td>
+                  <td colSpan="6" className="no-registrations">You have not registered for any events yet.</td>
                 </tr>
               )}
             </tbody>
           </table>
         )}
       </div>
+      {isRatingModalOpen && (
+        <RatingModal
+          eventId={selectedEventId}
+          token={token}
+          onClose={handleCloseRatingModal}
+          onRatingSuccess={handleRatingSuccess}
+        />
+      )}
     </div>
   );
 };
