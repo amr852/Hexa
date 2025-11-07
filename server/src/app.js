@@ -1,19 +1,20 @@
 import express from 'express';
 import morgan from 'morgan';
 import cors from 'cors';
+import './config/db.js'; // Import the database connection
 
 // --- Load Mongoose Models ---
-import './models/User.js';
-import './models/Event.js';
-import './models/Rating.js';
-import './models/Comment.js';
-import './models/Registration.js';
-import './models/Notification.js';
-import './models/Document.js';
-import './models/Poll.js';
-import './models/Court.js';
-import './models/GymSession.js';
-import './models/vendorApplication.js';
+import User from './models/User.js';
+import Event from './models/Event.js';
+import Rating from './models/Rating.js';
+import Comment from './models/Comment.js';
+import Notification from './models/Notification.js';
+import Registration from './models/Registration.js'; // Ensure this is imported if not already
+import Document from './models/Document.js';
+import Poll from './models/Poll.js';
+import Court from './models/Court.js';
+import GymSession from './models/GymSession.js';
+import VendorApplication from './models/vendorApplication.js';
 
 // --- Load Routes ---
 import apiRouter from './routes/index.js';

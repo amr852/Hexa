@@ -37,6 +37,7 @@ import PrfessorDashBoard from "./Pages/Professor/ProfessorDashboard.jsx";
 import StudentDashboard from "./Pages/Student/StudentDashboard.jsx";
 import AdminDashboard2 from "./Pages/Admin/Admin-Dashboard.jsx";
 import MyRegistrations from "./Pages/Event/MyRegistrations.jsx";
+import MyFavorites from "./Pages/Event/MyFavorites.jsx"; // Import the new page
 import TADashboard from "./Pages/TA/TA-Dashboard.jsx";
 import StaffDashboard from "./Pages/Staff/Staff-Dashboard.jsx";
 
@@ -283,6 +284,14 @@ function App() {
           element={
             <GucMemberRoute>
               <MyRegistrations />
+            </GucMemberRoute>
+          }
+        />
+        <Route
+          path="/my-favorites"
+          element={
+            <GucMemberRoute>
+              <MyFavorites />
             </GucMemberRoute>
           }
         />

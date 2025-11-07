@@ -47,6 +47,10 @@ const ManageWorkshops = () => {
   }, [fetchPendingWorkshops]);
 
   const handleAction = async (action, workshopId) => {
+    // Clear any existing toasts before showing new ones related to this action
+    toast.dismiss();
+
+
     const headers = { Authorization: `Bearer ${token}` };
     let url = `http://localhost:3000/api/events-office/workshops/${workshopId}/${action}`;
     let data = {};

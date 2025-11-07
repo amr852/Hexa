@@ -15,14 +15,16 @@ const EVENT_TYPE_COLORS = {
   other: '#7f8c8d'
 };
 
-const capitalize = (str) => str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
+const capitalize = (str) => (str ? str.charAt(0).toUpperCase() + str.slice(1) : '');
 
-const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
+const EventCard = ({ event, userRole, onDelete, onUpdate, onUnfavorite, isInitiallyFavorite = false }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [vendorDetails, setVendorDetails] = useState([]);
   const [loadingVendors, setLoadingVendors] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(isInitiallyFavorite);
+
   const user = JSON.parse(localStorage.getItem("user")) || {};
   const navigate = useNavigate();
 
@@ -130,6 +132,41 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     }
   };
 
+  const handleToggleFavorite = async () => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      toast.error("You must be logged in to favorite an event.");
+      return;
+    }
+
+    // Optimistically update the UI
+    setIsFavorite(!isFavorite);
+
+    try {
+      if (!isFavorite) {
+        // Add to favorites
+        await axios.post('http://localhost:3000/api/users/favorites', { eventId: event._id }, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        toast.success('Added to favorites!');
+      } else {
+        // Remove from favorites
+        await axios.delete(`http://localhost:3000/api/users/favorites/${event._id}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        toast.info('Removed from favorites.');
+        // If onUnfavorite callback is provided, call it to remove the card from the UI
+        if (onUnfavorite) {
+          onUnfavorite(event._id);
+        }
+      }
+    } catch (error) {
+      // Revert UI on error
+      setIsFavorite(isFavorite);
+      console.error("Failed to update favorites:", error);
+      toast.error(error.response?.data?.message || "Could not update favorites.");
+    }
+  };
 
 
   const handleEdit = () => {
@@ -256,6 +293,14 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
               </button>
             )}
           </div>
+          {/* Favorite Button for GUC members */}
+          {['student', 'staff', 'ta', 'professor'].includes(userRole) && (
+            <button 
+              className={`event-favorite-btn ${isFavorite ? 'favorited' : ''}`} 
+              onClick={handleToggleFavorite}>
+              {isFavorite ? '★ Favorited' : '☆ Favorite'}
+            </button>
+          )}
           <button
             className="event-expand-btn"
             onClick={() => {

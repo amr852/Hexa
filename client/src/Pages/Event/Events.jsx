@@ -12,8 +12,10 @@ const Events = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [query, setQuery] = useState('');
+  const [favoriteIds, setFavoriteIds] = useState(new Set());
   const [type, setType] = useState('');
   const user = JSON.parse(localStorage.getItem("user")) || {};
+  const allowedToFavorite = ['student', 'staff', 'ta', 'professor'].includes(user?.role);
 
   const fetchEvents = useCallback(async () => {
     setLoading(true);
@@ -22,12 +24,28 @@ const Events = () => {
       const headers = {
         Authorization: `Bearer ${token}`,
       };
-      const [trips, bazaars, conferences, workshops, booths] = await Promise.all([
+
+      const mainEventPromises = [
         axios.get('http://localhost:3000/api/trips', { headers }),
         axios.get('http://localhost:3000/api/bazaar', { headers }),
         axios.get('http://localhost:3000/api/events-office/conference', { headers }),
         axios.get('http://localhost:3000/api/events-office/workshops', { headers }),
-        axios.get('http://localhost:3000/api/events-office/booths', { headers })
+        axios.get('http://localhost:3000/api/events-office/booths', { headers }),
+      ];
+      
+      let favoritesPromise = Promise.resolve({ data: { favorites: [] } }); // Default to an empty array
+      if (allowedToFavorite) {
+        favoritesPromise = axios.get('http://localhost:3000/api/users/favorites', { headers })
+          .catch(error => {
+            // Log the error but don't re-throw, so Promise.all doesn't fail
+            console.warn("Failed to fetch user favorites (expected for some roles):", error.response?.data?.message || error.message);
+            return { data: { favorites: [] } }; // Return empty data on error
+          });
+      }
+
+      const [trips, bazaars, conferences, workshops, booths, favoritesRes] = await Promise.all([
+        ...mainEventPromises,
+        favoritesPromise
       ]);
 
       const allEvents = [
@@ -41,6 +59,7 @@ const Events = () => {
       ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
       setEvents(allEvents);
+      setFavoriteIds(new Set(favoritesRes.data.favorites.map(fav => fav._id)));
     } catch (err) {
       setError('Failed to fetch events. Please try again later.');
       console.error(err);
@@ -178,6 +197,7 @@ const Events = () => {
                 userRole={user.role}
                 onDelete={handleEventDelete}
                 onUpdate={handleEventUpdate}
+                isInitiallyFavorite={favoriteIds.has(event._id)}
               />
             ))
           )}

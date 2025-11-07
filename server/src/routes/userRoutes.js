@@ -3,10 +3,12 @@ import {
   getMyRegistrations,
   getUserById,
   registerForEvent,
-} from "../controllers/UserController.js";
-import { authMiddleware } from "../middleware/auth.js";
-import { get } from "http";
-
+  addFavoriteEvent,
+  removeFavoriteEvent,
+  getFavoriteEvents,
+} from "../controllers/userController.js";
+import { authMiddleware, isGucMember } from "../middleware/auth.js";
+ 
 const router = express.Router();
 
 // This route matches the one called from the frontend MyRegistrations.jsx page
@@ -23,7 +25,14 @@ router.post(
   registerForEvent
 );
 
+// Favorites routes
+router.post('/favorites', authMiddleware, isGucMember, addFavoriteEvent);
+router.delete('/favorites/:eventId', authMiddleware, isGucMember, removeFavoriteEvent);
+router.get('/favorites', authMiddleware, isGucMember, getFavoriteEvents);
+
 // get details of a user with their id
+// IMPORTANT: This parameterized route must be last to avoid capturing other GET routes.
 router.get("/:id", authMiddleware, getUserById);
+
 
 export default router;

@@ -1,4 +1,6 @@
 import Event from "../models/Event.js";
+import User from "../models/User.js";
+import Notification from "../models/Notification.js";
 
 /**
  * Create Workshop
@@ -82,6 +84,29 @@ export const createWorkshop = async (req, res, next) => {
     });
 
     await newWorkshop.save();
+
+    // --- Create notifications for Events Office ---
+    try {
+      const eventsOfficeUsers = await User.find({ role: 'events_office' }).select('_id');
+      const professorName = `${req.user.firstName} ${req.user.lastName}`;
+
+      if (eventsOfficeUsers.length > 0) {
+        const notifications = eventsOfficeUsers.map(officeUser => ({
+          user: officeUser._id,
+          type: 'workshop_submission',
+          title: 'New Workshop Request',
+          message: `Professor ${professorName} has submitted a new workshop titled "${newWorkshop.title}" for approval.`,
+          data: {
+            workshopId: newWorkshop._id,
+            link: '/events-office/workshops' // Link to the management page
+          }
+        }));
+        await Notification.insertMany(notifications);
+      }
+    } catch (notificationError) {
+      console.error("Failed to create workshop submission notifications:", notificationError);
+    }
+
     res.status(201).json({
       message: "✅ Workshop created successfully",
       workshop: newWorkshop

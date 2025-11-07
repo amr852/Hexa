@@ -37,6 +37,13 @@ function ProfessorDashboard() {
       onClick: () => navigate("/my-registrations"),
     },
     {
+      title: "My Favorites",
+      desc: "View your favorite events.",
+      icon: <Activity size={28} weight="duotone" />,
+      actionText: "View Favorites",
+      onClick: () => navigate("/my-favorites"),
+    },
+    {
       title: "Gym Schedule",
       desc: "Scheduled Gym sessions.",
       icon: <CalendarCheck size={28} weight="duotone" />,

@@ -7,6 +7,7 @@ import tripsRoutes from './tripsRoutes.js';
 import bazaarRoutes from './bazaarRoutes.js';
 import workshopRoutes from './workshopRoutes.js';
 // Import other route files as you create them
+import notificationRoutes from './notificationRoutes.js';
 import userRoutes from './userRoutes.js';
 import professorRoutes from './professorRoutes.js';
 import studentRoutes from './studentRoutes.js';
@@ -29,6 +30,7 @@ router.use("/trips", tripsRoutes);
 router.use("/bazaar", bazaarRoutes)
 router.use("/workshop",workshopRoutes);
 
+router.use('/notifications', notificationRoutes);
 
 // router.use('/events', eventRoutes);
 router.use('/users', userRoutes);

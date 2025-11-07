@@ -1,5 +1,5 @@
 
-import mongoose from 'mongoose';
+import mongoose, { model } from 'mongoose';
 const { Schema } = mongoose;
 
 const VendorProfileSchema = new Schema({
@@ -27,6 +27,10 @@ const UserSchema = new Schema({
   vendorProfile: VendorProfileSchema,
   passwordResetToken: { type: String },
   passwordResetExpires: { type: Date },
+  favorites: [{
+    type: Schema.Types.ObjectId,
+    ref: 'Event'
+  }],
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
 });
