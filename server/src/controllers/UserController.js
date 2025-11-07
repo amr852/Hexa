@@ -4,6 +4,9 @@ import User from "../models/User.js";
 import Wallet from "../models/Wallet.js";
 import Transaction from "../models/Transaction.js";
 import { sendEmail } from "../utils/sendEmail.js";
+import Stripe from 'stripe';
+
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 /**
  * @desc    Get all event registrations for the currently logged-in user
@@ -38,7 +41,7 @@ export const getMyRegistrations = async (req, res, next) => {
  */
 export const registerForEvent = async (req, res, next) => {
   try {
-    const { eventId, firstName, lastName, email, gucId } = req.body;
+    const { eventId, firstName, lastName, email, gucId, paymentMethod, paymentIntentId } = req.body;
     const userId = req.user.id;
 
     // 1. Validate input
@@ -108,30 +111,67 @@ export const registerForEvent = async (req, res, next) => {
       });
     }
 
-
-    // 5. Handle Payment if the event is not free
+    // 6. Handle Payment if the event is not free
     if (event.price > 0) {
-      const wallet = await Wallet.findOne({ user: userId });
+      // A. Pay with Wallet
+      if (paymentMethod === 'wallet') {
+        const wallet = await Wallet.findOne({ user: userId });
 
-      if (!wallet || wallet.balance < event.price) {
-        return res.status(402).json({ 
-          message: "Insufficient wallet balance. Please top up your wallet to register." 
+        if (!wallet || wallet.balance < event.price) {
+          return res.status(402).json({ 
+            message: "Insufficient wallet balance. Please top up your wallet to register." 
+          });
+        }
+
+        // Deduct from wallet and create a transaction record
+        wallet.balance -= event.price;
+        await wallet.save();
+
+        await Transaction.create({
+          wallet: wallet._id,
+          amount: event.price,
+          type: 'payment',
+          status: 'completed',
+          description: `Payment for event: ${event.title}`,
+          reference: event._id,
+          referenceModel: 'Event'
         });
+
+      // B. Pay with Card (Placeholder for payment gateway integration)
+      } else if (paymentMethod === 'card') {
+        if (!paymentIntentId) {
+          return res.status(400).json({ message: "Payment Intent ID is required for card payments." });
+        }
+
+        // Verify the payment intent with Stripe
+        const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+
+        if (paymentIntent.status !== 'succeeded') {
+          return res.status(402).json({ message: "Payment has not succeeded." });
+        }
+
+        if (paymentIntent.amount !== event.price * 100) { // Stripe uses cents
+          // This is a critical security check
+          return res.status(400).json({ message: "Payment amount does not match event price." });
+        }
+        
+        // Payment is verified, proceed with registration.
+        // Create a transaction record for the card payment
+        const wallet = await Wallet.findOne({ user: userId });
+        if (wallet) {
+          await Transaction.create({
+            wallet: wallet._id,
+            amount: event.price,
+            type: 'payment',
+            status: 'completed',
+            description: `Card payment for event: ${event.title}`,
+            reference: event._id,
+            referenceModel: 'Event'
+          });
+        }
+      } else {
+        return res.status(400).json({ message: "Invalid payment method specified." });
       }
-
-      // Deduct from wallet and create a transaction record
-      wallet.balance -= event.price;
-      await wallet.save();
-
-      await Transaction.create({
-        wallet: wallet._id,
-        amount: event.price,
-        type: 'payment',
-        status: 'completed',
-        description: `Payment for event: ${event.title}`,
-        reference: event._id,
-        referenceModel: 'Event'
-      });
     }
 
     // 7. Send Payment Confirmation Email
@@ -158,7 +198,7 @@ export const registerForEvent = async (req, res, next) => {
       }
     }
 
-    // 5. Create and save the new registration
+    // 8. Create and save the new registration
     // The unique index on the Registration model will prevent duplicate entries
     const newRegistration = new Registration({
       event: eventId,
@@ -170,13 +210,13 @@ export const registerForEvent = async (req, res, next) => {
       payment: {
         paid: event.price > 0,
         amount: event.price,
-        method: event.price > 0 ? 'wallet' : 'free'
+        method: event.price > 0 ? paymentMethod : 'free'
       }
     });
 
     await newRegistration.save();
 
-    // 6. Update spotsRemaining if capacity is set
+    // 9. Update spotsRemaining if capacity is set
     if (event.capacity && event.spotsRemaining !== undefined) {
       event.spotsRemaining -= 1;
       await event.save();
@@ -263,5 +303,31 @@ export const getUserById = async (req, res) => {
     res.json(user);
   } catch (error) {
     res.status(500).json({ message: "Error fetching user", error: error.message });
+  }
+};
+
+/**
+ * @desc    Create a Stripe Payment Intent for event registration
+ * @route   POST /api/users/events/create-payment-intent
+ * @access  Private
+ */
+export const createPaymentIntent = async (req, res, next) => {
+  try {
+    const { eventId } = req.body;
+    const event = await Event.findById(eventId);
+
+    if (!event || event.price <= 0) {
+      return res.status(400).json({ message: "This event cannot be paid for." });
+    }
+
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: event.price * 100, // Stripe expects the amount in cents
+      currency: 'egp',
+      automatic_payment_methods: { enabled: true },
+    });
+
+    res.send({ clientSecret: paymentIntent.client_secret });
+  } catch (error) {
+    next(error);
   }
 };

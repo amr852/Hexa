@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
-import './EventCard.css'; // Reuse the same styles
+import React, { useState, Children, cloneElement } from 'react';
+import './RegistrationModal.css'; // Import the new dedicated stylesheet
 
-const RegistrationModal = ({ event, isOpen, onClose, onSubmit }) => {
+const RegistrationModal = ({ event, isOpen, onClose, onSubmit, children }) => {
   const user = JSON.parse(localStorage.getItem("user")) || {};
   
   const [formData, setFormData] = useState({
+    paymentMethod: 'wallet', // Default payment method
     firstName: user.firstName || '',
     lastName: user.lastName || '',
     email: user.email || '',
@@ -16,6 +17,10 @@ const RegistrationModal = ({ event, isOpen, onClose, onSubmit }) => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
+  const handlePaymentMethodChange = (method) => {
+    setFormData(prev => ({ ...prev, paymentMethod: method }));
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     onSubmit(formData);
@@ -24,17 +29,17 @@ const RegistrationModal = ({ event, isOpen, onClose, onSubmit }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="event-modal-overlay active" onClick={onClose}>
-      <div className="event-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="event-modal-header">
-          <h3 className="event-modal-title">Register for {event.title}</h3>
-          <button className="event-modal-close-btn" onClick={onClose}>
+    <div className="registration-modal-overlay active" onClick={onClose}>
+      <div className="registration-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="registration-modal-header">
+          <h3 className="registration-modal-title">Register for {event.title}</h3>
+          <button className="registration-modal-close-btn" onClick={onClose}>
             &times;
           </button>
         </div>
         
         <form onSubmit={handleSubmit}>
-          <div className="event-modal-body">
+          <div className="registration-modal-body">
             <div className="form-group">
               <label htmlFor="firstName">First Name *</label>
               <input
@@ -83,20 +88,27 @@ const RegistrationModal = ({ event, isOpen, onClose, onSubmit }) => {
                 placeholder="e.g., 58-24197"
               />
             </div>
+
+            {/* Render children (EventRegistration) and pass the handler */}
+            {Children.map(children, child => 
+              cloneElement(child, { 
+                onPaymentMethodChange: handlePaymentMethodChange,
+                paymentMethod: formData.paymentMethod // Pass the current state down
+              })
+            )}
           </div>
 
-          <div className="event-modal-footer">
+          <div className="registration-modal-footer">
             <button 
               type="button" 
-              className="event-delete-btn" 
+              className="registration-modal-cancel-btn" 
               onClick={onClose}
-              style={{ marginRight: '1rem' }}
             >
               Cancel
             </button>
             <button 
               type="submit" 
-              className="event-expand-btn"
+              className="registration-modal-submit-btn"
             >
               Submit Registration
             </button>

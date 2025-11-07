@@ -1,72 +1,21 @@
-import React, { useState } from "react";
-import axios from "axios";
-import { toast } from "react-toastify";
-import { useNavigate } from "react-router-dom";
+import React from "react";
 import { CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 
-const EventRegistration = ({ eventId, price, user }) => {
-  const [paymentMethod, setPaymentMethod] = useState("wallet");
-  const [loading, setLoading] = useState(false);
+const EventRegistration = ({ eventId, price, user, onPaymentMethodChange, paymentMethod }) => {
   const stripe = useStripe();
   const elements = useElements();
-  const navigate = useNavigate();
 
-  const handleRegistration = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-
-    try {
-      const token = localStorage.getItem("token");
-
-      if (paymentMethod === "wallet") {
-        // ✅ Pay using wallet
-        const res = await axios.post(
-          "http://localhost:3000/api/wallet/pay",
-          { amount: price, eventId },
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-
-        toast.success(res.data.message || "Payment successful!");
-      } else {
-        // ✅ Pay using card
-        const { data: clientSecret } = await axios.post(
-          "http://localhost:3000/api/wallet/create-payment-intent",
-          { amount: price },
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-
-        const cardElement = elements.getElement(CardElement);
-        const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
-          payment_method: { card: cardElement },
-        });
-
-        if (error) throw error;
-        if (paymentIntent.status === "succeeded") {
-          toast.success("Payment successful!");
-          // Optionally register event on backend after payment success
-          await axios.post(
-            "http://localhost:3000/api/events/register",
-            { eventId },
-            { headers: { Authorization: `Bearer ${token}` } }
-          );
-        }
-      }
-
-      navigate("/events");
-    } catch (err) {
-      console.error(err);
-      toast.error(err.response?.data?.message || "Payment failed.");
-    } finally {
-      setLoading(false);
-    }
+  const handlePaymentChange = (method) => {
+    if (onPaymentMethodChange) onPaymentMethodChange(method);
   };
 
   return (
-    <div className="event-registration-container">
-      <h2>Register for Event</h2>
-      <p>Price: {price} EGP</p>
-
-      {/* Choose Payment Method */}
+    // The container is now just a fragment as it's embedded in the modal form
+    <>
+      <div className="form-group">
+        <label>Payment Method</label>
+        <p>Price: {price} EGP</p>
+      </div>
       <div className="payment-methods">
         <label>
           <input
@@ -74,7 +23,7 @@ const EventRegistration = ({ eventId, price, user }) => {
             name="paymentMethod"
             value="wallet"
             checked={paymentMethod === "wallet"}
-            onChange={() => setPaymentMethod("wallet")}
+            onChange={() => handlePaymentChange("wallet")}
           />
           Pay with Wallet
         </label>
@@ -85,7 +34,7 @@ const EventRegistration = ({ eventId, price, user }) => {
             name="paymentMethod"
             value="card"
             checked={paymentMethod === "card"}
-            onChange={() => setPaymentMethod("card")}
+            onChange={() => handlePaymentChange("card")}
           />
           Pay with Card
         </label>
@@ -97,11 +46,7 @@ const EventRegistration = ({ eventId, price, user }) => {
           <CardElement />
         </div>
       )}
-
-      <button onClick={handleRegistration} disabled={loading || !stripe}>
-        {loading ? "Processing..." : "Confirm Registration"}
-      </button>
-    </div>
+    </>
   );
 };
 

@@ -4,6 +4,7 @@ import {
   unregisterFromEvent,
   getUserById,
   registerForEvent,
+  createPaymentIntent,
 } from "../controllers/UserController.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { get } from "http";
@@ -22,6 +23,13 @@ router.post(
   "/events/register",
   authMiddleware, // Protects the route, ensuring user is logged in
   registerForEvent
+);
+
+// This route handles creating a payment intent for card payments
+router.post(
+  "/events/create-payment-intent",
+  authMiddleware,
+  createPaymentIntent
 );
 
 // This route handles the event unregistration DELETE request from the frontend
