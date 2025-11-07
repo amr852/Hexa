@@ -9,7 +9,7 @@ function GymSession() {
   const [error, setError] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [selectedMonth, setSelectedMonth] = useState(""); // 🟢 Filter by Month
+  const [selectedMonth, setSelectedMonth] = useState("");
   const [formData, setFormData] = useState({
     date: "",
     time: "",
@@ -17,68 +17,41 @@ function GymSession() {
     type: "",
     maxParticipants: "",
   });
-  const [userRole, setUserRole] = useState(null);
 
   const token = localStorage.getItem("token");
+  const userRole = localStorage.getItem("userRole");
+  const isEventsOfficer = userRole === "events_office";
 
-  // Decode JWT
-  const decodeToken = (token) => {
-    if (!token) return null;
-    try {
-      const base64Url = token.split(".")[1];
-      const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-      const jsonPayload = decodeURIComponent(
-        atob(base64)
-          .split("")
-          .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-          .join("")
-      );
-      return JSON.parse(jsonPayload);
-    } catch (err) {
-      console.error("Error decoding token:", err);
-      return null;
-    }
-  };
-
-  // Fetch role + sessions
-  useEffect(() => {
-    let role = localStorage.getItem("userRole");
-
-    if (!role && token) {
-      const decoded = decodeToken(token);
-      role = decoded?.role;
-      if (role) localStorage.setItem("userRole", role);
-    }
-
-    setUserRole(role);
-    fetchSessions();
-  }, []);
-
-  // 🟢 Automatically select current month on load
-  useEffect(() => {
-    const currentMonth = new Date().getMonth() + 1; // months are 0-indexed
-    setSelectedMonth(currentMonth.toString());
-  }, []);
-
+  // ✅ Fetch sessions
   const fetchSessions = async () => {
     try {
       setLoading(true);
       const res = await fetch("http://localhost:3000/api/gym-sessions", {
         headers: { Authorization: `Bearer ${token}` },
       });
+
       if (!res.ok) throw new Error("Failed to fetch sessions");
       const data = await res.json();
-      setSessions(Array.isArray(data) ? data : data.sessions || []);
+
+      const sorted = Array.isArray(data)
+        ? data.sort((a, b) => new Date(a.date) - new Date(b.date))
+        : [];
+
+      setSessions(sorted);
       setError(null);
     } catch (err) {
-      console.error("Error fetching sessions:", err);
       setError("Failed to load sessions");
     } finally {
       setLoading(false);
     }
   };
 
-  // Handle form input change
+  useEffect(() => {
+    fetchSessions();
+    setSelectedMonth((new Date().getMonth() + 1).toString());
+  }, []);
+
+  // ✅ Input handling
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -90,79 +63,70 @@ function GymSession() {
     }));
   };
 
-  // Handle edit
+  // ✅ Edit session - Includes alert check
   const handleEdit = (session) => {
-    const formattedDate = session.date
-      ? new Date(session.date).toISOString().split("T")[0]
-      : "";
-
-    let formattedTime = session.time || "";
-    if (formattedTime.includes("AM") || formattedTime.includes("PM")) {
-      const [time, modifier] = formattedTime.split(" ");
-      let [hours, minutes] = time.split(":");
-      if (modifier === "PM" && hours !== "12") hours = String(+hours + 12);
-      if (modifier === "AM" && hours === "12") hours = "00";
-      formattedTime = `${hours.padStart(2, "0")}:${minutes}`;
+    // Alert logic now correctly executed when button is clicked
+    if (session.status === "cancelled") {
+      alert("You cannot edit a cancelled session.");
+      return;
     }
 
+    const formattedDate = new Date(session.date).toISOString().split("T")[0];
     setFormData({
       date: formattedDate,
-      time: formattedTime,
-      duration: session.duration || "",
-      type: session.type || "",
-      maxParticipants: session.maxParticipants || "",
+      time: session.time,
+      duration: session.duration,
+      // Required for displaying context, though not sent in PUT payload
+      type: session.type, 
+      maxParticipants: session.maxParticipants,
     });
 
     setEditingId(session._id);
     setShowForm(true);
   };
 
-  // Handle create/update submit
+
+  // ✅ Save session (create or update)
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const isCreating = !editingId; // Determine if it's a creation
+
     try {
-      let res;
+      const endpoint = isCreating
+        ? "http://localhost:3000/api/gym-sessions"
+        : `http://localhost:3000/api/gym-sessions/${editingId}`;
 
-      if (editingId) {
-        res = await fetch(
-          `http://localhost:3000/api/gym-sessions/${editingId}`,
-          {
-            method: "PUT",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify(formData),
-          }
-        );
-      } else {
-        res = await fetch("http://localhost:3000/api/gym-sessions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(formData),
-        });
+      const method = isCreating ? "POST" : "PUT";
+
+      let payload = isCreating
+        ? formData // Send all fields for POST request (creation)
+        : { 
+            // Only send editable fields for PUT request (date, time, duration)
+            date: formData.date,
+            time: formData.time,
+            duration: formData.duration,
+          };
+
+      const res = await fetch(endpoint, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.message);
+
+      fetchSessions(); // refresh list
+
+      // 🌟 FIX: Reset the month filter if a new session was created
+      if (isCreating) {
+          setSelectedMonth("");
       }
 
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(
-          errorData.msg || errorData.message || "Failed to save session"
-        );
-      }
-
-      const sessionData = await res.json();
-
-      if (editingId) {
-        setSessions((prev) =>
-          prev.map((s) => (s._id === editingId ? sessionData : s))
-        );
-      } else {
-        setSessions((prev) => [...prev, sessionData]);
-      }
-
+      // Reset UI state
       setFormData({
         date: "",
         time: "",
@@ -174,72 +138,76 @@ function GymSession() {
       setShowForm(false);
       setError(null);
     } catch (err) {
-      console.error("Error saving session:", err);
-      setError(err.message || "Failed to save session");
+      setError(err.message);
     }
   };
 
-  // Handle delete
+  // ✅ Cancel session by updating status field
+  const handleCancelSession = async (id) => {
+    if (!window.confirm("Cancel this session?")) return;
+    try {
+      const res = await fetch(
+        `http://localhost:3000/api/gym-sessions/${id}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ status: "cancelled" }),
+        }
+      );
+
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.message);
+
+      fetchSessions();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+
+  // ✅ Delete
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this session?")) return;
+    if (!window.confirm("Delete this session permanently?")) return;
     try {
       const res = await fetch(`http://localhost:3000/api/gym-sessions/${id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.msg || errorData.message);
-      }
+
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.message);
+
       setSessions((prev) => prev.filter((s) => s._id !== id));
       setError(null);
     } catch (err) {
-      console.error("Error deleting session:", err);
-      setError(err.message || "Failed to delete session");
+      setError(err.message);
     }
   };
 
-  // Handle cancel
   const handleCancel = () => {
-    if (!editingId) {
-      setFormData({
-        date: "",
-        time: "",
-        duration: "",
-        type: "",
-        maxParticipants: "",
-      });
-    }
     setShowForm(false);
     setEditingId(null);
   };
 
-  // 🟢 Apply month filter
+  // ✅ Filter sessions by month
   const filteredSessions = selectedMonth
-    ? sessions.filter((session) => {
-        if (!session.date) return false;
-        const sessionMonth = new Date(session.date).getMonth() + 1;
-        return sessionMonth === parseInt(selectedMonth);
-      })
+    ? sessions.filter(
+        (s) => new Date(s.date).getMonth() + 1 === parseInt(selectedMonth)
+      )
     : sessions;
 
-  if (loading)
-    return (
-      <div className="gym-container">
-        <h2>Loading sessions...</h2>
-      </div>
-    );
+  if (loading) return <h2>Loading...</h2>;
 
-  const isEventsOfficer = userRole === "events_office";
+  const formFields = editingId
+    ? ["date", "time", "duration"] // Edit: Only editable fields
+    : ["date", "time", "duration", "type", "maxParticipants"]; // Create: All fields
 
   return (
     <div className="gym-container">
-      {/* Back Button */}
-      <button
-        className="gym-back-button"
-        onClick={() => navigate(-1)}
-        aria-label="Go back"
-      >
+      <button className="gym-back-button" onClick={() => navigate(-1)}>
         ← Back
       </button>
 
@@ -248,167 +216,106 @@ function GymSession() {
       {error && <div className="error-message">{error}</div>}
 
       {isEventsOfficer && (
-        <button
-          className="btn-create"
-          onClick={() => setShowForm((prev) => !prev)}
-        >
+        <button className="btn-create" onClick={() => setShowForm(!showForm)}>
           {showForm ? "Close Form" : "+ Create New Session"}
         </button>
       )}
 
-      {/* 🟢 Filter by Month Dropdown */}
+      {/* Month filter */}
       <div className="filter-bar">
-        <label htmlFor="monthFilter">Filter by Month:</label>
+        <label>Filter by Month:</label>
         <select
-          id="monthFilter"
           value={selectedMonth}
           onChange={(e) => setSelectedMonth(e.target.value)}
         >
-          <option value="">All Months</option>
-          <option value="1">January</option>
-          <option value="2">February</option>
-          <option value="3">March</option>
-          <option value="4">April</option>
-          <option value="5">May</option>
-          <option value="6">June</option>
-          <option value="7">July</option>
-          <option value="8">August</option>
-          <option value="9">September</option>
-          <option value="10">October</option>
-          <option value="11">November</option>
-          <option value="12">December</option>
+          <option value="">All</option>
+          {[...Array(12).keys()].map((m) => (
+            <option key={m + 1} value={m + 1}>
+              {new Date(0, m).toLocaleString("default", { month: "long" })}
+            </option>
+          ))}
         </select>
       </div>
 
+      {/* Form */}
       {showForm && (
         <form className="session-form" onSubmit={handleSubmit}>
           <h2>{editingId ? "Edit Session" : "Create New Session"}</h2>
 
-          <div className="form-group">
-            <label htmlFor="date">Date</label>
-            <input
-              type="date"
-              id="date"
-              name="date"
-              value={formData.date}
-              onChange={handleInputChange}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="time">Time</label>
-            <input
-              type="time"
-              id="time"
-              name="time"
-              value={formData.time}
-              onChange={handleInputChange}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="duration">Duration (minutes)</label>
-            <input
-              type="number"
-              id="duration"
-              name="duration"
-              value={formData.duration}
-              onChange={handleInputChange}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="type">Type</label>
-            <input
-              type="text"
-              id="type"
-              name="type"
-              value={formData.type}
-              onChange={handleInputChange}
-              placeholder="e.g., Yoga, CrossFit, etc."
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="maxParticipants">Max Participants</label>
-            <input
-              type="number"
-              id="maxParticipants"
-              name="maxParticipants"
-              value={formData.maxParticipants}
-              onChange={handleInputChange}
-              required
-            />
-          </div>
+          {formFields.map((f) => (
+            <div className="form-group" key={f}>
+              <label>{f.replace(/([A-Z])/g, " $1")}</label>
+              <input
+                type={f === "date" ? "date" : f === "time" ? "time" : "text"}
+                name={f}
+                value={formData[f]}
+                onChange={handleInputChange}
+                required
+              />
+            </div>
+          ))}
 
           <div className="form-actions">
-            <button type="submit" className="btn-submit">
-              {editingId ? "Update Session" : "Create Session"}
+            <button className="btn-submit" type="submit">
+              {editingId ? "Update" : "Create"}
             </button>
-            <button
-              type="button"
-              className="btn-cancel"
-              onClick={handleCancel}
-            >
+            <button className="btn-cancel" type="button" onClick={handleCancel}>
               Cancel
             </button>
           </div>
         </form>
       )}
 
-      {filteredSessions.length === 0 ? (
-        <p className="no-sessions">No gym sessions available for this month</p>
-      ) : (
-        <div className="sessions-grid">
-          {filteredSessions.map((session) => (
-            <div key={session._id} className="session-card">
-              <div className="session-header">
-                <h3>{session.type}</h3>
-                <span className="session-date">
-                  {session.date
-                    ? `${new Date(session.date).toLocaleDateString()} ${
-                        session.time || ""
-                      }`
-                    : ""}
-                </span>
-              </div>
+      <div className="sessions-grid">
+        {filteredSessions.map((s) => (
+          <div key={s._id} className={`session-card ${s.status}`}>
+            <h3>{s.type}</h3>
+            <p>
+              <b>Date:</b> {new Date(s.date).toLocaleDateString()}
+            </p>
+            <p>
+              <b>Time:</b> {s.time}
+            </p>
+            <p>
+              <b>Duration:</b> {s.duration} mins
+            </p>
+            <p>
+              <b>Max Participants:</b> {s.maxParticipants}
+            </p>
+            <p>
+              <b>Status:</b>{" "}
+              <span className={s.status === "cancelled" ? "cancelled" : "active"}>
+                {s.status || "active"}
+              </span>
+            </p>
 
-              <div className="session-details">
-                <p>
-                  <strong>Time:</strong> {session.time}
-                </p>
-                <p>
-                  <strong>Duration:</strong> {session.duration} minutes
-                </p>
-                <p>
-                  <strong>Max Participants:</strong> {session.maxParticipants}
-                </p>
+            {isEventsOfficer && (
+              <div className="session-actions">
+                <button
+                  className="btn-edit"
+                  onClick={() => handleEdit(s)}
+                >
+                  Edit
+                </button>
+                <button
+                  className="btn-delete"
+                  onClick={() => handleDelete(s._id)}
+                >
+                  Delete
+                </button>
+                {s.status !== "cancelled" && (
+                  <button
+                    className="btn-cancel-session"
+                    onClick={() => handleCancelSession(s._id)}
+                  >
+                    Cancel Session
+                  </button>
+                )}
               </div>
-
-              {isEventsOfficer && (
-                <div className="session-actions">
-                  <button
-                    className="btn-edit"
-                    onClick={() => handleEdit(session)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    className="btn-delete"
-                    onClick={() => handleDelete(session._id)}
-                  >
-                    Delete
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
