@@ -134,7 +134,4 @@ const Signup = () => {
     </div>
   );
 };
-
-
-// Comment Test Ya abdo
 export default Signup;
