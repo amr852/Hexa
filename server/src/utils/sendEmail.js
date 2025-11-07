@@ -40,13 +40,14 @@ const setupTransporter = async () => {
 // Call setup at the start
 setupTransporter().catch(console.error);
 
-export const sendEmail = async (to, subject, html) => {
+export const sendEmail = async (to, subject, html, attachments = []) => {
   try {
     const info = await transporter.sendMail({
       from: `"GUC Portal" <${process.env.EMAIL_USER || 'noreply@gucportal.com'}>`,
       to,
       subject,
       html,
+      attachments, // Add attachments to the mail options
     });
 
     if (process.env.NODE_ENV === 'development') {

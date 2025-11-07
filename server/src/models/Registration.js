@@ -17,7 +17,11 @@ const RegistrationSchema = new Schema({
     amount: { type: Number },
     method: { type: String },
     ref: { type: String }
-  }
+  },
+  certificate: {
+    sent: { type: Boolean, default: false },
+    sentAt: { type: Date }
+  },
 });
 
 RegistrationSchema.index({ event: 1, user: 1 }, { unique: true });

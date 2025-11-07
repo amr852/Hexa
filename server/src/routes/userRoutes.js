@@ -5,6 +5,7 @@ import {
   getUserById,
   registerForEvent,
   createPaymentIntent,
+  sendWorkshopCertificates,
 } from "../controllers/UserController.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { get } from "http";
@@ -37,6 +38,13 @@ router.delete(
   "/events/unregister/:registrationId",
   authMiddleware, // Protects the route, ensuring user is logged in
   unregisterFromEvent
+);
+
+// This route handles sending workshop certificates
+router.post(
+  "/workshops/:id/send-certificates",
+  authMiddleware, // Protects the route
+  sendWorkshopCertificates
 );
 
 // get details of a user with their id

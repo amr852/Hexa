@@ -5,6 +5,7 @@ import Wallet from "../models/Wallet.js";
 import Transaction from "../models/Transaction.js";
 import { sendEmail } from "../utils/sendEmail.js";
 import Stripe from 'stripe';
+import { generateCertificatePdf } from '../utils/generateCertificate.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -29,6 +30,92 @@ export const getMyRegistrations = async (req, res, next) => {
       message: "Successfully fetched user registrations.",
       registrations: registrations,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Sends certificates of attendance to all registered users for a completed workshop.
+ * @route   POST /api/users/workshops/:id/send-certificates
+ * @access  Private (Professor/Admin)
+ */
+export const sendWorkshopCertificates = async (req, res, next) => {
+  try {
+    const { id: workshopId } = req.params;
+    const userId = req.user.id;
+
+    // 1. Find the workshop and verify ownership/permissions
+    const workshop = await Event.findById(workshopId);
+    if (!workshop || workshop.type !== 'workshop') {
+      return res.status(404).json({ message: "Workshop not found." });
+    }
+
+    // Security: Only the organizer or an admin can send certificates
+    if (workshop.organizer.toString() !== userId && req.user.role !== 'admin') {
+      return res.status(403).json({ message: "You are not authorized to perform this action." });
+    }
+
+    // 2. Check if the workshop has ended
+    if (new Date() < new Date(workshop.endDate)) {
+      return res.status(400).json({ message: "Cannot send certificates until the workshop has concluded." });
+    }
+
+    // 3. Find all registrations for this workshop
+    const registrations = await Registration.find({ 
+      event: workshopId,
+      'certificate.sent': { $ne: true } // Only fetch registrations that need a certificate
+    });
+
+    if (registrations.length === 0) {
+      return res.status(200).json({ message: "All certificates have already been sent for this workshop." });
+    }
+
+    // 4. Loop through registrations, generate certificate, and send email
+    let sentCount = 0;
+    for (const registration of registrations) {
+      // Safety check
+      if (registration.certificate?.sent) {
+        continue; // Skip if already sent
+      }
+
+      const attendeeName = `${registration.firstName} ${registration.lastName}`;
+      const completionDate = new Date(workshop.endDate);
+
+      // Generate PDF
+      const pdfBytes = await generateCertificatePdf(attendeeName, workshop.title, completionDate);
+
+      // Prepare email
+      const emailHtml = `
+        <h3>Dear ${attendeeName},</h3>
+        <p>Congratulations on completing the workshop: <strong>${workshop.title}</strong>!</p>
+        <p>Please find your certificate of attendance attached to this email.</p>
+        <br />
+        <p>Best Regards,<br>GUC Portal Team</p>
+      `;
+      const attachments = [{
+        filename: `Certificate-${workshop.title.replace(/\s/g, '_')}.pdf`,
+        content: Buffer.from(pdfBytes),
+        contentType: 'application/pdf',
+      }];
+
+      // Send email
+      await sendEmail(
+        registration.email,
+        `Your Certificate for ${workshop.title}`,
+        emailHtml,
+        attachments
+      );
+
+      // Mark the certificate as sent in the database
+      registration.certificate.sent = true;
+      registration.certificate.sentAt = new Date();
+      await registration.save();
+      sentCount++;
+    }
+
+    res.status(200).json({ message: `Successfully sent ${sentCount} certificates.` });
+
   } catch (error) {
     next(error);
   }
