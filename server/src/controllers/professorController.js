@@ -1,5 +1,6 @@
 import Event from "../models/Event.js";
-
+import Registration from "../models/Registration.js";
+import mongoose from 'mongoose';
 /**
  * Create Workshop
  */
@@ -231,3 +232,82 @@ export const deleteWorkshop = async (req, res, next) => {
     next(err);  
 }
 }
+export const viewPartsAndRemains = async (req, res, next) => {
+  
+  try {
+    if (!req.user || req.user.role !== 'professor') {
+      return res
+        .status(403)
+        .json({ message: 'Access denied. Professors only.' });
+    }
+    const { workshopId } = req.params;
+    if (!workshopId || !mongoose.Types.ObjectId.isValid(workshopId)) {
+      return res
+        .status(400)
+        .json({ message: 'Valid workshopId is required.' });
+    }
+    const workshop = await Event.findById(workshopId);
+    if (!workshop) {
+      return res.status(404).json({ message: 'Workshop not found.' });
+    }
+    if (String(workshop.organizer) !== String(req.user._id)) {
+      return res.status(403).json({
+        message:
+          'Access denied. You can only view participants of workshops you created.',
+      });
+    }
+    if (workshop.type !== 'workshop') {
+      return res
+        .status(400)
+        .json({ message: 'This event is not a workshop.' });
+    }
+    const registrations = await Registration.find({
+      event: workshopId,
+      status: { $in: ['registered', 'attended'] },
+    })
+      .populate({
+        path: 'user',
+        select:
+          'firstName lastName email gucId role phone avatarUrl vendorProfile',
+      })
+      .sort({ registeredAt: -1 });
+    const participants = registrations.map((reg) => {
+      const u = reg.user || {};
+      return {
+        registrationId: reg._id,
+        userId: u._id,
+        name: `${u.firstName || ''} ${u.lastName || ''}`.trim(),
+        email: u.email,
+        gucId: u.gucId,
+        role: u.role,
+        phone: u.phone,
+        avatarUrl: u.avatarUrl,
+        status: reg.status,
+        registeredAt: reg.registeredAt,
+        payment: reg.payment,
+      };
+    });
+    const registeredCount = participants.length;
+    const spotsRemaining =
+      typeof workshop.spotsRemaining === 'number'
+        ? workshop.spotsRemaining
+        : typeof workshop.capacity === 'number'
+        ? Math.max(workshop.capacity - registeredCount, 0)
+        : null;
+    return res.status(200).json({
+      message:
+        'Participants and remaining spots retrieved successfully.',
+      workshop: {
+        id: workshop._id,
+        title: workshop.title,
+        capacity: workshop.capacity,
+      },
+      totalParticipants: registeredCount,
+      spotsRemaining,
+      participants,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
