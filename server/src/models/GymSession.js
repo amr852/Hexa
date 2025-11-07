@@ -8,7 +8,10 @@ const GymSessionSchema = new Schema({
     , required:true},
   maxParticipants: { type: Number, min:1 ,required:true, max:50},
   time:{type: String, required:true, match: /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/},
-  duration:{type: Number, required:true, min:30}
+  duration:{type: Number, required:true, min:30},
+  status:{
+    type:String, enum: ['active', 'cancelled'], default: 'active'
+  }
 });
 
 export default mongoose.model('GymSession', GymSessionSchema);
