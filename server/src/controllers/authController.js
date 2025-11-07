@@ -137,7 +137,7 @@ if (!newUser.verified) {
     <p>Please click the link below to verify your email address and activate your account:</p>  
     <p><a href="${verificationUrl}">${verificationUrl}</a></p>  
     <br />  
-    <p>Best Regards,<br>GUC Portal Team</p>`;  
+    <p>Best Regards,<br>Hexa Team</p>`;  
 
   await sendEmail(newUser.email, "Verify Your Email for GUC Portal", emailHtml);  
 
@@ -223,7 +223,7 @@ export const resendVerificationEmail = async (req, res, next) => {
       <p>Your role: <b>${user.role}</b></p>
       <p>Please click the link below to verify your email:</p>
       <p><a href="${verificationUrl}">${verificationUrl}</a></p>
-      <br /><p>Best Regards,<br>GUC Portal Team</p>`;
+      <br /><p>Best Regards,<br>Hexa Team</p>`;
 
     await sendEmail(user.email, "Verify Your GUC Portal Email", emailHtml);
 

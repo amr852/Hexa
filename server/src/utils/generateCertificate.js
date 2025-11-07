@@ -54,7 +54,7 @@ export const generateCertificatePdf = async (attendeeName, workshopTitle, comple
   // Date and Signature
   const formattedDate = completionDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   drawText(`Completed on: ${formattedDate}`, helvetica, 18, 100);
-  drawText('GUC Portal Team', helvetica, 20, 60);
+  drawText('Hexa Team', helvetica, 20, 60);
 
   // Save the PDF to bytes
   const pdfBytes = await pdfDoc.save();
