@@ -79,3 +79,48 @@ export async function deleteEvent(req, res, next) {
     next(err);
   }
 }
+
+/**
+ * @desc    Archive a past event
+ * @route   PUT /api/events-office/events/:id/archive
+ * @access  Private (Events Office)
+ */
+export const archiveEvent = async (req, res, next) => {
+  try {
+    const event = await Event.findById(req.params.id);
+
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found.' });
+    }
+    // Optional: You could add a check to ensure only past events can be archived
+    // if (new Date(event.endDate) > new Date()) {
+    //   return res.status(400).json({ message: 'Cannot archive an event that has not passed yet.' });
+    // }
+    event.isArchived = true;
+    await event.save();
+
+    res.status(200).json({ message: 'Event archived successfully.', event });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Get all archived events
+ * @route   GET /api/events-office/events/archived
+ * @access  Private (Events Office)
+ */
+export const getArchivedEvents = async (req, res, next) => {
+  try {
+    const archivedEvents = await Event.find({ isArchived: true })
+      .populate('organizer', 'firstName lastName')
+      .sort({ endDate: -1 }); // Sort by when they ended, most recent first
+
+    res.status(200).json({
+      message: 'Archived events fetched successfully.',
+      events: archivedEvents,
+    });
+  } catch (error) {
+    next(error);
+  }
+};

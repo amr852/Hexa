@@ -32,6 +32,7 @@ const EventSchema = new Schema({
   status: { type: String, enum: ['change-requested','draft','pending','approved','published','cancelled', 'rejected'], default: 'draft' },
   vendors: [{ type: Schema.Types.ObjectId, ref: 'User' }],
   participants: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+  isArchived: { type: Boolean, default: false },
   documents: [{ type: Schema.Types.ObjectId, ref: 'Document' }],
   approvals: [ApprovalSchema],
   polls: [{ type: Schema.Types.ObjectId, ref: 'Poll' }],

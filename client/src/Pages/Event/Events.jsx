@@ -55,8 +55,10 @@ const Events = () => {
         ...(workshops.data.data || [])
           .filter(event => event.status === 'approved') // Only show approved workshops
           .map(event => ({ ...event, type: 'workshop' })),
-        ...(booths.data.data || []).map(event => ({ ...event, type: 'booth' }))
-      ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        ...(booths.data.data || []).map(event => ({ ...event, type: 'booth' })),
+      ].filter(event => !event.isArchived) // Exclude archived events from the main view
+       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      
 
       setEvents(allEvents);
       setFavoriteIds(new Set(favoritesRes.data.favorites.map(fav => fav._id)));

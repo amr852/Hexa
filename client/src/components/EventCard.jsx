@@ -17,7 +17,7 @@ const EVENT_TYPE_COLORS = {
 
 const capitalize = (str) => (str ? str.charAt(0).toUpperCase() + str.slice(1) : '');
 
-const EventCard = ({ event, userRole, onDelete, onUpdate, onUnfavorite, isInitiallyFavorite = false }) => {
+const EventCard = ({ event, userRole, onDelete, onUpdate, onUnfavorite, isInitiallyFavorite = false, isArchivedView = false }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
@@ -129,6 +129,26 @@ const EventCard = ({ event, userRole, onDelete, onUpdate, onUnfavorite, isInitia
           toast.error("Failed to delete event. Please try again.");
         }
       }
+    }
+  };
+
+  const handleArchive = async () => {
+    if (!window.confirm('Are you sure you want to archive this event? This will hide it from the main events view.')) {
+      return;
+    }
+    try {
+      const token = localStorage.getItem("token");
+      await axios.put(`http://localhost:3000/api/events-office/events/${event._id}/archive`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Event archived successfully!');
+      // Use the onDelete prop to immediately remove the card from the UI
+      if (onDelete) {
+        onDelete(event._id);
+      }
+    } catch (error) {
+      console.error("Failed to archive event:", error);
+      toast.error(error.response?.data?.message || "Could not archive the event.");
     }
   };
 
@@ -283,6 +303,12 @@ const EventCard = ({ event, userRole, onDelete, onUpdate, onUnfavorite, isInitia
             {/* Both Admin and Events Office can delete */}
             {(userRole === 'admin' || userRole === 'events_office') && (
               <button className="event-delete-btn" onClick={handleDelete}>Delete</button>
+            )}
+            {/* Archive button for Events Office on passed events */}
+            {userRole === 'events_office' && eventStatus === 'passed' && !isArchivedView && (
+              <button className="event-archive-btn" onClick={handleArchive}>
+                Archive
+              </button>
             )}
             {canRegister && (
               <button 

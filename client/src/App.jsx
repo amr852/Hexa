@@ -33,6 +33,8 @@ import CreateEventPage from './Pages/Event/CreateEventPage.jsx';
 
 import ManageVendorApplications from "./Pages/Event/ManageVendorApplications.jsx";
 import ManageWorkshops from "./Pages/Event/ManageWorkshops.jsx";
+import VisitorRegistration from "./Pages/Event/VisitorRegistration.jsx";
+import ArchivedEvents from "./Pages/Event/ArchivedEvents.jsx";
 import PrfessorDashBoard from "./Pages/Professor/ProfessorDashboard.jsx";
 import StudentDashboard from "./Pages/Student/StudentDashboard.jsx";
 import AdminDashboard2 from "./Pages/Admin/Admin-Dashboard.jsx";
@@ -121,6 +123,7 @@ function App() {
         <Route path="/account-not-verified" element={<AccountNotVerified />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password/:token" element={<ResetPassword />} />
+        <Route path="/visitor/register/:eventId" element={<VisitorRegistration />} />
 
         {/* --------------------- ADMIN ROUTES --------------------- */}
         <Route
@@ -277,7 +280,15 @@ function App() {
             </EventsOfficeRoute>
           } 
         />
-        <Route path="/events" element={<GucMemberRoute> <Events /></GucMemberRoute>} />
+        <Route 
+          path="/events-office/archived-events" 
+          element={
+            <EventsOfficeRoute> 
+              <ArchivedEvents /> 
+            </EventsOfficeRoute>
+          } 
+        />
+        <Route path="/events" element={<GucMemberRoute><Events /></GucMemberRoute>} />
 
         <Route
           path="/my-registrations"

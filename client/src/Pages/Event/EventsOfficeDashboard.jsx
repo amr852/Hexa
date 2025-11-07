@@ -9,6 +9,7 @@ import {
   ChalkboardTeacher,
   Buildings,
   Activity,
+  ArchiveBox,
 } from "phosphor-react";
 
 function EventsOfficeDashboard() {
@@ -49,6 +50,13 @@ function EventsOfficeDashboard() {
       icon: <Storefront size={28} weight="duotone" />,
       actionText: "Manage Applications",
       onClick: () => navigate("/events-office/vendor-applications"),
+    },
+    {
+      title: "View Archived Events",
+      desc: "Browse a history of all past events that have been archived.",
+      icon: <ArchiveBox size={28} weight="duotone" />,
+      actionText: "View Archives",
+      onClick: () => navigate("/events-office/archived-events"),
     },
     /*
     {
