@@ -1,7 +1,7 @@
 /* ====== Header Container ====== */
 .app-header {
   display: flex;
-  justify-content: space-between;
+  justify-content: space-between; /* Revert to original */
   align-items: center;
   padding: 0.9rem 1.8rem;
   background: linear-gradient(90deg, #ffffff, #f8fbff);
