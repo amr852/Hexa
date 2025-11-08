@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
 import axios from "axios";
+import { toast } from 'react-toastify';
 import { useNavigate } from "react-router-dom";
 import Header from "../../components/Header";
 import "./MyRegistrations.css";
@@ -55,6 +56,26 @@ const MyRegistrations = () => {
     return 'Ongoing';
   };
 
+  const handleUnregister = async (registrationId) => {
+    if (window.confirm("Are you sure you want to unregister from this event?")) {
+      try {
+        const res = await axios.delete(`http://localhost:3000/api/users/events/unregister/${registrationId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        toast.success(res.data.message || "Unregistered successfully.");
+        fetchRegistrations(); // Refresh the list
+        // Dispatch a custom event to notify the header to update the balance
+        window.dispatchEvent(new CustomEvent('walletUpdate'));
+      } catch (error) {
+        console.error("Unregistration failed:", error);
+        toast.error(
+          error.response?.data?.message || "Failed to unregister. Please try again."
+        );
+      }
+    }
+  };
+
+
   return (
     <div className="my-registrations-page">
       <Header />
@@ -99,6 +120,11 @@ const MyRegistrations = () => {
                       <span className={`registration-status-badge status-${reg.status}`}>
                         {formatStatus(reg.status)}
                       </span>
+                    </td>
+                    <td>
+                      <button className="registrations-unregister-btn" onClick={() => handleUnregister(reg._id)}>
+                        Unregister
+                      </button>
                     </td>
                   </tr>
                 ))

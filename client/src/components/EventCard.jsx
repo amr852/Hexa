@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { useStripe, useElements, CardElement } from '@stripe/react-stripe-js';
 import './EventCard.css';
 import { toast } from 'react-toastify';
 import EditEventModal from './EditEventModal';
 import RegistrationModal from './RegistrationModal';
+import EventRegistration from '../Pages/Event/EventRegistration'; // Import the component with payment options
 
 const EVENT_TYPE_COLORS = {
   workshop: '#e74c3c',
@@ -24,6 +26,8 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
   const [vendorDetails, setVendorDetails] = useState([]);
   const [loadingVendors, setLoadingVendors] = useState(false);
   const user = JSON.parse(localStorage.getItem("user")) || {};
+  const stripe = useStripe();
+  const elements = useElements();
   const navigate = useNavigate();
 
   const type = event.type === 'court_reservation' ? 'booth' : event.type;
@@ -167,29 +171,66 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
   };
 
   const handleRegisterSubmit = async (formData) => {
+    const token = localStorage.getItem("token");
+
     try {
-      const token = localStorage.getItem("token");
-      const payload = {
+      let paymentIntentId = null;
+
+      // Step 1: Handle card payment confirmation if selected
+      if (formData.paymentMethod === 'card' && event.price > 0) {
+        if (!stripe || !elements) {
+          toast.error("Stripe is not ready. Please try again.");
+          return;
+        }
+
+        // Create a Payment Intent on the backend
+        const { data: intentData } = await axios.post(
+          "http://localhost:3000/api/users/events/create-payment-intent",
+          { eventId: event._id },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+
+        // Confirm the payment on the frontend
+        const cardElement = elements.getElement(CardElement);
+        const { error, paymentIntent } = await stripe.confirmCardPayment(
+          intentData.clientSecret,
+          {
+            payment_method: { card: cardElement },
+          }
+        );
+
+        if (error) {
+          throw new Error(error.message);
+        }
+
+        if (paymentIntent.status !== 'succeeded') {
+          throw new Error("Payment was not successful.");
+        }
+
+        paymentIntentId = paymentIntent.id; // Store the ID for the final registration call
+      }
+
+      // Step 2: Submit the final registration
+      const registrationPayload = {
+        ...formData,
         eventId: event._id,
-        email: formData.email,
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        gucId: formData.gucId,
+        paymentIntentId: paymentIntentId, // Will be null for wallet/free, or the ID for card
       };
 
-      const res = await axios.post(
-        "http://localhost:3000/api/users/events/register",
-        payload,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+      const res = await axios.post("http://localhost:3000/api/users/events/register", registrationPayload, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
       toast.success(res.data.message || "Registration successful!");
       setIsRegisterModalOpen(false);
+
+      // Dispatch a custom event to notify the header to update the balance
+      window.dispatchEvent(new CustomEvent('walletUpdate'));
+
     } catch (error) {
+      const errorMessage = error.response?.data?.message || error.message || "Registration failed. Please try again.";
       console.error("Registration failed:", error);
-      toast.error(error.response?.data?.message || "Registration failed. Please try again.");
+      toast.error(errorMessage);
     }
   };
 
@@ -358,7 +399,12 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
         isOpen={isRegisterModalOpen}
         onClose={() => setIsRegisterModalOpen(false)}
         onSubmit={handleRegisterSubmit}
-      />
+      >
+        {/* Conditionally render payment options inside the modal if the event is not free */}
+        {event.price > 0 && (
+          <EventRegistration eventId={event._id} price={event.price} user={user} />
+        )}
+      </RegistrationModal>
     </>
   );
 };

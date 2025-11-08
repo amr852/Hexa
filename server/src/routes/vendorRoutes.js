@@ -5,8 +5,11 @@ import {
   applyToBazaar,
   applyForBooth,
   getMyApplications,
-  getMyAcceptedParticipations
+  getMyAcceptedParticipations,
+  getVendorUploads // Import the new controller function
 } from '../controllers/vendorController.js';
+
+
 
 const router = Router();
 
@@ -27,5 +30,11 @@ router.get('/requests', getMyApplications);
 
 // GET /api/vendor/accepted - Get vendor's accepted participations
 router.get('/accepted', getMyAcceptedParticipations);
+
+// GET /api/vendor/uploads - Get all documents uploaded by the vendor
+router.get('/uploads', getVendorUploads);
+
+
+
 
 export default router;

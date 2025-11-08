@@ -3,11 +3,14 @@ import { useNavigate } from "react-router-dom";
 import Header from "../../components/Header";
 import "./vendor-dashboard.css";
 
+
+
 function VendorDashboard() {
   const [tab, setTab] = useState("applyBazaar");
   const [bazaars, setBazaars] = useState([]);
   const [booths, setBooths] = useState([]);
   const [accepted, setAccepted] = useState([]);
+  const [uploads, setUploads] = useState([]);
   const [requests, setRequests] = useState([]);
   const [bazaarForm, setBazaarForm] = useState({
     bazaarId: "",
@@ -22,6 +25,8 @@ function VendorDashboard() {
   });
 
   const navigate = useNavigate();
+
+  
 
   // -------------------------------
   // Fetch helpers
@@ -70,10 +75,27 @@ function VendorDashboard() {
     }
   };
 
+  const fetchUploads = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const response = await fetch("/api/vendor/uploads", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to fetch uploads");
+      setUploads(data.documents || []);
+    } catch (err) {
+      console.error("Error fetching uploads:", err.message);
+      setUploads([]);
+    }
+  };
+  
+
   useEffect(() => {
     fetchBazaars();
     fetchRequests();
     fetchAccepted();
+    fetchUploads();
     setBooths([]);
   }, []);
 
@@ -181,6 +203,7 @@ function VendorDashboard() {
             { id: "applyBooth", label: "Apply for Booth" },
             { id: "viewUpcomingBazaars", label: "Upcoming Bazaars" },
             { id: "viewAccepted", label: "Upcoming Participations" },
+            { id: "viewUploads", label: "My Uploads" },
             { id: "viewRequests", label: "My Requests" },
           ].map((t) => (
             <button
@@ -495,6 +518,7 @@ function VendorDashboard() {
             </div>
           </div>
         )}
+        
 
         {/* My Requests */}
         {tab === "viewRequests" && (
@@ -530,7 +554,31 @@ function VendorDashboard() {
                     </tr>
                   )}
                 </tbody>
+                
               </table>
+              
+            </div>
+            
+          </div>
+          
+        )}
+
+        {/* My Uploads */}
+        {tab === "viewUploads" && (
+          <div className="vendor-card">
+            <h3>My Uploads</h3>
+            <p>This section displays images you have uploaded, such as your company logo.</p>
+            <div className="uploads-grid">
+              {uploads.length > 0 ? (
+                uploads.map((doc) => (
+                  <div key={doc._id} className="upload-item">
+                    <img src={doc.url} alt={doc.filename || 'Uploaded document'} />
+                    <p>{doc.filename || 'Image'}</p>
+                  </div>
+                ))
+              ) : (
+                <p>No uploads found.</p>
+              )}
             </div>
           </div>
         )}

@@ -25,6 +25,33 @@
   color: #1E3A8A;
 }
 
+/* ====== Header Actions (Container for Wallet & Logout) ====== */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* ====== Wallet Display Button ====== */
+.wallet-display {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background-color: #eef2ff;
+  border: 1px solid #c7d2fe;
+  border-radius: 9999px; /* Pill shape */
+  font-weight: 500;
+  color: #4338ca;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.wallet-display:hover {
+  background-color: #e0e7ff;
+  box-shadow: 0 2px 8px rgba(67, 56, 202, 0.1);
+}
+
 /* ====== Logout Button ====== */
 .logout-button {
   padding: 0.6rem 1.2rem;
@@ -65,9 +92,12 @@
   .user-info p {
     font-size: 0.95rem;
   }
+  
+  .header-actions {
+    align-self: flex-end;
+  }
 
   .logout-button {
-    align-self: flex-end;
     padding: 0.5rem 1rem;
     font-size: 0.9rem;
   }
