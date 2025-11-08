@@ -4,7 +4,12 @@ export async function acceptWorkshop(req,res){
 try{
 const { id }=req.params;
 const approverId = req.user?._id;
-const comment = req.body.comment || '';
+const { comment, price } = req.body;
+
+if (price === undefined || typeof price !== 'number' || price < 0) {
+    return res.status(400).json({ message: 'A valid, non-negative price is required to accept a workshop.' });
+}
+
 const workshop= await Event.findById(id);
 
 if (!workshop) return res.status(404).json({message: 'workshop not found'});
@@ -19,12 +24,13 @@ if (workshop.status !== 'pending')
     return res.status(400).json({message: `cannot accept a ${workshop.status} workshop`})
 
 workshop.status = 'approved';
+workshop.price = price; // Set the price on the workshop
 workshop.approvals.push({
     step: 'final',
     role: 'admin',
     by: approverId,
     status: 'approved',
-    comment,
+    comment: comment || 'Workshop approved and price set.',
     at: new Date()
 });
 

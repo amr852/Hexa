@@ -3,7 +3,8 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import "./ManageWorkshops.css";
-
+import WorkshopActions from "../../components/WorkshopActions"; // Import the new component
+ 
 const ManageWorkshops = () => {
   const [workshops, setWorkshops] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -29,9 +30,10 @@ const ManageWorkshops = () => {
       else if (Array.isArray(res.data.workshops)) allWorkshops = res.data.workshops;
 
       // The backend returns all workshops, so we filter for 'pending' status
-      const pending = allWorkshops.filter(
-        (w) => w.status === "pending"
-      );
+      const pending = allWorkshops
+        .filter((w) => w.status === "pending")
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)); // Sort by newest first
+
       setWorkshops(pending);
     } catch (err) {
       console.error("Error fetching workshops:", err);
@@ -46,51 +48,13 @@ const ManageWorkshops = () => {
     fetchPendingWorkshops();
   }, [fetchPendingWorkshops]);
 
-  const handleAction = async (action, workshopId) => {
-    const headers = { Authorization: `Bearer ${token}` };
-    let url = `http://localhost:3000/api/events-office/workshops/${workshopId}/${action}`;
-    let data = {};
-    let successMessage = "";
-    let comment = "";
-
-    switch (action) {
-      case "accept":
-        if (!window.confirm("Are you sure you want to approve this workshop?")) {
-          return;
-        }
-        successMessage = "Workshop approved successfully!";
-        break;
-      case "reject":
-        comment = window.prompt("Please provide a reason for rejecting this workshop:");
-        if (!comment) {
-          toast.warn("A reason is required to reject a workshop.");
-          return;
-        }
-        successMessage = "Workshop rejected successfully!";
-        data = { comment };
-        break;
-      case "request-edits":
-        url = `http://localhost:3000/api/events-office/workshops/${workshopId}/request-edits`;
-        comment = window.prompt("Please provide comments for the professor on what needs to be changed:");
-        if (!comment) {
-          toast.warn("A comment is required to request edits.");
-          return;
-        }
-        successMessage = "Edit request sent successfully!";
-        data = { comment };
-        break;
-      default:
-        return;
-    }
-
-    try {
-      await axios.put(url, data, { headers });
-      toast.success(successMessage);
-      fetchPendingWorkshops(); // Refresh the list
-    } catch (err) {
-      console.error(`Error performing action ${action}:`, err);
-      toast.error(err.response?.data?.message || `Failed to ${action} workshop.`);
-    }
+  /**
+   * This function is called by the WorkshopActions component after an action
+   * (approve/reject) is successfully completed. It refreshes the list of pending workshops.
+   */
+  const handleActionComplete = (updatedWorkshop) => {
+    console.log("Action complete, refreshing list. Updated workshop:", updatedWorkshop);
+    fetchPendingWorkshops();
   };
 
   if (loading) {
@@ -134,9 +98,7 @@ const ManageWorkshops = () => {
                 <td>{`${workshop.location?.campus || ''} - ${workshop.location?.building || ''} - ${workshop.location?.room || ''}`}</td>
                 <td>{workshop.capacity}</td>
                 <td className="action-buttons">
-                  <button className="approve" onClick={() => handleAction("accept", workshop._id)}>Approve</button>
-                  <button className="reject" onClick={() => handleAction("reject", workshop._id)}>Reject</button>
-                  <button className="request-edits" onClick={() => handleAction("request-edits", workshop._id)}>Request Edits</button>
+                  <WorkshopActions workshop={workshop} onAction={handleActionComplete} />
                 </td>
               </tr>
             ))}
