@@ -40,7 +40,7 @@
 .event-description-summary {
   font-size: 1rem;
   color: #718096; /* Gray text */
-  margin-bottom: 1.0rem;
+  margin-bottom: 1rem;
 }
 
 .event-type-summary {
@@ -57,7 +57,7 @@
 .event-summary {
   font-size: 1rem;
   color: #4a5568;
-  margin-bottom: 1.0rem;
+  margin-bottom: 1rem;
 }
 
 .event-footer {
@@ -65,6 +65,13 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.event-footer-secondary {
+  display: flex;
+  justify-content: flex-end; /* Align to the right */
+  gap: 0.5rem;
+  margin-top: 0.5rem; /* Space between the two rows of buttons */
 }
 
 .event-actions-left {
@@ -75,7 +82,10 @@
 .event-expand-btn,
 .event-edit-btn,
 .event-delete-btn,
-.event-register-btn {
+.event-register-btn,
+.event-comments-btn, /* New button style */
+.event-ratings-btn {
+  /* New button style */
   background-color: transparent;
   border: none;
   font-size: 0.9rem;
@@ -121,6 +131,29 @@
 
 .event-register-btn:hover {
   color: #229954; /* Darker Green */
+}
+
+/* New button styles for comments and ratings */
+.event-comments-btn {
+  color: #6c757d; /* Grey */
+}
+
+.event-comments-btn:hover:not(:disabled) {
+  color: #495057; /* Darker Grey */
+}
+
+.event-ratings-btn {
+  color: #8e44ad; /* Purple */
+}
+
+.event-ratings-btn:hover:not(:disabled) {
+  color: #6a1b9a; /* Darker Purple */
+}
+
+.event-comments-btn:disabled,
+.event-ratings-btn:disabled {
+  color: #bdc3c7; /* Lighter grey for disabled state */
+  cursor: not-allowed;
 }
 
 .event-modal-overlay {
@@ -279,22 +312,22 @@
 }
 
 .event-status-tag {
-    padding: 5px 10px;
-    border-radius: 5px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: white;
-    text-transform: capitalize;
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: white;
+  text-transform: capitalize;
 }
 
 .event-status-tag.upcoming {
-    background-color: #3498db; /* Blue */
+  background-color: #3498db; /* Blue */
 }
 
 .event-status-tag.ongoing {
-    background-color: #27ae60; /* Green */
+  background-color: #27ae60; /* Green */
 }
 
 .event-status-tag.passed {
-    background-color: #7f8c8d; /* Gray */
+  background-color: #7f8c8d; /* Gray */
 }

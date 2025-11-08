@@ -5,6 +5,8 @@ import './EventCard.css';
 import { toast } from 'react-toastify';
 import EditEventModal from './EditEventModal';
 import RegistrationModal from './RegistrationModal';
+import ViewCommentsModal from './ViewCommentsModal'; // Import new comment modal
+import ViewRatingsModal from './ViewRatingsModal';   // Import new rating modal
 
 const EVENT_TYPE_COLORS = {
   workshop: '#e74c3c',
@@ -23,6 +25,11 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [vendorDetails, setVendorDetails] = useState([]);
   const [loadingVendors, setLoadingVendors] = useState(false);
+  const [showCommentsModal, setShowCommentsModal] = useState(false); // State for comments modal
+  const [showRatingsModal, setShowRatingsModal] = useState(false);   // State for ratings modal
+  const [comments, setComments] = useState([]);                     // State for comments data
+  const [ratings, setRatings] = useState([]);                       // State for ratings data
+
   const user = JSON.parse(localStorage.getItem("user")) || {};
   const navigate = useNavigate();
 
@@ -193,6 +200,34 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     }
   };
 
+  const fetchComments = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const response = await axios.get(`http://localhost:3000/api/comments/event/${event._id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setComments(response.data);
+      setShowCommentsModal(true);
+    } catch (error) {
+      console.error('Failed to fetch comments:', error);
+      toast.error('Failed to load comments.');
+    }
+  };
+
+  const fetchRatings = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const response = await axios.get(`http://localhost:3000/api/users/events/${event._id}/ratings`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setRatings(response.data);
+      setShowRatingsModal(true);
+    } catch (error) {
+      console.error('Failed to fetch ratings:', error);
+      toast.error('Failed to load ratings.');
+    }
+  };
+
   const canRegister =
     ['student', 'staff', 'ta', 'professor'].includes(userRole) &&
     ['trip', 'workshop'].includes(type) &&
@@ -267,6 +302,23 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
             }}
           >
             More Details
+          </button>
+        </div>
+        {/* New row of buttons for Comments and Ratings */}
+        <div className="event-footer-secondary">
+          <button
+            className="event-comments-btn"
+            onClick={fetchComments}
+            disabled={eventStatus !== 'passed'} // Only enabled for 'passed' events
+          >
+            Comments
+          </button>
+          <button
+            className="event-ratings-btn"
+            onClick={fetchRatings}
+            disabled={eventStatus !== 'passed'} // Only enabled for 'passed' events
+          >
+            Ratings
           </button>
         </div>
       </div>
@@ -359,6 +411,20 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
         onClose={() => setIsRegisterModalOpen(false)}
         onSubmit={handleRegisterSubmit}
       />
+
+      {showCommentsModal && (
+        <ViewCommentsModal
+          comments={comments}
+          onClose={() => setShowCommentsModal(false)}
+        />
+      )}
+
+      {showRatingsModal && (
+        <ViewRatingsModal
+          ratings={ratings}
+          onClose={() => setShowRatingsModal(false)}
+        />
+      )}
     </>
   );
 };

@@ -2,6 +2,7 @@
 import Comment from '../models/Comment.js';
 import Event from '../models/Event.js';
 import Registration from '../models/Registration.js';
+import User from '../models/User.js'; // Import User model
 
 // Add a comment to an event
 export const addComment = async (req, res, next) => {
@@ -65,6 +66,21 @@ export const updateComment = async (req, res, next) => {
     await comment.save();
 
     res.json({ message: "Comment updated successfully.", comment });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Get all comments for a specific event
+export const getCommentsForEvent = async (req, res, next) => {
+  try {
+    const { eventId } = req.params;
+
+    const comments = await Comment.find({ event: eventId })
+      .populate('user', 'firstName lastName profilePicture') // Populate user details
+      .sort({ createdAt: -1 }); // Sort by newest first
+
+    res.status(200).json(comments);
   } catch (err) {
     next(err);
   }

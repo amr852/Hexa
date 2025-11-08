@@ -63,6 +63,21 @@ export const rateEvent = async (req, res, next) => {
   }
 };
 
+// Get all ratings for a specific event
+export const getRatingsForEvent = async (req, res, next) => {
+  try {
+    const { eventId } = req.params;
+
+    const ratings = await Rating.find({ event: eventId })
+      .populate('user', 'firstName lastName profilePicture') // Populate user details
+      .sort({ createdAt: -1 }); // Sort by newest first
+
+    res.status(200).json(ratings);
+  } catch (err) {
+    next(err);
+  }
+};
+
 /**
  * @desc    Get all event registrations for the currently logged-in user
  * @route   GET /api/users/events/my-registrations
