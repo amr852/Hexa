@@ -250,10 +250,13 @@ const EventCard = ({ event, userRole, onDelete, onUpdate, onUnfavorite, onExport
     }
   };
 
+  const isUserRoleAllowed = !event.allowedRoles || event.allowedRoles.length === 0 || event.allowedRoles.includes(userRole);
+
   const canRegister =
     ['student', 'staff', 'ta', 'professor'].includes(userRole) &&
     ['trip', 'workshop'].includes(type) &&
-    eventStatus === 'upcoming';
+    eventStatus === 'upcoming' &&
+    isUserRoleAllowed;
 
   const details = [
     { label: 'Title', value: event.title },
@@ -267,6 +270,7 @@ const EventCard = ({ event, userRole, onDelete, onUpdate, onUnfavorite, onExport
     { label: 'Price', value: event.price ? `${event.price} ${event.currency || 'EGP'}` : 'Free' },
     { label: 'Organizer', value: type === 'workshop' && event.organizer ? `${event.organizer.firstName} ${event.organizer.lastName}` : event.organizerType },
     { label: 'Status', value: capitalize(event.status) },
+    { label: 'Available For', value: event.allowedRoles && event.allowedRoles.length > 0 ? event.allowedRoles.map(capitalize).join(', ') : 'All GUC Members' },
     { label: 'Registration Deadline', value: event.meta?.registrationDeadline && new Date(event.meta.registrationDeadline).toLocaleString() },
   ].filter(d => d.value);
 

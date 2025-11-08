@@ -26,7 +26,8 @@ export const createWorkshop = async (req, res, next) => {
       professors,
       budget,
       fundingSource,
-      resources
+      resources,
+      allowedRoles 
     } = req.body;
 
     // --- Validation ---
@@ -69,6 +70,7 @@ export const createWorkshop = async (req, res, next) => {
       location,
       capacity,
       spotsRemaining: capacity,
+      allowedRoles, 
       status: "pending",
       meta: {
         startTime,
@@ -158,7 +160,8 @@ export const editWorkshop = async (req, res, next) => {
       "location",
       "capacity",
       "registrationDeadline",
-      "meta"
+      "meta",
+      "allowedRoles"
     ];
 
     // --- Filter only allowed fields ---
@@ -254,15 +257,25 @@ export const deleteWorkshop = async (req, res, next) => {
       return res.status(403).json({ message: "Access denied. Professors only." });
     }
     const {workshopId} = req.params;
-    const workshop = await Event.findOneAndDelete({
+
+    // Find the workshop first to check its status
+    const workshop = await Event.findOne({
       _id: workshopId,
       organizer: req.user.id,
       type: "workshop"
-    })
-    if(!workshop){
-      return res.status(400).json({ message: "Workshop not Found or Does not exist" });
+    });
+
+    if (!workshop) {
+      return res.status(404).json({ message: "Workshop not found or you do not have permission to delete it." });
     }
-  res.json({ message: "✅ Workshop deleted successfully", workshop });
+
+    // Only allow deletion for workshops that are not yet approved
+    if (!['pending', 'change-requested'].includes(workshop.status)) {
+      return res.status(400).json({ message: `Cannot delete a workshop with status '${workshop.status}'.` });
+    }
+
+    await workshop.deleteOne();
+    res.json({ message: "✅ Workshop deleted successfully", workshop });
   } catch (err) {
     next(err);  
 }

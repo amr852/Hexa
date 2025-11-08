@@ -8,6 +8,10 @@ const ManageWorkshops = () => {
   const [workshops, setWorkshops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
+  const [selectedWorkshopId, setSelectedWorkshopId] = useState(null);
+  const [allowedRoles, setAllowedRoles] = useState([]);
+
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
 
@@ -46,10 +50,18 @@ const ManageWorkshops = () => {
     fetchPendingWorkshops();
   }, [fetchPendingWorkshops]);
 
+  const handleRoleChange = (e) => {
+    const { value, checked } = e.target;
+    if (checked) {
+      setAllowedRoles(prev => [...prev, value]);
+    } else {
+      setAllowedRoles(prev => prev.filter(role => role !== value));
+    }
+  };
+
   const handleAction = async (action, workshopId) => {
     // Clear any existing toasts before showing new ones related to this action
     toast.dismiss();
-
 
     const headers = { Authorization: `Bearer ${token}` };
     let url = `http://localhost:3000/api/events-office/workshops/${workshopId}/${action}`;
@@ -59,9 +71,14 @@ const ManageWorkshops = () => {
 
     switch (action) {
       case "accept":
-        if (!window.confirm("Are you sure you want to approve this workshop?")) {
-          return;
-        }
+        // Open the role selection modal instead of immediate approval
+        setSelectedWorkshopId(workshopId);
+        setAllowedRoles([]); // Reset roles
+        setIsRoleModalOpen(true);
+        return; // Stop execution here, will be continued by handleApproveSubmit
+      case "approveWithRoles":
+        url = `http://localhost:3000/api/events-office/workshops/${workshopId}/accept`;
+        data = { allowedRoles }; // Pass selected roles
         successMessage = "Workshop approved successfully!";
         break;
       case "reject":
@@ -97,6 +114,12 @@ const ManageWorkshops = () => {
     }
   };
 
+  const handleApproveSubmit = () => {
+    if (window.confirm("Are you sure you want to approve this workshop with the selected roles?")) {
+      handleAction("approveWithRoles", selectedWorkshopId);
+      setIsRoleModalOpen(false);
+    }
+  };
   if (loading) {
     return <div className="manage-workshops-container">Loading...</div>;
   }
@@ -106,6 +129,42 @@ const ManageWorkshops = () => {
   }
 
   return (
+    <>
+      {isRoleModalOpen && (
+        <div className="role-modal-overlay">
+          <div className="role-modal">
+            <h3>Select Target Audience</h3>
+            <p>Choose which roles can see and register for this workshop. Leave blank to make it available to all.</p>
+            <div className="role-options">
+              <input type="checkbox" id="role-student" value="student" onChange={handleRoleChange} />
+              <label htmlFor="role-student">
+                Student
+              </label>
+              <input type="checkbox" id="role-ta" value="ta" onChange={handleRoleChange} />
+              <label htmlFor="role-ta">
+                TA
+              </label>
+              <input type="checkbox" id="role-staff" value="staff" onChange={handleRoleChange} />
+              <label htmlFor="role-staff">
+                Staff
+              </label>
+              <input type="checkbox" id="role-professor" value="professor" onChange={handleRoleChange} />
+              <label htmlFor="role-professor">
+                Professor
+              </label>
+            </div>
+            <div className="role-modal-actions">
+              <button className="approve" onClick={handleApproveSubmit}>
+                Approve Workshop
+              </button>
+              <button className="cancel" onClick={() => setIsRoleModalOpen(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     <div className="manage-workshops-container">
       <button className="back-btn" onClick={() => navigate(-1)}>
         ← Back
@@ -148,6 +207,7 @@ const ManageWorkshops = () => {
         </table>
       )}
     </div>
+    </>
   );
 };
 

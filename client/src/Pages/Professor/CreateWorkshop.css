@@ -177,3 +177,156 @@
     text-align: center;
   }
 }
+
+
+/* --- Role Selection Modal --- */
+.role-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+}
+
+.role-modal {
+  background: #fff;
+  padding: 2rem;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 480px;
+  text-align: left;
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.role-modal h3 {
+  margin-top: 0;
+  font-size: 1.5rem;
+  color: #333;
+  font-weight: 600;
+}
+
+.role-modal p {
+  margin-bottom: 1.5rem;
+  color: #666;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+/* --- Checkbox Styling --- */
+.role-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.role-options label {
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  background-color: #f7f7f7;
+  border-radius: 8px;
+  border: 1px solid #e0e0e0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 1rem;
+  color: #444;
+}
+
+.role-options label:hover {
+  background-color: #f0f0f0;
+  border-color: #ccc;
+}
+
+.role-options input[type="checkbox"] {
+  /* Hide the default checkbox */
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+/* Custom checkbox indicator */
+.role-options label::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  border: 2px solid #aaa;
+  border-radius: 4px;
+  margin-right: 12px;
+  transition: all 0.2s ease;
+  background-color: #fff;
+}
+
+/* Style for when checkbox is checked */
+.role-options input[type="checkbox"]:checked + label {
+  background-color: #e7f3ff;
+  border-color: #007bff;
+  color: #0056b3;
+  font-weight: 500;
+}
+
+.role-options input[type="checkbox"]:checked + label::before {
+  background-color: #007bff;
+  border-color: #007bff;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%23fff' d='M6.564.75l-3.59 3.612-1.538-1.55L0 4.26 2.974 7.25 8 2.193z'/%3e%3c/svg%3e");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 60%;
+}
+
+
+/* --- Modal Actions --- */
+.role-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.role-modal-actions button {
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.role-modal-actions .approve {
+  background-color: #28a745;
+  color: white;
+  border: none;
+}
+
+.role-modal-actions .approve:hover {
+  background-color: #218838;
+}
+
+.role-modal-actions .cancel {
+  background-color: #f0f0f0;
+  color: #333;
+  border: 1px solid #ccc;
+}
+
+.role-modal-actions .cancel:hover {
+  background-color: #e0e0e0;
+}
