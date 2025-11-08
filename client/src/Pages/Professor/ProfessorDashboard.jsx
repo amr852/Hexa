@@ -1,15 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import Header from "../../components/Header";
 import "./ProfessorDashboard.css";
-import {
-  CalendarCheck,
-  Storefront,
-  AirplaneTilt,
-  ChalkboardTeacher,
-  Buildings,
-  Activity,
-} from "phosphor-react";
+import { CalendarCheck } from "phosphor-react";
 
 function ProfessorDashboard() {
   const navigate = useNavigate();
@@ -24,44 +16,45 @@ function ProfessorDashboard() {
     },
     {
       title: "Events",
-      desc: "View Events.",
+      desc: "View all campus events.",
       icon: <CalendarCheck size={28} weight="duotone" />,
       actionText: "View Events",
       onClick: () => navigate("/events"),
     },
     {
       title: "Registered Events",
-      desc: "Registered Events.",
+      desc: "Check my registered events.",
       icon: <CalendarCheck size={28} weight="duotone" />,
-      actionText: "Registered Events",
+      actionText: "My Registrations",
       onClick: () => navigate("/my-registrations"),
     },
     {
       title: "Gym Schedule",
-      desc: "Scheduled Gym sessions.",
+      desc: "View and manage gym sessions.",
       icon: <CalendarCheck size={28} weight="duotone" />,
       actionText: "View Schedule",
       onClick: () => navigate("/gymsessions"),
-    }
+    },
   ];
 
   return (
-    <div className="eo-dashboard">
-      <Header />
-      <main className="eo-content">
-        <header className="eo-header">
-          <h1>Professor Dashboard</h1>
-          <p className="subtitle">Quick access to Professor actions</p>
+    <div className="professordash-container">
+      <main className="professordash-content">
+        <header className="professordash-header">
+          <h1 className="professordash-title">Professor Dashboard</h1>
+          <p className="professordash-subtitle">Quick access to your teaching tools</p>
         </header>
 
         {/* Cards Grid */}
-        <section className="eo-grid" aria-label="Quick actions">
+        <section className="professordash-grid" aria-label="Professor actions">
           {cards.map((c) => (
-            <article className="eo-card" key={c.title}>
-              <div className="eo-card-icon" aria-hidden="true">{c.icon}</div>
-              <h2 className="eo-card-title">{c.title}</h2>
-              <p className="eo-card-desc">{c.desc}</p>
-              <button className="eo-card-action" onClick={c.onClick}>
+            <article className="professordash-card" key={c.title}>
+              <div className="professordash-icon" aria-hidden="true">
+                {c.icon}
+              </div>
+              <h2 className="professordash-card-title">{c.title}</h2>
+              <p className="professordash-card-desc">{c.desc}</p>
+              <button className="professordash-action" onClick={c.onClick}>
                 {c.actionText}
               </button>
             </article>

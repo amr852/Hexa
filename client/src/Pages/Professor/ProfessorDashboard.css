@@ -1,138 +1,138 @@
-/* === Theme (aligned with Admin) === */
-:root {
-  --eo-bg: #f6f9fc;
-  --eo-text: #0a2540;
-  --eo-muted: #555;
-  --eo-card-bg: #ffffff;
-  --eo-border: #cfd9e6;
-  --eo-accent: #0077ff;
-  --eo-primary: #0a2540;
-  --eo-primary-hover: #081d33;
-  --eo-shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.05);
-  --eo-shadow-lg: 0 10px 24px rgba(0, 0, 0, 0.10);
-}
-
-.eo-dashboard {
-  background-color: var(--eo-bg);
+/* === NIGHT THEME ROOT === */
+.professordash-container {
   min-height: 100vh;
-  color: var(--eo-text);
+  background: linear-gradient(145deg, #0a192f 0%, #020c1b 100%);
+  color: #e6f1ff;
   font-family: "Poppins", sans-serif;
-  animation: eoFadeIn 0.6s ease-in-out;
-}
-
-.eo-content {
-  max-width: 1100px;
-  margin: 2rem auto;
-  padding: 0 1.5rem;
-}
-
-/* === Header === */
-.eo-header {
-  text-align: center;
-  margin-bottom: 1.75rem;
-}
-
-.eo-header h1 {
-  font-size: 1.8rem;
-  font-weight: 600;
-}
-
-.eo-header .subtitle {
-  color: var(--eo-muted);
-  margin-top: 0.4rem;
-  font-size: 0.95rem;
-}
-
-/* === Cards Grid === */
-.eo-grid {
-  display: grid;
-  gap: 1.1rem;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-@media (max-width: 1024px) {
-  .eo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 640px) {
-  .eo-grid { grid-template-columns: 1fr; }
-}
-
-/* === Card === */
-.eo-card {
-  background: var(--eo-card-bg);
-  border: 1px solid var(--eo-border);
-  border-radius: 14px;
-  padding: 1.25rem;
-  box-shadow: var(--eo-shadow-sm);
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  padding: 3rem 2rem;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  align-items: center;
+  animation: professordash-fadeIn 0.8s ease-in-out;
 }
 
-.eo-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--eo-shadow-lg);
-  border-color: var(--eo-accent);
+/* === CONTENT WRAPPER === */
+.professordash-content {
+  width: 100%;
+  max-width: 1200px;
+  background: rgba(17, 34, 64, 0.95);
+  border-radius: 20px;
+  padding: 2.5rem 3rem;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
 }
 
-.eo-card:focus-within {
-  outline: 2px solid var(--eo-accent);
-  outline-offset: 2px;
+/* === HEADER === */
+.professordash-header {
+  text-align: center;
+  margin-bottom: 2rem;
 }
 
-.eo-card-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
+.professordash-title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #64ffda;
+  text-shadow: 0 0 10px rgba(100, 255, 218, 0.4);
+}
+
+.professordash-subtitle {
+  font-size: 1rem;
+  color: #a8b2d1;
+  margin-top: 0.4rem;
+}
+
+/* === GRID === */
+.professordash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.5rem;
+}
+
+/* === CARD === */
+.professordash-card {
+  background: rgba(10, 25, 47, 0.9);
+  border: 1px solid rgba(100, 255, 218, 0.2);
+  border-radius: 16px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.professordash-card:hover {
+  transform: translateY(-6px);
+  border-color: #64ffda;
+  box-shadow: 0 0 20px rgba(100, 255, 218, 0.25);
+}
+
+/* === ICON === */
+.professordash-icon {
+  width: 50px;
+  height: 50px;
   display: grid;
   place-items: center;
-  background: #e7f1ff;
-  color: var(--eo-accent);
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04);
+  background: rgba(100, 255, 218, 0.1);
+  color: #64ffda;
+  border-radius: 12px;
+  font-size: 1.5rem;
 }
 
-.eo-card-title {
+/* === CARD CONTENT === */
+.professordash-card-title {
   font-size: 1.15rem;
   font-weight: 600;
-  margin: 0.2rem 0 0;
-  color: var(--eo-primary);
+  color: #64ffda;
+  margin: 0.25rem 0;
 }
 
-.eo-card-desc {
-  color: #333;
+.professordash-card-desc {
   font-size: 0.95rem;
-  line-height: 1.4;
+  color: #a8b2d1;
+  line-height: 1.5;
   flex: 1;
 }
 
-/* === Action Button === */
-.eo-card-action {
+/* === ACTION BUTTON === */
+.professordash-action {
   align-self: flex-start;
-  background: var(--eo-primary);
-  color: #fff;
+  background: #64ffda;
+  color: #0a192f;
   border: none;
   border-radius: 10px;
-  padding: 0.55rem 0.95rem;
+  padding: 0.6rem 1.1rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 6px 12px rgba(10, 37, 64, 0.18);
+  font-size: 0.95rem;
+  transition: all 0.3s ease;
+  box-shadow: 0 0 10px rgba(100, 255, 218, 0.3);
 }
 
-.eo-card-action:hover {
-  background: var(--eo-primary-hover);
+.professordash-action:hover {
+  background: #00c896;
+  box-shadow: 0 0 20px rgba(100, 255, 218, 0.4);
   transform: translateY(-2px);
 }
 
-/* === Animation === */
-@keyframes eoFadeIn {
-  from { opacity: 0; transform: translateY(20px); }
-  to   { opacity: 1; transform: translateY(0); }
+/* === RESPONSIVE GRID === */
+@media (max-width: 1024px) {
+  .professordash-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .professordash-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
-/* === Accessibility helpers === */
-.eo-card-action:focus {
-  outline: 2px solid var(--eo-accent);
-  outline-offset: 2px;
+/* === ANIMATION === */
+@keyframes professordash-fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }

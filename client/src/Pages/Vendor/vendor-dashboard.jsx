@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import Header from "../../components/Header";
 import "./vendor-dashboard.css";
 
 function VendorDashboard() {
@@ -165,7 +164,6 @@ function VendorDashboard() {
   // -------------------------------
   return (
     <>
-      <Header />
       <div className="vendor-page">
         <div className="vendor-header">
           <div>

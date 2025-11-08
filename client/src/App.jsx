@@ -10,8 +10,7 @@ import AccessDenied from "./components/AccessDenied.jsx";
 import ForgotPassword from "./Pages/ForgotPassword.jsx";
 import ResetPassword from "./Pages/ResetPassword.jsx";
 import Signup from "./Pages/Signup.jsx";
-import AdminDashboard from "./Pages/Admin/AdminDashboard.jsx";
-import Header from "./components/Header.jsx";
+import AdminDashboard2 from "./Pages/Admin/AdminDashboard.jsx";
 import Login from "./Pages/Login.jsx";
 import VerifyEmail from "./pages/VerifyEmail.jsx";
 import AccountNotVerified from "./pages/AccountNotVerified.jsx";
@@ -21,7 +20,7 @@ import EditWorkshop from "./Pages/Professor/EditWorkshop.jsx";
 import AllUsers from "./Pages/Admin/AllUsers.jsx"; 
 import ViewCourts from "./Pages/Student/ViewCourts.jsx"; 
 import VendorDashboard from "./Pages/Vendor/vendor-dashboard";
-import Events from "./Pages/Event/Events.jsx";
+import Events from "./Pages/Event/EventsList.jsx";
 import EventsOfficeDashboard from "./Pages/Event/EventsOfficeDashboard.jsx";
 
 import ConfDetails from "./Pages/Conferences/ConfDetails";
@@ -35,7 +34,7 @@ import ManageVendorApplications from "./Pages/Event/ManageVendorApplications.jsx
 import ManageWorkshops from "./Pages/Event/ManageWorkshops.jsx";
 import PrfessorDashBoard from "./Pages/Professor/ProfessorDashboard.jsx";
 import StudentDashboard from "./Pages/Student/StudentDashboard.jsx";
-import AdminDashboard2 from "./Pages/Admin/Admin-Dashboard.jsx";
+import AdminDashboard from "./Pages/Admin/Admin-Dashboard.jsx";
 import MyRegistrations from "./Pages/Event/MyRegistrations.jsx";
 import TADashboard from "./Pages/TA/TA-Dashboard.jsx";
 import StaffDashboard from "./Pages/Staff/Staff-Dashboard.jsx";
@@ -98,17 +97,6 @@ const StaffRoute = ({ children }) => {
 function App() {
   return (
     <>
-      {/* ✅ Toastify container (available globally for all routes) */}
-      <ToastContainer
-        position="top-right"
-        autoClose={3000}
-        hideProgressBar={false}
-        newestOnTop={true}
-        closeOnClick
-        pauseOnHover
-        draggable
-        theme="colored" // or "light" if you prefer
-      />
 
       {/* --------------------- ROUTES --------------------- */}
       <Routes>
@@ -127,8 +115,7 @@ function App() {
           element={
             <AdminRoute>
               <>
-                <Header />
-                <AdminDashboard2 />
+                <AdminDashboard />
               </>
             </AdminRoute>
           }
@@ -138,7 +125,6 @@ function App() {
           element={
             <AdminRoute>
               <>
-                <Header />
                 <AllUsers />
               </>
             </AdminRoute>
@@ -149,8 +135,7 @@ function App() {
           element={
             <AdminRoute>
               <>
-                <Header />
-                <AdminDashboard />
+                <AdminDashboard2 />
               </>
             </AdminRoute>
           }
@@ -162,7 +147,6 @@ function App() {
           path="/professor/workshops"
           element={
             <ProfessorRoute>
-              <Header />
               <MyWorkshops />
             </ProfessorRoute>
           }
@@ -171,7 +155,6 @@ function App() {
           path="/professor/workshops/new"
           element={
             <ProfessorRoute>
-              <Header />
               <CreateWorkshop />
             </ProfessorRoute>
           }
@@ -180,7 +163,6 @@ function App() {
           path="/professor/workshops/edit/:id"
           element={
             <ProfessorRoute>
-              <Header />
               <EditWorkshop />
             </ProfessorRoute>
           }
@@ -200,7 +182,6 @@ function App() {
           element={
             <StudentRoute>
               <>
-                <Header />
                 <ViewCourts />
               </>
             </StudentRoute>
@@ -262,7 +243,6 @@ function App() {
           path="/events-office/workshops" 
           element={
             <EventsOfficeRoute> 
-              <Header />
               <ManageWorkshops /> 
             </EventsOfficeRoute>
           } 
@@ -271,7 +251,6 @@ function App() {
           path="/events-office/vendor-applications" 
           element={
             <EventsOfficeRoute> 
-              <Header />
               <ManageVendorApplications /> 
             </EventsOfficeRoute>
           } 

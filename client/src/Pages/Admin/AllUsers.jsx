@@ -1,80 +1,201 @@
-// client/src/pages/Admin/AllUsers.jsx
+    import React, { useState, useEffect, useMemo } from "react";
+    import axios from "axios";
+    import { useNavigate } from "react-router-dom";
+    import "./AllUsers.css";
 
-import React, { useState, useEffect } from "react";
-import axios from "axios";
-import { useNavigate } from "react-router-dom";
-// Use the same CSS as the Admin Dashboard for consistent styling
-import "./AllUsers.css"; 
+    export default function AllUsers() {
+    const [users, setUsers] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [searchTerm, setSearchTerm] = useState("");
+    const [filterRole, setFilterRole] = useState("all");
+    const [sortConfig, setSortConfig] = useState({ key: "firstName", direction: "asc" });
 
-export default function AllUsers() {
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const token = localStorage.getItem("token");
-  const navigate = useNavigate();
+    const token = localStorage.getItem("token");
+    const navigate = useNavigate();
 
-  const fetchAllUsers = async () => {
-    try {
-      // Fetches data from the new backend route /api/admin/users
-      const res = await axios.get("/api/admin/users", { 
-        headers: { Authorization: `Bearer ${token}` } 
-      });
-      setUsers(res.data.users || []); // Expects { users: [...] }
-    } catch (err) {
-      console.error("Error fetching all users:", err);
-      // Handle unauthorized access (e.g., if token is bad or role is wrong)
-      if (err.response?.status === 403 || err.response?.status === 401) {
-        alert("Access Denied: Admin role required or session expired.");
-        navigate('/login');
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+    const fetchAllUsers = async () => {
+        try {
+        const res = await axios.get("/api/admin/users", {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        setUsers(res.data.users || []);
+        } catch (err) {
+        console.error("Error fetching all users:", err);
+        if (err.response?.status === 403 || err.response?.status === 401) {
+            alert("Access Denied: Admin role required or session expired.");
+            navigate("/login");
+        }
+        } finally {
+        setLoading(false);
+        }
+    };
 
-  useEffect(() => {
-    fetchAllUsers();
-  }, []);
+    useEffect(() => {
+        fetchAllUsers();
+    }, []);
 
-  if (loading) return <div className="admin-container"><p>Loading all users...</p></div>;
+    // === Count roles ===
+    const roleCounts = useMemo(() => {
+        const counts = {};
+        users.forEach((user) => {
+        const role = user.role?.toLowerCase() || "unknown";
+        counts[role] = (counts[role] || 0) + 1;
+        });
+        return counts;
+    }, [users]);
 
-  return (
-    <div className="admin-container">
-      <div className="admin-card" style={{ maxWidth: '1200px' }}>
-        <h2>All System Users ({users.length})</h2>
-        
-        {/* Button to return to the main dashboard */}
-        <button 
-            onClick={() => navigate('/admin')} 
-            className="back-btn"
-            >
-            ← Back to Dashboard
+    // === Filter, search, and sort logic ===
+    const filteredAndSortedUsers = useMemo(() => {
+        let filtered = users.filter((u) => {
+        const name = `${u.firstName || ""} ${u.lastName || ""}`.toLowerCase();
+        const email = u.email?.toLowerCase() || "";
+        const company = u.vendorProfile?.companyName?.toLowerCase() || "";
+        const matchesSearch =
+            name.includes(searchTerm.toLowerCase()) ||
+            email.includes(searchTerm.toLowerCase()) ||
+            company.includes(searchTerm.toLowerCase());
+
+        const matchesRole = filterRole === "all" || u.role === filterRole;
+        return matchesSearch && matchesRole;
+        });
+
+        // Sort
+        if (sortConfig.key) {
+        filtered.sort((a, b) => {
+            let aVal = a[sortConfig.key] || "";
+            let bVal = b[sortConfig.key] || "";
+            if (typeof aVal === "string") aVal = aVal.toLowerCase();
+            if (typeof bVal === "string") bVal = bVal.toLowerCase();
+            if (aVal < bVal) return sortConfig.direction === "asc" ? -1 : 1;
+            if (aVal > bVal) return sortConfig.direction === "asc" ? 1 : -1;
+            return 0;
+        });
+        }
+
+        return filtered;
+    }, [users, searchTerm, filterRole, sortConfig]);
+
+    const handleSort = (key) => {
+        setSortConfig((prev) => ({
+        key,
+        direction:
+            prev.key === key && prev.direction === "asc" ? "desc" : "asc",
+        }));
+    };
+
+    if (loading)
+        return (
+        <div className="night-admin">
+            <div className="admin-panel">
+            <p>Loading all users...</p>
+            </div>
+        </div>
+        );
+
+    return (
+        <div className="night-admin">
+        <div className="admin-panel">
+            {/* === Header === */}
+            <div className="top-bar">
+            <button className="back-btn-admin" onClick={() => navigate("/admin")}>
+                ← Back to Dashboard
             </button>
-        
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Name / Company Name</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>GUC ID</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u._id}>
-                <td>{u.firstName} {u.lastName}  {u.vendorProfile?.companyName}</td>
-                <td>{u.email}</td>
-                <td>{u.role}</td>
-                <td>{u.gucId ||'N/A'}</td>
-                <td style={{ color: u.status === 'blocked' ? 'red' : (u.role === 'pending' ? 'orange' : 'green'), fontWeight: 'bold' }}>
-                  {u.status || 'active'}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
+            <h1>All System Users</h1>
+            <p className="subtitle">
+                Manage and review all registered accounts in the system
+            </p>
+            </div>
+
+            {/* === Summary Counts === */}
+            <div className="summary-boxes">
+            <div className="summary-box total">
+                <h3>
+                Total Users: <span>{users.length}</span>
+                </h3>
+            </div>
+
+            <div className="summary-box-group">
+                {Object.entries(roleCounts).map(([role, count]) => (
+                <div className="summary-box small" key={role}>
+                    <h4 className="role-name">{role}</h4>
+                    <span className="role-count">{count}</span>
+                </div>
+                ))}
+            </div>
+            </div>
+
+            {/* === Controls (Search + Filter) === */}
+            <div className="filter-bar">
+            <input
+                type="text"
+                placeholder="Search by name, company, or email..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+            />
+
+            <select
+                value={filterRole}
+                onChange={(e) => setFilterRole(e.target.value)}
+            >
+                <option value="all">All Roles</option>
+                {Object.keys(roleCounts).map((role) => (
+                <option key={role} value={role}>
+                    {role.charAt(0).toUpperCase() + role.slice(1)}
+                </option>
+                ))}
+            </select>
+            </div>
+
+            {/* === Table === */}
+            <div className="table-container">
+            <table className="night-table">
+                <thead>
+                <tr>
+                    <th>#</th>
+                    <th onClick={() => handleSort("firstName")}>Name ▴▾</th>
+                    <th onClick={() => handleSort("email")}>Email ▴▾</th>
+                    <th onClick={() => handleSort("role")}>Role ▴▾</th>
+                    <th>GUC ID</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                {filteredAndSortedUsers.length === 0 ? (
+                    <tr>
+                    <td colSpan="6" style={{ textAlign: "center", opacity: 0.6 }}>
+                        No users found.
+                    </td>
+                    </tr>
+                ) : (
+                    filteredAndSortedUsers.map((u, i) => (
+                    <tr key={u._id}>
+                        <td>{i + 1}</td>
+                        <td>
+                        {u.firstName && u.lastName
+                            ? `${u.firstName} ${u.lastName}`
+                            : u.vendorProfile?.companyName || "N/A"}
+                        </td>
+                        <td>{u.email}</td>
+                        <td style={{ textTransform: "capitalize" }}>{u.role}</td>
+                        <td>{u.gucId || "—"}</td>
+                        <td
+                        className={`status-cell ${
+                            u.status === "blocked"
+                            ? "status-blocked"
+                            : u.role === "pending"
+                            ? "status-pending"
+                            : "status-active"
+                        }`}
+                        >
+                        {u.status || "active"}
+                        </td>
+                    </tr>
+                    ))
+                )}
+                </tbody>
+            </table>
+            </div>
+        </div>
+        </div>
+    );
+    }

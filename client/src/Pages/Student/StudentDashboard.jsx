@@ -1,6 +1,5 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import Header from "../../components/Header";
 import "./StudentDashboard.css";
 import {
   CalendarCheck,
@@ -46,7 +45,6 @@ function StudentDashboard() {
 
   return (
     <div className="eo-dashboard">
-      <Header />
       <main className="eo-content">
         <header className="eo-header">
           <h1>Student Dashboard</h1>

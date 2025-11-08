@@ -83,86 +83,95 @@ export default function MyWorkshops() {
     );
   };
 
-  // Helper function to format status text
   const formatStatus = (status) => {
-    if (!status) return 'Pending';
-    if (status === 'change-requested') return 'Changes Requested';
+    if (!status) return "Pending";
+    if (status === "change-requested") return "Changes Requested";
     return status.charAt(0).toUpperCase() + status.slice(1);
   };
 
-  if (loading) return <p>Loading workshops...</p>;
+  if (loading)
+    return (
+      <div className="profworkshops-container">
+        <p className="profworkshops-loading">Loading workshops...</p>
+      </div>
+    );
 
   return (
-    <div className="professor-page">
-      {/* Back Button */}
-      <button 
-        className="back-btn" 
+    <div className="profworkshops-container">
+      <button
+        className="profworkshops-backbtn"
         onClick={() => navigate("/professor-dashboard")}
         aria-label="Go back"
       >
         ← Back
       </button>
 
-      <h2 className="title">My Workshops</h2>
+      <h2 className="profworkshops-title">My Workshops</h2>
 
       <button
-        className="create-btn"
+        className="profworkshops-createbtn"
         onClick={() => navigate("/professor/workshops/new")}
       >
         + Create New Workshop
       </button>
 
-      <table className="professor-table">
-        <thead>
-          <tr>
-            <th>Title</th>
-            <th>Location</th>
-            <th>Start</th>
-            <th>End</th>
-            <th>Capacity</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {workshops.length > 0 ? (
-            workshops.map((w) => (
-              <tr key={w._id}>
-                <td>{w.title}</td>
-                <td>{w.location?.campus} - {w.location?.room}</td>
-                <td>{new Date(w.startDate).toLocaleString()}</td>
-                <td>{new Date(w.endDate).toLocaleString()}</td>
-                <td>{w.capacity}</td>
-                <td>
-                  <span className={`status-badge status-${w.status}`}>
-                    {formatStatus(w.status)}
-                  </span>
-                </td>
-                <td>
-                  <button
-                    className="edit-btn"
-                    onClick={() => navigate(`/professor/workshops/edit/${w._id}`)}
-                    disabled={w.status === 'approved' || w.status === 'rejected'}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    className="delete-btn"
-                    onClick={() => handleDelete(w._id)}
-                    disabled={w.status === 'approved'}
-                  >
-                    Delete
-                  </button>
+      <div className="profworkshops-table-wrapper">
+        <table className="profworkshops-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Location</th>
+              <th>Start</th>
+              <th>End</th>
+              <th>Capacity</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {workshops.length > 0 ? (
+              workshops.map((w) => (
+                <tr key={w._id}>
+                  <td>{w.title}</td>
+                  <td>
+                    {w.location?.campus} - {w.location?.room}
+                  </td>
+                  <td>{new Date(w.startDate).toLocaleString()}</td>
+                  <td>{new Date(w.endDate).toLocaleString()}</td>
+                  <td>{w.capacity}</td>
+                  <td>
+                    <span className={`profworkshops-status profworkshops-status-${w.status}`}>
+                      {formatStatus(w.status)}
+                    </span>
+                  </td>
+                  <td>
+                    <button
+                      className="profworkshops-editbtn"
+                      onClick={() => navigate(`/professor/workshops/edit/${w._id}`)}
+                      disabled={w.status === "approved" || w.status === "rejected"}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className="profworkshops-deletebtn"
+                      onClick={() => handleDelete(w._id)}
+                      disabled={w.status === "approved"}
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan="7" className="profworkshops-empty">
+                  No workshops found.
                 </td>
               </tr>
-            ))
-          ) : (
-            <tr>
-              <td colSpan="7">No workshops found.</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify"; // ✅ Import toast
+import { toast } from "react-toastify";
 import "./CreateWorkshop.css";
 
 export default function CreateWorkshop() {
@@ -41,7 +41,6 @@ export default function CreateWorkshop() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     try {
       const formattedData = {
         ...form,
@@ -54,17 +53,10 @@ export default function CreateWorkshop() {
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      // ✅ Toast success message
-      toast.success("✅ Workshop created successfully!", {
-        position: "top-center",
-      });
-
-      // Redirect after 1.5 seconds so user sees the toast
+      toast.success("✅ Workshop created successfully!", { position: "top-center" });
       setTimeout(() => navigate("/professor/workshops"), 1500);
     } catch (err) {
       console.error("Error creating workshop:", err.response?.data || err.message);
-
-      // ❌ Toast error message
       toast.error(err.response?.data?.message || "❌ Failed to create workshop", {
         position: "top-center",
       });
@@ -72,66 +64,111 @@ export default function CreateWorkshop() {
   };
 
   return (
-    <div className="createworkshop-container">
-      <div className="createworkshop-card">
-        {/* ✅ Back Button */}
-        <button className="back-btn" onClick={() => navigate("/professor/workshops")}>
+    <div className="createworkshopdark-container">
+      <div className="createworkshopdark-card">
+        <button
+          className="createworkshopdark-backbtn"
+          onClick={() => navigate("/professor/workshops")}
+        >
           ← Back to My Workshops
         </button>
 
-        <h2 className="createworkshop-title">Create New Workshop</h2>
+        <h2 className="createworkshopdark-title">Create New Workshop</h2>
 
-        <form className="createworkshop-form" onSubmit={handleSubmit}>
-          <input name="title" placeholder="Workshop Title" onChange={handleChange} required />
-          <textarea name="description" placeholder="Short Description" onChange={handleChange} required />
-          <textarea name="agenda" placeholder="Agenda / Topics" onChange={handleChange} required />
+        <form className="createworkshopdark-form" onSubmit={handleSubmit}>
+          {/* === LEFT COLUMN === */}
+          <div className="createworkshopdark-column">
+            <h3 className="createworkshopdark-sectiontitle">Workshop Info</h3>
+            <input name="title" placeholder="Workshop Title" onChange={handleChange} required />
+            <textarea
+              name="description"
+              placeholder="Short Description"
+              onChange={handleChange}
+              required
+            />
+            <textarea name="agenda" placeholder="Agenda / Topics" onChange={handleChange} required />
 
-          <label>Start Date</label>
-          <input type="date" name="startDate" onChange={handleChange} required />
+            <h3 className="createworkshopdark-sectiontitle">Schedule</h3>
+            <div className="createworkshopdark-row">
+              <div>
+                <label>Start Date</label>
+                <input type="date" name="startDate" onChange={handleChange} required />
+              </div>
+              <div>
+                <label>Start Time</label>
+                <input type="time" name="startTime" onChange={handleChange} required />
+              </div>
+            </div>
 
-          <label>Start Time</label>
-          <input type="time" name="startTime" onChange={handleChange} required />
+            <div className="createworkshopdark-row">
+              <div>
+                <label>End Date</label>
+                <input type="date" name="endDate" onChange={handleChange} required />
+              </div>
+              <div>
+                <label>End Time</label>
+                <input type="time" name="endTime" onChange={handleChange} required />
+              </div>
+            </div>
 
-          <label>End Date</label>
-          <input type="date" name="endDate" onChange={handleChange} required />
+            <label>Registration Deadline</label>
+            <input type="date" name="registrationDeadline" onChange={handleChange} required />
+          </div>
 
-          <label>End Time</label>
-          <input type="time" name="endTime" onChange={handleChange} required />
+          {/* === RIGHT COLUMN === */}
+          <div className="createworkshopdark-column">
+            <h3 className="createworkshopdark-sectiontitle">Logistics</h3>
+            <label>Campus</label>
+            <select name="location.campus" onChange={handleChange}>
+              <option value="GUC Cairo">GUC Cairo</option>
+              <option value="GUC Berlin">GUC Berlin</option>
+            </select>
+            <label>Room / Hall</label>
+            <select name="location.room" onChange={handleChange} required>
+              <option value="">Select Room / Hall</option>
+              {Array.from({ length: 20 }, (_, i) => (
+                <option key={i + 1} value={`H${i + 1}`}>
+                  H{i + 1}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              name="capacity"
+              placeholder="Capacity"
+              onChange={handleChange}
+              required
+            />
 
-          <label>Campus</label>
-          <select name="location.campus" onChange={handleChange}>
-            <option value="GUC Cairo">GUC Cairo</option>
-            <option value="GUC Berlin">GUC Berlin</option>
-          </select>
+            <h3 className="createworkshopdark-sectiontitle">Management</h3>
+            <input name="faculty" placeholder="Faculty" onChange={handleChange} required />
+            <input
+              name="professors"
+              placeholder="Professors (comma separated)"
+              onChange={handleChange}
+              required
+            />
 
-          <input name="location.room" placeholder="Room / Hall" onChange={handleChange} />
-          <input type="number" name="capacity" placeholder="Capacity" onChange={handleChange} required />
+            <input type="number" name="budget" placeholder="Budget" onChange={handleChange} />
 
-          <label>Registration Deadline</label>
-          <input type="date" name="registrationDeadline" onChange={handleChange} required />
+            <label>Funding Source</label>
+            <select name="fundingSource" onChange={handleChange}>
+              <option value="GUC">GUC</option>
+              <option value="external">External</option>
+            </select>
 
-          <input name="faculty" placeholder="Faculty" onChange={handleChange} required />
+            <textarea
+              name="resources"
+              placeholder="Resources / Equipment"
+              onChange={handleChange}
+            />
+          </div>
 
-          <input
-            name="professors"
-            placeholder="Professors (comma separated)"
-            onChange={handleChange}
-            required
-          />
-
-          <input type="number" name="budget" placeholder="Budget" onChange={handleChange} />
-
-          <label>Funding Source</label>
-          <select name="fundingSource" onChange={handleChange}>
-            <option value="GUC">GUC</option>
-            <option value="external">External</option>
-          </select>
-
-          <textarea name="resources" placeholder="Resources / Equipment" onChange={handleChange} />
-
-          <button type="submit" className="create-btn">
-            Create Workshop
-          </button>
+          <div className="createworkshopdark-footer">
+            <button type="submit" className="createworkshopdark-createbtn">
+              Create Workshop
+            </button>
+          </div>
         </form>
       </div>
     </div>

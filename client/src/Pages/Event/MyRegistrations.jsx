@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import Header from "../../components/Header";
 import "./MyRegistrations.css";
 
 const MyRegistrations = () => {
@@ -57,7 +56,6 @@ const MyRegistrations = () => {
 
   return (
     <div className="my-registrations-page">
-      <Header />
       <div className="my-registrations-content">
         <button 
           className="registrations-back-btn" 

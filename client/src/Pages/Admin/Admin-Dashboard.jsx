@@ -1,69 +1,64 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import Header from "../../components/Header";
-import "./Admin-Dashboard.css";
-import AdminDashboard from "./AdminDashboard";
 import {
   CalendarCheck,
   Storefront,
-  AirplaneTilt,
-  ChalkboardTeacher,
   Buildings,
-  Activity,
+  UsersThree, // 👈 new icon
 } from "phosphor-react";
+import "./Admin-Dashboard.css";
 
-function EventsOfficeDashboard() {
+export default function AdminDashboard() {
   const navigate = useNavigate();
 
   const cards = [
     {
-      title: "All Upcoming Events",
-      desc: "Browse and manage all scheduled events.",
-      icon: <CalendarCheck size={28} weight="duotone" />,
+      title: "All Campus Events",
+      desc: "Browse and manage all scheduled events in one place.",
+      icon: <CalendarCheck size={40} weight="duotone" />,
       actionText: "View Events",
       onClick: () => navigate("/events"),
     },
     {
       title: "Vendor Applications",
-      desc: "Review applications from vendors for bazaars and booths.",
-      icon: <Storefront size={28} weight="duotone" />,
+      desc: "Review and approve vendor booth requests for bazaars.",
+      icon: <Storefront size={40} weight="duotone" />,
       actionText: "Manage Applications",
       onClick: () => navigate("/events-office/vendor-applications"),
-    },{
-      title: "Admin dashboard",
-      desc: "Admin Functionality.",
-      icon: <Storefront size={28} weight="duotone" />,
-      actionText: "Admin Functionality",
+    },
+    {
+      title: "Admin Dashboard",
+      desc: "Access advanced system management tools and staff approvals.",
+      icon: <Buildings size={40} weight="duotone" />,
+      actionText: "Admin Tools",
       onClick: () => navigate("/admindashboard"),
     },
-    
+    {
+      title: "All System Users",
+      desc: "View and manage every user registered on the platform.",
+      icon: <UsersThree size={40} weight="duotone" />, // 👈 new card icon
+      actionText: "View All Users",
+      onClick: () => navigate("/admin/users"), // 👈 new route
+    },
   ];
 
   return (
-    <div className="eo-dashboard">
-      
-      <main className="eo-content">
-        <header className="eo-header">
-          <h1>Admin Dashboard</h1>
-          <p className="subtitle">Quick access to Admin actions</p>
-        </header>
+    <div className="night-dashboard">
+      <header className="night-header">
+        <h1>Admin Dashboard</h1>
+        <p>Quick access to event management and admin actions</p>
+      </header>
 
-        {/* Cards Grid */}
-        <section className="eo-grid" aria-label="Quick actions">
-          {cards.map((c) => (
-            <article className="eo-card" key={c.title}>
-              <div className="eo-card-icon" aria-hidden="true">{c.icon}</div>
-              <h2 className="eo-card-title">{c.title}</h2>
-              <p className="eo-card-desc">{c.desc}</p>
-              <button className="eo-card-action" onClick={c.onClick}>
-                {c.actionText}
-              </button>
-            </article>
-          ))}
-        </section>
+      <main className="night-grid">
+        {cards.map((card) => (
+          <div className="night-card" key={card.title}>
+            <div className="night-icon">{card.icon}</div>
+            <h2>{card.title}</h2>
+            <p>{card.desc}</p>
+            <button onClick={card.onClick}>{card.actionText}</button>
+          </div>
+        ))}
       </main>
     </div>
   );
 }
-
-export default EventsOfficeDashboard;
