@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom"; // <-- IMPORT createPortal
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./EventCard.css";
@@ -41,15 +42,20 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
   const isEditable =
     eventStatus === "upcoming" && !(event.type === "workshop") && !(event.type === "booth");
 
-  // Lock body scroll while modal is open
+  // This hook is still correct. It stops the *page* from scrolling.
   useEffect(() => {
-    if (isModalOpen) {
-      document.body.classList.add("modal-open");
+    // Check for any modal being open
+    const anyModalOpen = isModalOpen || isEditModalOpen || isRegisterModalOpen;
+    if (anyModalOpen) {
+      document.body.style.overflow = "hidden";
     } else {
-      document.body.classList.remove("modal-open");
+      document.body.style.overflow = "auto";
     }
-    return () => document.body.classList.remove("modal-open");
-  }, [isModalOpen]);
+    // Cleanup
+    return () => {
+      document.body.style.overflow = "auto";
+    };
+  }, [isModalOpen, isEditModalOpen, isRegisterModalOpen]); // Check all modals
 
   // Fetch vendor details when modal opens for bazaar/booth
   useEffect(() => {
@@ -77,6 +83,9 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     fetchVendors();
   }, [isModalOpen, type, event.vendors]);
 
+  // ... (all your handler functions: getApiUrl, handleDelete, handleUpdate, handleRegisterSubmit) ...
+  // ... (they are all correct, no changes needed) ...
+  
   const getApiUrl = (type, id) => {
     switch (type) {
       case "trip":
@@ -199,6 +208,7 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
 
   return (
     <>
+      {/* This is the card, it stays as-is */}
       <div className="event-card">
         <div className="event-card-border" style={{ backgroundColor: color }}></div>
 
@@ -256,7 +266,12 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
         </div>
       </div>
 
-      {isModalOpen && (
+      {/* *** THE FIX: ***
+        We wrap the modal JSX in createPortal, telling React to render it
+        as a direct child of document.body, not inside the event-card.
+        This makes `position: fixed` work correctly.
+      */}
+      {isModalOpen && createPortal(
         <div className="event-modal-overlay" onClick={() => setIsModalOpen(false)}>
           <div className="event-modal" onClick={(e) => e.stopPropagation()}>
             <div className="event-modal-header">
@@ -324,22 +339,30 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body // <-- This is the destination for the portal
       )}
 
-      <EditEventModal
-        event={event}
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        onSave={handleUpdate}
-      />
+      {/* Apply the same fix to the other modals just in case */}
+      {isEditModalOpen && createPortal(
+        <EditEventModal
+          event={event}
+          isOpen={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+          onSave={handleUpdate}
+        />,
+        document.body
+      )}
 
-      <RegistrationModal
-        event={event}
-        isOpen={isRegisterModalOpen}
-        onClose={() => setIsRegisterModalOpen(false)}
-        onSubmit={handleRegisterSubmit}
-      />
+      {isRegisterModalOpen && createPortal(
+        <RegistrationModal
+          event={event}
+          isOpen={isRegisterModalOpen}
+          onClose={() => setIsRegisterModalOpen(false)}
+          onSubmit={handleRegisterSubmit}
+        />,
+        document.body
+      )}
     </>
   );
 };
