@@ -30,13 +30,13 @@ function EventsOfficeDashboard() {
       actionText: "Create Event",
       onClick: () => navigate("/create-event"),
     },
-    {
-      title: "Gym Sessions",
-      desc: "Create or View gym sessions",
-      icon: <Activity size={28} weight="duotone" />,
-      actionText: "Manage Gym Sessions",
-      onClick: () => navigate("/gymsessions"),
-    },
+   {
+    title: "Gym Sessions",
+    desc: "Create or View gym sessions",
+    icon: <Activity size={28} weight="duotone" />,
+    actionText: "Manage Gym Sessions",
+    onClick: () => navigate("/gymsessions/manage"), // ✅ CORRECT PATH
+},
     {
       title: "Professor Workshops Requests",
       desc: "Review professor submissions: accept, reject, or request edits.",

@@ -1,0 +1,201 @@
+/* === Root Theme Variables === */
+:root {
+  --eo-bg: #f6f9fc;
+  --eo-text: #0a2540;
+  --eo-muted: #555;
+  --eo-card-bg: #ffffff;
+  --eo-border: #cfd9e6;
+  --eo-accent: #0077ff;
+  --eo-primary: #0a2540;
+  --eo-primary-hover: #081d33;
+  --eo-success-bg: #e6f9f0;
+  --eo-success-border: #34c759;
+  --eo-error-bg: #fde2e2;
+  --eo-error-border: #ff4c4c;
+  --eo-shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.05);
+  --eo-shadow-lg: 0 10px 24px rgba(0, 0, 0, 0.10);
+}
+
+/* === Container === */
+.session-dashboard {
+  background-color: var(--eo-bg);
+  min-height: 100vh;
+  color: var(--eo-text);
+  font-family: "Poppins", sans-serif;
+  padding: 2rem 1rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  animation: fadeIn 0.5s ease-in-out;
+}
+
+/* === Header === */
+.session-dashboard h1 {
+  font-size: 2.25rem;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+  color: var(--eo-primary);
+}
+
+/* === Messages === */
+.message-success {
+  background: var(--eo-success-bg);
+  border: 1px solid var(--eo-success-border);
+  color: var(--eo-success-border);
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  margin-bottom: 1rem;
+  font-weight: 500;
+}
+
+.message-error {
+  background: var(--eo-error-bg);
+  border: 1px solid var(--eo-error-border);
+  color: var(--eo-error-border);
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  margin-bottom: 1rem;
+  font-weight: 500;
+}
+
+/* === Loader === */
+.loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6rem 0;
+}
+
+.loader-spinner {
+  width: 3rem;
+  height: 3rem;
+  border: 4px solid var(--eo-accent);
+  border-bottom-color: transparent;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+.loader-text {
+  margin-top: 1rem;
+  color: var(--eo-muted);
+}
+
+/* === Session Card === */
+.session-card {
+  background: var(--eo-card-bg);
+  border: 1px solid var(--eo-border);
+  border-radius: 14px;
+  padding: 1.5rem;
+  box-shadow: var(--eo-shadow-sm);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.session-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--eo-shadow-lg);
+  border-color: var(--eo-accent);
+}
+
+.session-card.registered {
+  background-color: #e6f7ff;
+  border-color: #34a1ff;
+}
+
+.session-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  margin-bottom: 1rem;
+}
+
+.session-card-header h3 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  color: var(--eo-primary);
+}
+
+.session-card-info p {
+  color: var(--eo-muted);
+  margin: 0.2rem 0;
+}
+
+.session-card-participants {
+  text-align: right;
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.session-card-participants.full {
+  background-color: #fde2e2;
+  color: #ff4c4c;
+}
+
+.session-card-participants.available {
+  background-color: #e7f1ff;
+  color: var(--eo-accent);
+}
+
+/* === Action Buttons === */
+.session-btn {
+  font-weight: 600;
+  padding: 0.6rem 1.25rem;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 6px 12px rgba(10, 37, 64, 0.12);
+}
+
+.session-btn.register {
+  background-color: var(--eo-accent);
+  color: #fff;
+}
+
+.session-btn.register:hover {
+  background-color: #005fcc;
+  transform: translateY(-2px);
+}
+
+.session-btn.cancel {
+  background-color: #ff4c4c;
+  color: #fff;
+}
+
+.session-btn.cancel:hover {
+  background-color: #e03a3a;
+  transform: translateY(-2px);
+}
+
+.session-btn.disabled {
+  background-color: #ccc;
+  color: #666;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* === Animations === */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* === No sessions / Auth message === */
+.message-box {
+  background-color: #fff8e1;
+  border: 1px solid #ffe58f;
+  padding: 2rem;
+  border-radius: 14px;
+  text-align: center;
+  color: #ad6800;
+  font-weight: 500;
+}
+
