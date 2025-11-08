@@ -36,29 +36,62 @@ export default function MyWorkshops() {
   }, [fetchWorkshops]);
 
   const handleDelete = (workshopId) => {
-    toast.info(
-      <div>
-        <p>Are you sure you want to delete this workshop?</p>
-        <div style={{ display: "flex", gap: "10px", marginTop: "8px" }}>
+  // Create the initial toast and store its ID
+  const toastId = toast(
+    ({ closeToast }) => (
+      <div style={{ color: "#e6f1ff" }}>
+        <p style={{ marginBottom: "10px" }}>
+          Are you sure you want to delete this workshop?
+        </p>
+        <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
           <button
             style={{
-              backgroundColor: "#d9534f",
-              color: "white",
+              backgroundColor: "#ef4444",
+              color: "#fff",
               border: "none",
-              padding: "5px 10px",
-              borderRadius: "4px",
+              padding: "6px 12px",
+              borderRadius: "6px",
+              fontWeight: "600",
               cursor: "pointer",
             }}
             onClick={async () => {
               try {
-                await axios.delete(`http://localhost:3000/api/professor/workshops/${workshopId}`, {
-                  headers: { Authorization: `Bearer ${token}` },
+                // Immediately update to "Deleting..."
+                toast.update(toastId, {
+                  render: "Deleting workshop...",
+                  type: "info",
+                  autoClose: false,
+                  closeButton: false,
                 });
-                toast.success("Workshop deleted successfully!");
+
+                await axios.delete(
+                  `http://localhost:3000/api/professor/workshops/${workshopId}`,
+                  {
+                    headers: { Authorization: `Bearer ${token}` },
+                  }
+                );
+
+                // ✅ Update toast to success
+                toast.update(toastId, {
+                  render: "Workshop deleted successfully!",
+                  type: "success",
+                  autoClose: 2000,
+                  closeButton: true,
+                  isLoading: false,
+                });
+
                 fetchWorkshops();
               } catch (err) {
-                console.error("Error deleting workshop:", err);
-                toast.error(err.response?.data?.message || "Failed to delete workshop.");
+                // ❌ Update toast to error
+                toast.update(toastId, {
+                  render:
+                    err.response?.data?.message ||
+                    "Failed to delete workshop.",
+                  type: "error",
+                  autoClose: 3000,
+                  closeButton: true,
+                  isLoading: false,
+                });
               }
             }}
           >
@@ -67,21 +100,35 @@ export default function MyWorkshops() {
           <button
             style={{
               backgroundColor: "#6c757d",
-              color: "white",
+              color: "#fff",
               border: "none",
-              padding: "5px 10px",
-              borderRadius: "4px",
+              padding: "6px 12px",
+              borderRadius: "6px",
+              fontWeight: "600",
               cursor: "pointer",
             }}
-            onClick={() => toast.dismiss()}
+            onClick={closeToast}
           >
             No
           </button>
         </div>
-      </div>,
-      { autoClose: false }
-    );
-  };
+      </div>
+    ),
+    {
+      autoClose: false,
+      closeOnClick: false,
+      draggable: false,
+      position: "top-center",
+      style: {
+        background: "#112240",
+        border: "1px solid #64ffda",
+        borderRadius: "10px",
+      },
+    }
+  );
+};
+
+
 
   const formatStatus = (status) => {
     if (!status) return "Pending";
@@ -145,20 +192,22 @@ export default function MyWorkshops() {
                     </span>
                   </td>
                   <td>
-                    <button
-                      className="profworkshops-editbtn"
-                      onClick={() => navigate(`/professor/workshops/edit/${w._id}`)}
-                      disabled={w.status === "approved" || w.status === "rejected"}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="profworkshops-deletebtn"
-                      onClick={() => handleDelete(w._id)}
-                      disabled={w.status === "approved"}
-                    >
-                      Delete
-                    </button>
+                    <div className="profworkshops-actions">
+                      <button
+                        className="profworkshops-editbtn"
+                        onClick={() => navigate(`/professor/workshops/edit/${w._id}`)}
+                        disabled={w.status === "approved" || w.status === "rejected"}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        className="profworkshops-deletebtn"
+                        onClick={() => handleDelete(w._id)}
+                        disabled={w.status === "approved"}
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))

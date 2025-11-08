@@ -98,6 +98,7 @@ function App() {
   return (
     <>
 
+
       {/* --------------------- ROUTES --------------------- */}
       <Routes>
         {/* --------------------- PUBLIC ROUTES --------------------- */}
@@ -274,6 +275,8 @@ function App() {
         <Route path="/gymsessionsview" element={<GucMemberRoute> <GymSessionView/> </GucMemberRoute>}/>
         
       </Routes>
+      <ToastContainer theme="dark" position="top-right" />
+
     </>
   );
 }

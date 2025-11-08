@@ -164,6 +164,14 @@
   margin-top: 2rem;
 }
 
+/* === ACTIONS CONTAINER === */
+.profworkshops-actions {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+}
+
 /* === ANIMATION === */
 @keyframes profworkshops-fadeIn {
   from {

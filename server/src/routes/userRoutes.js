@@ -3,11 +3,19 @@ import {
   getMyRegistrations,
   getUserById,
   registerForEvent,
+  getProfessors,
 } from "../controllers/UserController.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { get } from "http";
 
 const router = express.Router();
+
+// ✅ Fetch all professors (used in CreateWorkshop.jsx)
+router.get(
+  "/professors",
+  authMiddleware, // Protect to avoid public data exposure
+  getProfessors
+);
 
 // This route matches the one called from the frontend MyRegistrations.jsx page
 router.get(

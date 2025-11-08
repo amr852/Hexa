@@ -141,3 +141,22 @@ export const getUserById = async (req, res) => {
     res.status(500).json({ message: "Error fetching user", error: error.message });
   }
 };
+
+export const getProfessors = async (req, res, next) => {
+  try {
+    // ✅ Only certain roles should access this route
+    const allowedRoles = ["admin", "events_office", "professor"];
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({ message: "Not authorized to view professor list." });
+    }
+
+    // ✅ Fetch all professors with selected fields
+    const professors = await User.find({ role: "professor" })
+      .select("firstName lastName email _id faculty department");
+
+    res.status(200).json(professors);
+  } catch (error) {
+    console.error("Error fetching professors:", error);
+    next(error);
+  }
+};

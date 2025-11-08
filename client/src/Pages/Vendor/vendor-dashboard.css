@@ -1,94 +1,124 @@
 .vendor-page {
   min-height: 100vh;
-  background: linear-gradient(180deg, #fff 0%, #f3f4f6 100%);
-  color: #111827;
-  padding: 24px;
+  background: linear-gradient(145deg, #0a192f 0%, #020c1b 100%);
+  color: #e6f1ff;
+  padding: 2.5rem 2rem;
+  font-family: "Poppins", sans-serif;
+  animation: fadeIn 0.8s ease-in-out;
 }
 
+/* ===== HEADER ===== */
 .vendor-header h2 {
-  font-size: 28px;
-  margin: 0;
+  font-size: 2rem;
+  color: #64ffda;
+  text-shadow: 0 0 10px rgba(100, 255, 218, 0.4);
+  margin-bottom: 0.3rem;
 }
 
 .vendor-header p {
-  color: #6b7280;
-  font-size: 14px;
+  color: #a8b2d1;
+  font-size: 0.9rem;
+  margin-bottom: 1.5rem;
 }
 
+/* ===== TABS ===== */
 .vendor-tabs {
   display: flex;
-  gap: 10px;
   flex-wrap: wrap;
-  background: #fff;
+  gap: 10px;
   padding: 10px;
+  background: rgba(17, 34, 64, 0.95);
   border-radius: 12px;
-  border: 1px solid #e5e7eb;
-  margin-bottom: 18px;
+  border: 1px solid rgba(100, 255, 218, 0.15);
+  margin-bottom: 1.8rem;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
 }
 
 .tab-btn {
   padding: 10px 14px;
   border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #fff;
-  color: #111827;
+  background: transparent;
+  border: 1px solid rgba(100, 255, 218, 0.3);
+  color: #e6f1ff;
   cursor: pointer;
   font-weight: 600;
-  transition: all 160ms ease-in-out;
+  transition: all 0.25s ease;
 }
 
 .tab-btn:hover {
-  background: #f3f4f6;
+  background: rgba(100, 255, 218, 0.1);
 }
 
 .tab-btn.active {
-  background: #2563eb;
-  color: #fff;
-  border-color: #2563eb;
-  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
+  background: #64ffda;
+  color: #0a192f;
+  box-shadow: 0 0 15px rgba(100, 255, 218, 0.4);
 }
 
+/* ===== CARD ===== */
 .vendor-card {
-  background: #fff;
-  border: 1px solid #e5e7eb;
+  background: rgba(17, 34, 64, 0.95);
+  border: 1px solid rgba(100, 255, 218, 0.15);
   border-radius: 14px;
-  padding: 18px;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+  padding: 1.5rem;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+  animation: slideUp 0.6s ease;
 }
 
+.vendor-card h3 {
+  color: #64ffda;
+  margin-bottom: 1.2rem;
+  font-size: 1.3rem;
+}
+
+/* ===== FORM ===== */
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 16px;
+  margin-bottom: 1.2rem;
 }
 
 .form-field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .form-field label {
-  font-size: 13px;
-  color: #6b7280;
+  font-size: 0.9rem;
+  color: #a8b2d1;
+  font-weight: 500;
 }
 
 .form-field input,
 .form-field select {
+  background: rgba(10, 25, 47, 0.7);
+  border: 1px solid rgba(100, 255, 218, 0.2);
+  color: #e6f1ff;
   padding: 10px 12px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
+  border-radius: 8px;
   outline: none;
+  transition: 0.25s ease;
 }
 
+.form-field input:focus,
+.form-field select:focus {
+  border-color: #64ffda;
+  box-shadow: 0 0 8px rgba(100, 255, 218, 0.4);
+}
+
+/* ===== ATTENDEES ===== */
 .attendees-section {
-  margin-top: 12px;
+  margin-top: 1rem;
 }
 
 .attendees-header {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+  color: #a8b2d1;
 }
 
 .attendee-row {
@@ -98,36 +128,47 @@
   margin-bottom: 8px;
 }
 
-.small-btn {
-  padding: 6px 10px;
-  font-size: 13px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  cursor: pointer;
-}
-
+.small-btn,
 .remove-btn {
-  background: transparent;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(100, 255, 218, 0.3);
+  background: rgba(17, 34, 64, 0.8);
+  color: #64ffda;
+  font-size: 0.85rem;
   cursor: pointer;
+  transition: all 0.25s ease;
 }
 
+.small-btn:hover,
+.remove-btn:hover {
+  background: rgba(100, 255, 218, 0.15);
+}
+
+/* ===== PRIMARY BUTTON ===== */
 .primary-btn {
-  padding: 10px 16px;
+  padding: 10px 18px;
   border-radius: 10px;
-  background: #2563eb;
-  border: 1px solid #2563eb;
-  color: #fff;
-  cursor: pointer;
+  background: #64ffda;
+  border: none;
+  color: #0a192f;
   font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
 }
 
+.primary-btn:hover {
+  background: #00c896;
+  box-shadow: 0 0 12px rgba(100, 255, 218, 0.4);
+}
+
+/* ===== TABLE ===== */
 .table-wrapper {
-  overflow: auto;
+  overflow-x: auto;
   border-radius: 12px;
-  border: 1px solid #e5e7eb;
-  background: #fff;
+  background: rgba(17, 34, 64, 0.95);
+  border: 1px solid rgba(100, 255, 218, 0.2);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
 
 table {
@@ -136,34 +177,107 @@ table {
   min-width: 600px;
 }
 
-th, td {
-  padding: 12px;
-  border-bottom: 1px solid #e5e7eb;
+th,
+td {
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   text-align: left;
 }
 
 th {
-  background: #f3f4f6;
+  background: rgba(10, 25, 47, 0.9);
+  color: #64ffda;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
 }
 
+td {
+  color: #e6f1ff;
+}
+
+tr:hover {
+  background: rgba(100, 255, 218, 0.05);
+}
+
+/* ===== BADGES ===== */
 .badge {
   display: inline-block;
-  padding: 4px 10px;
+  padding: 5px 12px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #fff;
+  text-transform: capitalize;
 }
 
 .badge.accepted {
-  background: #10b981;
-  color: #fff;
+  background: #22c55e;
 }
 
 .badge.pending {
   background: #f59e0b;
-  color: #fff;
 }
 
 .badge.rejected {
   background: #ef4444;
-  color: #fff;
+}
+
+/* ===== PLACEHOLDER COLOR FIX ===== */
+.form-field input::placeholder,
+.attendee-row input::placeholder {
+  color: #a8b2d1;
+  opacity: 0.7;
+}
+
+
+.form-field input::placeholder,
+.attendee-row input::placeholder {
+  color: #a8b2d1;
+  opacity: 0.7;
+}
+
+/* WebKit browsers (Safari/Chrome) */
+.form-field input::-webkit-input-placeholder {
+  color: #a8b2d1;
+  opacity: 0.7;
+}
+
+/* Firefox */
+.form-field input::-moz-placeholder {
+  color: #a8b2d1;
+  opacity: 0.7;
+}
+
+/* Edge/IE */
+.form-field input:-ms-input-placeholder {
+  color: #a8b2d1;
+  opacity: 0.7;
+}
+
+
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .vendor-tabs {
+    flex-direction: column;
+  }
+  .tab-btn {
+    width: 100%;
+    text-align: center;
+  }
 }
