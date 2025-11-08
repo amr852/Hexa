@@ -1,7 +1,7 @@
 import React from 'react';
 import './ViewModals.css'; // Reusing or creating a new CSS for modals
 
-const ViewCommentsModal = ({ comments, onClose }) => {
+const ViewCommentsModal = ({ comments, onClose, isAdmin, onDeleteComment }) => {
   return (
     <div className="view-modal-overlay" onClick={onClose}>
       <div className="view-modal-content" onClick={(e) => e.stopPropagation()}>
@@ -16,6 +16,14 @@ const ViewCommentsModal = ({ comments, onClose }) => {
                   <strong>{comment.user ? `${comment.user.firstName} ${comment.user.lastName}` : 'Anonymous'}</strong>:
                 </p>
                 <p className="comment-text">{comment.text}</p>
+                {isAdmin && (
+                  <button
+                    className="delete-comment-btn"
+                    onClick={() => onDeleteComment(comment._id)}
+                  >
+                    Delete
+                  </button>
+                )}
               </div>
             ))}
           </div>

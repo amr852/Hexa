@@ -85,3 +85,20 @@ export const getCommentsForEvent = async (req, res, next) => {
     next(err);
   }
 };
+
+// Delete a comment
+export const deleteComment = async (req, res, next) => {
+  try {
+    const { commentId } = req.params;
+
+    const comment = await Comment.findByIdAndDelete(commentId);
+
+    if (!comment) {
+      return res.status(404).json({ message: "Comment not found." });
+    }
+
+    res.status(200).json({ message: "Comment deleted successfully." });
+  } catch (err) {
+    next(err);
+  }
+};

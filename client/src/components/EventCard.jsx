@@ -200,6 +200,22 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     }
   };
 
+  const handleDeleteComment = async (commentId) => {
+    if (window.confirm('Are you sure you want to delete this comment?')) {
+      try {
+        const token = localStorage.getItem("token");
+        await axios.delete(`http://localhost:3000/api/comments/${commentId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        toast.success("Comment deleted successfully.");
+        setComments(comments.filter(comment => comment._id !== commentId));
+      } catch (error) {
+        console.error('Failed to delete comment:', error);
+        toast.error(error.response?.data?.message || 'Failed to delete comment.');
+      }
+    }
+  };
+
   const fetchComments = async () => {
     try {
       const token = localStorage.getItem("token");
@@ -416,6 +432,8 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
         <ViewCommentsModal
           comments={comments}
           onClose={() => setShowCommentsModal(false)}
+          isAdmin={userRole === 'admin'}
+          onDeleteComment={handleDeleteComment}
         />
       )}
 

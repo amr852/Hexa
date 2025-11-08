@@ -1,7 +1,7 @@
 
 import express from 'express';
-import { addComment, updateComment, getCommentsForEvent } from '../controllers/CommentController.js';
-import { authMiddleware } from '../middleware/auth.js';
+import { addComment, updateComment, getCommentsForEvent, deleteComment } from '../controllers/CommentController.js';
+import { authMiddleware, isAdmin } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -13,5 +13,8 @@ router.put('/:commentId', authMiddleware, updateComment);
 
 // Get all comments for a specific event
 router.get('/event/:eventId', authMiddleware, getCommentsForEvent);
+
+// Delete a comment (Admin only)
+router.delete('/:commentId', authMiddleware, isAdmin, deleteComment);
 
 export default router;
