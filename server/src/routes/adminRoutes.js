@@ -4,11 +4,12 @@ import User from "../models/User.js";
 import { authMiddleware, isAdmin } from "../middleware/auth.js";
 import crypto from "crypto";
 import { sendEmail } from "../utils/sendEmail.js";
-import { ViewAllUsers } from "../controllers/AdminController.js";
+import { ViewAllUsers, blockUser } from "../controllers/AdminController.js";
 
 
 const router = express.Router();
 router.get("/users", authMiddleware, isAdmin, ViewAllUsers);
+router.put("/block/:userId", authMiddleware, isAdmin, blockUser);
 // Only Admin can create Admin or Events Office accounts
 router.post("/create", authMiddleware, isAdmin, async (req, res) => {
   try {
