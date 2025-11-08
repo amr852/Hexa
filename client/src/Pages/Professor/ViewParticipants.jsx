@@ -132,7 +132,6 @@ export default function ViewParticipants() {
               <th>GUC ID</th>
               <th>Email</th>
               <th>Role</th>
-              <th>Phone</th>
               <th>Status</th>
               <th>Registered At</th>
             </tr>
@@ -146,7 +145,6 @@ export default function ViewParticipants() {
                   <td>{p.gucId || "-"}</td>
                   <td>{p.email || "-"}</td>
                   <td>{p.role || "-"}</td>
-                  <td>{p.phone || "-"}</td>
                   <td>
                     <span className="vp-status">
                       {p.status || "-"}
