@@ -90,12 +90,15 @@ const RegistrationModal = ({ event, isOpen, onClose, onSubmit, children }) => {
             </div>
 
             {/* Render children (EventRegistration) and pass the handler */}
-            {Children.map(children, child => 
-              cloneElement(child, { 
-                onPaymentMethodChange: handlePaymentMethodChange,
-                paymentMethod: formData.paymentMethod // Pass the current state down
-              })
-            )}
+            {Children.toArray(children)
+              .filter(child => React.isValidElement(child))
+              .map(child => 
+                cloneElement(child, { 
+                  onPaymentMethodChange: handlePaymentMethodChange,
+                  paymentMethod: formData.paymentMethod
+                })
+              )
+            }
           </div>
 
           <div className="registration-modal-footer">
