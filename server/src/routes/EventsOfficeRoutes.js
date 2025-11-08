@@ -1,6 +1,6 @@
 import { Router } from "express";
 import {createConference ,getAllConferences ,getConference ,updateConference ,deleteConference} from "../controllers/ConferencesController.js";
-import { getWorkshops, getBooths, getVendorApplications, deleteEvent, archiveEvent, getArchivedEvents } from "../controllers/EventOfficeController.js";
+import { getWorkshops, getBooths, getVendorApplications, deleteEvent, archiveEvent, getArchivedEvents, exportEventRegistrations } from "../controllers/EventOfficeController.js";
 import { authMiddleware, isEventsOffice } from "../middleware/auth.js";
 import { acceptApplication, rejectApplication } from "../controllers/VendorApplicationStatusController.js";
 import workshopStatusRoutes from './workshopRoutes.js'; // Import the workshop status routes
@@ -28,6 +28,9 @@ router.put('/vendor-applications/:appId/reject', authMiddleware, isEventsOffice,
 // Generic route for Events Office to delete any event
 router.delete('/events/:id', authMiddleware, isEventsOffice, deleteEvent);
 router.put('/events/:id/archive', authMiddleware, isEventsOffice, archiveEvent);
+
+// Route to export event registrations to XLSX
+router.get('/events/:id/registrations/export', authMiddleware, isEventsOffice, exportEventRegistrations);
 
 // Route to get all archived events
 router.get('/events/archived', authMiddleware, isEventsOffice, getArchivedEvents);
