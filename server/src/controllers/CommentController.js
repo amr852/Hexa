@@ -3,6 +3,7 @@ import Comment from '../models/Comment.js';
 import Event from '../models/Event.js';
 import Registration from '../models/Registration.js';
 import User from '../models/User.js'; // Import User model
+import { sendEmail } from '../utils/sendEmail.js'; // Import email utility
 
 // Add a comment to an event
 export const addComment = async (req, res, next) => {
@@ -90,12 +91,36 @@ export const getCommentsForEvent = async (req, res, next) => {
 export const deleteComment = async (req, res, next) => {
   try {
     const { commentId } = req.params;
+    const { id: requestingUserId, role: requestingUserRole } = req.user;
 
-    const comment = await Comment.findByIdAndDelete(commentId);
+    const comment = await Comment.findById(commentId).populate('user');
 
     if (!comment) {
       return res.status(404).json({ message: "Comment not found." });
     }
+
+    const isAuthor = comment.user._id.toString() === requestingUserId;
+    const isAdmin = requestingUserRole === 'admin';
+
+    // Only the author or an admin can delete a comment
+    if (!isAuthor && !isAdmin) {
+      return res.status(403).json({ message: "You are not authorized to delete this comment." });
+    }
+
+    // If an admin is deleting someone else's comment, send a notification email
+    if (isAdmin && !isAuthor) {
+      const subject = 'Your comment has been removed';
+      const text = `Hello ${comment.user.firstName},\n\nYour comment on an event has been deleted by a moderator because it was deemed inappropriate.\n\nComment text: "${comment.text}"\n\nPlease ensure your future comments adhere to our community guidelines.\n\nThank you,\nThe Hexa Team`;
+
+      try {
+        await sendEmail(comment.user.email, subject, text);
+      } catch (emailError) {
+        console.error("Failed to send comment deletion email:", emailError);
+        // We can decide if this should be a critical error or just logged
+      }
+    }
+
+    await Comment.findByIdAndDelete(commentId);
 
     res.status(200).json({ message: "Comment deleted successfully." });
   } catch (err) {
