@@ -6,11 +6,29 @@ import {
   registerForEvent,
   createPaymentIntent,
   sendWorkshopCertificates,
+  rateEvent, // Import the new controller function
+  getRatingsForEvent,
 } from "../controllers/UserController.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { get } from "http";
 
 const router = express.Router();
+
+// ... (existing routes)
+
+// Route for a user to rate an event
+router.post(
+  "/events/:eventId/rate",
+  authMiddleware, // Protect the route
+  rateEvent
+);
+
+// Route to get all ratings for a specific event
+router.get(
+  "/events/:eventId/ratings",
+  authMiddleware, // Protect the route
+  getRatingsForEvent
+);
 
 // This route matches the one called from the frontend MyRegistrations.jsx page
 router.get(

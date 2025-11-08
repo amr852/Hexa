@@ -156,3 +156,24 @@
 .events-back-button:active {
   transform: translateY(0);
 }
+.events-sort-button {
+  padding: 0.7rem 1.2rem;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 1rem;
+  background-color: #ffffff;
+  color: #1a202c;
+  cursor: pointer;
+  transition: background 300ms ease, box-shadow 300ms ease, border-color 300ms ease;
+}
+
+.events-sort-button:hover {
+  background: #dee2e6;
+}
+
+.events-sort-button:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 2px #007bff40;
+  background: #fff;
+}

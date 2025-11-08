@@ -13,6 +13,9 @@ const Events = () => {
   const [error, setError] = useState(null);
   const [query, setQuery] = useState('');
   const [type, setType] = useState('');
+  const [location, setLocation] = useState('');
+  const [date, setDate] = useState('');
+  const [sortOrder, setSortOrder] = useState('newest');
   const user = JSON.parse(localStorage.getItem("user")) || {};
 
   const fetchEvents = useCallback(async () => {
@@ -38,7 +41,7 @@ const Events = () => {
           .filter(event => event.status === 'approved') // Only show approved workshops
           .map(event => ({ ...event, type: 'workshop' })),
         ...(booths.data.data || []).map(event => ({ ...event, type: 'booth' }))
-      ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      ];
 
       setEvents(allEvents);
     } catch (err) {
@@ -56,6 +59,7 @@ const Events = () => {
   useEffect(() => {
     const filtered = events.filter(event => {
       const lowerCaseQuery = query.toLowerCase();
+      const lowerCaseLocation = location.toLowerCase();
 
       const matchesTitle = event.title?.toLowerCase().includes(lowerCaseQuery);
 
@@ -67,11 +71,24 @@ const Events = () => {
 
       const matchesQuery = matchesTitle || matchesOrganizer;
       const matchesType = type ? event.type === type : true;
-      return matchesQuery && matchesType;
+      const matchesLocation = location ? 
+    (event.location?.campus?.toLowerCase().includes(lowerCaseLocation) || 
+     event.location?.city?.toLowerCase().includes(lowerCaseLocation)) 
+    : true;
+      
+      const matchesDate = date ? (event.startDate && event.startDate.substring(0, 10) === date) : true;
+
+      return matchesQuery && matchesType && matchesLocation && matchesDate;
     });
 
-    setFilteredEvents(filtered);
-  }, [query, type, events]);
+    const sorted = filtered.sort((a, b) => {
+        const dateA = new Date(a.startDate || a.createdAt);
+        const dateB = new Date(b.startDate || b.createdAt);
+        return sortOrder === 'newest' ? dateB - dateA : dateA - dateB;
+    });
+
+    setFilteredEvents(sorted);
+  }, [query, type, location, date, events, sortOrder]);
 
   const handleEventDelete = () => {
     fetchEvents();
@@ -148,7 +165,7 @@ const Events = () => {
         <div className="events-search-bar">
           <input
             type="text"
-            placeholder="Search by event name or professor..."
+            placeholder="Search by name or professor..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="events-search-input"
@@ -165,6 +182,25 @@ const Events = () => {
             <option value="workshop">Workshop</option>
             <option value="booth">Booth</option>
           </select>
+          <input
+            type="text"
+            placeholder="Search by location..."
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            className="events-search-input"
+          />
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="events-search-input"
+          />
+          <button 
+            onClick={() => setSortOrder(sortOrder === 'newest' ? 'oldest' : 'newest')}
+            className="events-sort-button"
+          >
+            Sort by date {sortOrder === 'newest' ? '↓' : '↑'}
+          </button>
         </div>
 
         <div className="events-grid">

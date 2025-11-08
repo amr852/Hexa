@@ -7,6 +7,8 @@ import { toast } from 'react-toastify';
 import EditEventModal from './EditEventModal';
 import RegistrationModal from './RegistrationModal';
 import EventRegistration from '../Pages/Event/EventRegistration'; // Import the component with payment options
+import ViewCommentsModal from './ViewCommentsModal'; // Import new comment modal
+import ViewRatingsModal from './ViewRatingsModal';   // Import new rating modal
 
 const EVENT_TYPE_COLORS = {
   workshop: '#e74c3c',
@@ -25,6 +27,11 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [vendorDetails, setVendorDetails] = useState([]);
   const [loadingVendors, setLoadingVendors] = useState(false);
+  const [showCommentsModal, setShowCommentsModal] = useState(false); // State for comments modal
+  const [showRatingsModal, setShowRatingsModal] = useState(false);   // State for ratings modal
+  const [comments, setComments] = useState([]);                     // State for comments data
+  const [ratings, setRatings] = useState([]);                       // State for ratings data
+
   const user = JSON.parse(localStorage.getItem("user")) || {};
   const stripe = useStripe();
   const elements = useElements();
@@ -234,6 +241,50 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     }
   };
 
+  const handleDeleteComment = async (commentId) => {
+    if (window.confirm('Are you sure you want to delete this comment?')) {
+      try {
+        const token = localStorage.getItem("token");
+        await axios.delete(`http://localhost:3000/api/comments/${commentId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        toast.success("Comment deleted successfully.");
+        setComments(comments.filter(comment => comment._id !== commentId));
+      } catch (error) {
+        console.error('Failed to delete comment:', error);
+        toast.error(error.response?.data?.message || 'Failed to delete comment.');
+      }
+    }
+  };
+
+  const fetchComments = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const response = await axios.get(`http://localhost:3000/api/comments/event/${event._id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setComments(response.data);
+      setShowCommentsModal(true);
+    } catch (error) {
+      console.error('Failed to fetch comments:', error);
+      toast.error('Failed to load comments.');
+    }
+  };
+
+  const fetchRatings = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const response = await axios.get(`http://localhost:3000/api/users/events/${event._id}/ratings`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setRatings(response.data);
+      setShowRatingsModal(true);
+    } catch (error) {
+      console.error('Failed to fetch ratings:', error);
+      toast.error('Failed to load ratings.');
+    }
+  };
+
   const canRegister =
     ['student', 'staff', 'ta', 'professor'].includes(userRole) &&
     ['trip', 'workshop'].includes(type) &&
@@ -308,6 +359,23 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
             }}
           >
             More Details
+          </button>
+        </div>
+        {/* New row of buttons for Comments and Ratings */}
+        <div className="event-footer-secondary">
+          <button
+            className="event-comments-btn"
+            onClick={fetchComments}
+            disabled={eventStatus !== 'passed'} // Only enabled for 'passed' events
+          >
+            Comments
+          </button>
+          <button
+            className="event-ratings-btn"
+            onClick={fetchRatings}
+            disabled={eventStatus !== 'passed'} // Only enabled for 'passed' events
+          >
+            Ratings
           </button>
         </div>
       </div>
@@ -405,6 +473,22 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
           <EventRegistration eventId={event._id} price={event.price} user={user} />
         )}
       </RegistrationModal>
+
+      {showCommentsModal && (
+        <ViewCommentsModal
+          comments={comments}
+          onClose={() => setShowCommentsModal(false)}
+          isAdmin={userRole === 'admin'}
+          onDeleteComment={handleDeleteComment}
+        />
+      )}
+
+      {showRatingsModal && (
+        <ViewRatingsModal
+          ratings={ratings}
+          onClose={() => setShowRatingsModal(false)}
+        />
+      )}
     </>
   );
 };

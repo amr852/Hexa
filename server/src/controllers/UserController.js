@@ -1,13 +1,90 @@
 import Registration from "../models/Registration.js";
-import Event from "../models/Event.js"; // Import the Event model
+import Event from "../models/Event.js";
 import User from "../models/User.js";
 import Wallet from "../models/Wallet.js";
 import Transaction from "../models/Transaction.js";
 import { sendEmail } from "../utils/sendEmail.js";
 import Stripe from 'stripe';
 import { generateCertificatePdf } from '../utils/generateCertificate.js';
+import Rating from "../models/Rating.js"; // Import the Rating model
+import Comment from "../models/Comment.js";
+
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+
+// ... (existing code)
+
+/**
+ * @desc    Rate an event
+ * @route   POST /api/users/events/:eventId/rate
+ * @access  Private
+ */
+export const rateEvent = async (req, res, next) => {
+  try {
+    const { eventId } = req.params;
+    const userId = req.user.id;
+    const { score, text } = req.body;
+
+    // 1. Validate input
+    if (!score || score < 1 || score > 5) {
+      return res.status(400).json({ message: "Score must be a number between 1 and 5." });
+    }
+
+    // 2. Check if the event exists
+    const event = await Event.findById(eventId);
+    if (!event) {
+      return res.status(404).json({ message: "Event not found." });
+    }
+
+    // 3. Check if the event has passed
+    const now = new Date();
+    if (new Date(event.endDate) > now) {
+      return res.status(400).json({ message: "You can only rate events that have passed." });
+    }
+
+    // 4. Check if the user is registered for the event
+    const registration = await Registration.findOne({ event: eventId, user: userId });
+    if (!registration) {
+      return res.status(403).json({ message: "You are not registered for this event." });
+    }
+
+    // 5. Create or update the rating
+    // The unique index on {event, user} in RatingSchema will prevent duplicates
+    const newRating = new Rating({
+      event: eventId,
+      user: userId,
+      score,
+      text,
+    });
+
+    await newRating.save();
+
+    res.status(201).json({
+      message: "Thank you for your feedback!",
+      rating: newRating,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "You have already rated this event." });
+    }
+    next(error);
+  }
+};
+
+// Get all ratings for a specific event
+export const getRatingsForEvent = async (req, res, next) => {
+  try {
+    const { eventId } = req.params;
+
+    const ratings = await Rating.find({ event: eventId })
+      .populate('user', 'firstName lastName profilePicture') // Populate user details
+      .sort({ createdAt: -1 }); // Sort by newest first
+
+    res.status(200).json(ratings);
+  } catch (err) {
+    next(err);
+  }
+};
 
 /**
  * @desc    Get all event registrations for the currently logged-in user
@@ -16,19 +93,35 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
  */
 export const getMyRegistrations = async (req, res, next) => {
   try {
-    // The user's ID is attached to the request object by the 'protect' auth middleware
     const userId = req.user.id;
+
+    // Find all ratings by the user and map them by event ID
+    const userRatings = await Rating.find({ user: userId }).select('event score text');
+    const ratingsMap = new Map();
+    userRatings.forEach(r => ratingsMap.set(r.event.toString(), { score: r.score, text: r.text }));
+
+    const userComments = await Comment.find({ user: userId }).select('event text');
+    const commentsMap = new Map();
+    userComments.forEach(c => commentsMap.set(c.event.toString(), { _id: c._id, text: c.text }));
 
     const registrations = await Registration.find({ user: userId })
       .populate({
         path: "event",
-        select: "title type startDate endDate", // Populate with necessary event details
+        select: "title type startDate endDate",
       })
-      .sort({ registeredAt: -1 }); // Show the most recent registrations first
+      .lean()
+      .sort({ registeredAt: -1 });
+
+    // Add the `rating` and `comment` object to each registration if it exists
+    const registrationsWithDetails = registrations.map(reg => ({
+      ...reg,
+      rating: reg.event ? ratingsMap.get(reg.event._id.toString()) : null,
+      comment: reg.event ? commentsMap.get(reg.event._id.toString()) : null,
+    }));
 
     res.status(200).json({
       message: "Successfully fetched user registrations.",
-      registrations: registrations,
+      registrations: registrationsWithDetails,
     });
   } catch (error) {
     next(error);

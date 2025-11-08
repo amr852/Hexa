@@ -1,0 +1,141 @@
+.view-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+  
+  .view-modal-content {
+    background: #fff;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    width: 90%;
+    max-width: 500px;
+    max-height: 80vh;
+    overflow-y: auto;
+    position: relative;
+  }
+  
+  .view-modal-content h2 {
+    margin-top: 0;
+    margin-bottom: 1.5rem;
+    color: #333;
+    font-size: 1.8rem;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 1rem;
+  }
+  
+  .comments-list, .ratings-list {
+    margin-bottom: 1.5rem;
+  }
+  
+  .comment-item {
+    background-color: #f9f9f9;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #eee; /* Add this for separation */
+    padding-bottom: 1rem; /* Add this for separation */
+    position: relative; /* Added for positioning the delete button */
+  }
+  
+  .comment-text {
+    font-size: 1rem;
+    color: #555;
+    margin-top: 0.5rem; /* Add space between author and comment */
+    margin-bottom: 0;
+  }
+  
+  .comment-author {
+    font-size: 1rem; /* Adjust font size */
+    color: #333; /* Darker color for author */
+    font-weight: bold; /* Make author bold */
+    text-align: left; /* Align to left */
+    font-style: normal; /* Remove italic */
+    margin-bottom: 0;
+  }
+
+  .delete-comment-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background-color: #e74c3c; /* Red color */
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: background-color 0.2s ease;
+  }
+
+  .delete-comment-btn:hover {
+    background-color: #c0392b; /* Darker red on hover */
+  }
+
+
+  .rating-item {
+    background-color: #f9f9f9;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #eee; /* Add this for separation */
+    padding-bottom: 1rem; /* Add this for separation */
+  }
+
+  .rating-author {
+    font-size: 1rem; /* Adjust font size */
+    color: #333; /* Darker color for author */
+    font-weight: bold; /* Make author bold */
+    text-align: left; /* Align to left */
+    font-style: normal; /* Remove italic */
+    margin-bottom: 0.5rem; /* Space between author and stars */
+  }
+
+  .rating-text {
+    font-size: 1rem;
+    color: #555;
+    margin-top: 0.5rem; /* Add space between stars and text */
+    margin-bottom: 0;
+  }
+
+  /* Star Rating Display */
+  .star-rating {
+    display: inline-flex;
+    margin-bottom: 0.5rem; /* Space between stars and text/author */
+  }
+
+  .star-rating .star {
+    font-size: 1.5rem;
+    color: #d3d3d3; /* Grey color for empty stars */
+  }
+
+  .star-rating .star.filled {
+    color: #ffc107; /* Yellow color for filled stars */
+  }
+  
+  .view-modal-close-btn {
+    background-color: #2980b9; /* Blue color */
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background-color 0.2s ease;
+    margin-top: 1.5rem; /* Add some space above the button */
+  }
+  
+  .view-modal-close-btn:hover {
+    background-color: #2471a3; /* Darker blue on hover */
+  }
+  
