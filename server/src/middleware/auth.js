@@ -74,3 +74,17 @@ export const isEventsOffice = (req, res, next) => {
   }
   next();
 };
+
+export const isRegistrant = (req, res, next)=>{
+  if (!req.user) {
+    return res.status(401).json({message: "Authentication required."})
+  }
+  const registantRoles = ['student', 'staff', 'ta', 'professor'];
+  if (registantRoles.includes(req.user.role)&& req.user.verified) {
+    next();
+  }else{
+    return res.status(403).json({ 
+            message: "Access denied. Only verified GUC members and staff can register for sessions." 
+        });
+  }
+}

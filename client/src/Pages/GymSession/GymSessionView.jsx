@@ -1,105 +1,210 @@
 import React, { useEffect, useState } from "react";
-import "./GymSession.css";
+import "./GymSessionView.css";
 
-function GymSessionView() {
+const API_BASE_URL = "http://localhost:3000/api/gym-sessions";
+
+// Format date and time for display
+const formatDateTime = (date, time) => {
+  const d = new Date(date);
+  const dateStr = d.toLocaleDateString('en-US', { 
+    weekday: 'short', 
+    month: 'short', 
+    day: 'numeric',
+    year: 'numeric'
+  });
+  return { date: dateStr, time };
+};
+
+function SessionRegistrationView() {
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [successMessage, setSuccessMessage] = useState(null);
+  const [actionLoading, setActionLoading] = useState({});
 
-  const token = localStorage.getItem("token");
+  // Get auth details from localStorage
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem("token") : null;
+  const currentUserId = typeof localStorage !== 'undefined' ? localStorage.getItem("userId") : null;
 
-  // API call relies on the fixed backend to return only non-cancelled sessions 
-  const apiEndpoint = "http://localhost:3000/api/gym-sessions"; 
+  // Fetch all sessions
+  const fetchSessions = async () => {
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await fetch(API_BASE_URL, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Failed to fetch sessions");
+      }
+      const data = await res.json();
+      setSessions(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Fetch error:", err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     fetchSessions();
   }, []);
 
-  const fetchSessions = async () => {
+  // Register for a session
+  const handleRegister = async (sessionId) => {
+    if (!token) return;
+    setError(null);
+    setSuccessMessage(null);
+    setActionLoading(prev => ({ ...prev, [sessionId]: true }));
     try {
-      setLoading(true);
-      const res = await fetch(apiEndpoint, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await fetch(`${API_BASE_URL}/${sessionId}/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        }
       });
-      
-      if (!res.ok) throw new Error("Failed to fetch sessions");
-      
-      const data = await res.json();
-      
-      // 1. Ensure data is an array
-      const sessionData = Array.isArray(data) ? data : data.sessions || [];
-
-      // 2. Sort sessions by date and time
-      const sortedSessions = sessionData.sort((a, b) => {
-            const dateA = new Date(`${a.date}T${a.time}`);
-            const dateB = new Date(`${b.date}T${b.time}`);
-            return dateA - dateB;
-      });
-      
-      setSessions(sortedSessions);
-      setError(null);
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.message || "Failed to register");
+      setSuccessMessage(result.message);
+      fetchSessions();
     } catch (err) {
-      console.error("Error fetching sessions:", err);
-      setError("Failed to load sessions");
+      console.error("Registration error:", err);
+      setError(err.message);
     } finally {
-      setLoading(false);
+      setActionLoading(prev => ({ ...prev, [sessionId]: false }));
     }
-  };const now = new Date();
-  const upcomingSessions = sessions.filter(s => {
-      // Create a combined Date object for accurate comparison
-      const sessionDateTime = new Date(`${s.date}T${s.time}`);
-      return sessionDateTime > now;
-  });
+  };
 
-  if (loading)
+  // Cancel attendance
+  const handleCancelAttendance = async (sessionId) => {
+    if (!token) return;
+    setError(null);
+    setSuccessMessage(null);
+    setActionLoading(prev => ({ ...prev, [sessionId]: true }));
+    try {
+      const res = await fetch(`${API_BASE_URL}/${sessionId}/register`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        }
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.message || "Failed to cancel attendance");
+      setSuccessMessage(result.message);
+      fetchSessions();
+    } catch (err) {
+      console.error("Cancellation error:", err);
+      setError(err.message);
+    } finally {
+      setActionLoading(prev => ({ ...prev, [sessionId]: false }));
+    }
+  };
+
+  // Not authenticated
+  if (!token) {
     return (
-      <div className="gym-container">
-        <h2>Loading sessions...</h2>
+      <div className="session-dashboard">
+        <div className="message-box">
+          <h2>Authentication Required</h2>
+          <p>Please log in to view and register for gym sessions.</p>
+        </div>
       </div>
     );
+  }
 
-  if (error)
+  // Loading state
+  if (loading) {
     return (
-      <div className="gym-container">
-        <h2>{error}</h2>
+      <div className="session-dashboard">
+        <div className="loader">
+          <div className="loader-spinner"></div>
+          <p className="loader-text">Loading gym sessions...</p>
+        </div>
       </div>
     );
+  }
 
   return (
-    <div className="gym-container">
-      <h1>Upcoming Gym Sessions</h1>
+    <div className="session-dashboard">
+      <h1>Gym Sessions</h1>
 
-      {upcomingSessions.length === 0 ? (
-        <p className="no-sessions">No upcoming gym sessions available</p>
+      {/* Success Message */}
+      {successMessage && (
+        <div className="message-success">
+          ✓ {successMessage}
+        </div>
+      )}
+
+      {/* Error Message */}
+      {error && (
+        <div className="message-error">
+          ✗ {error}
+        </div>
+      )}
+
+      {/* Sessions List */}
+      {sessions.length === 0 ? (
+        <div className="message-box">
+          <p>No gym sessions available at the moment.</p>
+        </div>
       ) : (
-        <div className="sessions-grid">
-          {upcomingSessions.map((session) => (
-            <div key={session._id} className="session-card">
-              <div className="session-header">
-                <h3>{session.type}</h3>
-                {/* Display date and time clearly */}
-                <span className="session-date">
-                  {new Date(session.date).toLocaleDateString()}
-                </span>
-              </div>
+        <div className="sessions-list">
+          {sessions.map((session) => {
+            const attendees = session.attendees || [];
+            const isRegistered = attendees.some(a => 
+              typeof a === 'string' ? a === currentUserId : a._id === currentUserId
+            );
+            const isFull = attendees.length >= session.maxParticipants;
+            const isLoading = actionLoading[session._id];
+            const { date, time } = formatDateTime(session.date, session.time);
 
-              <div className="session-details">
-                <p>
-                  <strong>Time:</strong> {session.time}
-                </p>
-                <p>
-                  <strong>Duration:</strong> {session.duration} minutes
-                </p>
-                <p>
-                  <strong>Max Participants:</strong> {session.maxParticipants}
-                </p>
+            return (
+              <div key={session._id} className={`session-card ${isRegistered ? 'registered' : ''}`}>
+                <div className="session-card-header">
+                  <div>
+                    <h3>{session.type}</h3>
+                    <div className="session-card-info">
+                      <p>📅 Date: {date}</p>
+                      <p>🕐 Time: {time}</p>
+                      <p>⏱️ Duration: {session.duration} minutes</p>
+                    </div>
+                  </div>
+                  <div>
+                    <div className={`session-card-participants ${isFull ? 'full' : 'available'}`}>
+                      {attendees.length} / {session.maxParticipants} participants
+                    </div>
+                    {isRegistered && (
+                      <div className="text-green-600 font-semibold text-sm mt-2">
+                        ✓ You're registered
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-4">
+                  <button
+                    className={`session-btn ${isRegistered ? 'cancel' : isFull ? 'disabled' : 'register'}`}
+                    onClick={() => isRegistered ? handleCancelAttendance(session._id) : handleRegister(session._id)}
+                    disabled={isLoading || isFull}
+                  >
+                    {isLoading ? (isRegistered ? 'Canceling...' : 'Registering...') : (isRegistered ? 'Cancel Registration' : isFull ? 'Fully Booked' : 'Register Now')}
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
   );
 }
 
-export default GymSessionView;
+export default SessionRegistrationView;

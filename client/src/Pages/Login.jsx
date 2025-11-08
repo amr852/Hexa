@@ -12,47 +12,51 @@ function Login() {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
+ const handleSubmit = async (e) => {
+  e.preventDefault();
+  setError("");
 
-    try {
-      const res = await axios.post("/api/auth/login", form);
+  try {
+    const res = await axios.post("/api/auth/login", form);
 
-      // Save token + user in localStorage
-      localStorage.setItem("token", res.data.token);
-      localStorage.setItem("user", JSON.stringify(res.data.user));
-      localStorage.setItem("userRole", res.data.user.role);
+    // Save token + user in localStorage
+    localStorage.setItem("token", res.data.token);
+    localStorage.setItem("user", JSON.stringify(res.data.user));
+    localStorage.setItem('userId', res.data.user._id); 
+    localStorage.setItem("userRole", res.data.user.role);
 
-      // Redirect based on role
-      if (res.data?.user?.role === "admin") {
-        navigate("/admin");
-      } else if (res.data?.user?.role === "professor") {
-        navigate("/professor-dashboard");
-      } else if (res.data?.user?.role === "vendor") {
-        navigate("/vendor-dashboard");
-      } else if (res.data?.user?.role === "events_office") {
-        navigate("/eventsofficedashboard");
-      } else if (res.data?.user?.role === "student") {
-        navigate("/student-dashboard");
-      }else if(res.data?.user?.role === "ta"){
-        navigate("/ta-dashboard");
-      }else if(res.data?.user?.role === "staff"){
-        navigate("/staff-dashboard");
-      }else{
-        navigate("/");
-      }
-      
-    } catch (err) {
-      // Check for the specific 'ACCOUNT_NOT_VERIFIED' error from the backend
-      if (err.response?.status === 403 && err.response?.data?.code === 'ACCOUNT_NOT_VERIFIED') {
-        navigate('/account-not-verified', { state: { email: form.email } });
-      } else {
-        console.error(err);
-        setError(err.response?.data?.message || "Login failed");
-      }
+    // Redirect based on role with full page reload
+    const role = res.data.user.role;
+    let redirectPath = "/";
+
+    if (role === "admin") {
+      redirectPath = "/admin";
+    } else if (role === "professor") {
+      redirectPath = "/professor-dashboard";
+    } else if (role === "vendor") {
+      redirectPath = "/vendor-dashboard";
+    } else if (role === "events_office") {
+      redirectPath = "/eventsofficedashboard";
+    } else if (role === "student") {
+      redirectPath = "/student-dashboard";
+    } else if (role === "ta") {
+      redirectPath = "/ta-dashboard";
+    } else if (role === "staff") {
+      redirectPath = "/staff-dashboard";
     }
-  };
+
+    window.location.href = redirectPath;
+    
+  } catch (err) {
+    // Check for the specific 'ACCOUNT_NOT_VERIFIED' error from the backend
+    if (err.response?.status === 403 && err.response?.data?.code === 'ACCOUNT_NOT_VERIFIED') {
+      navigate('/account-not-verified', { state: { email: form.email } });
+    } else {
+      console.error(err);
+      setError(err.response?.data?.message || "Login failed");
+    }
+  }
+};
 
   return (
     <div className="login-container">
