@@ -5,7 +5,7 @@ import "react-toastify/dist/ReactToastify.css";
 
 import AdminRoute from "./components/AdminRoute.jsx";
 import ProfessorRoute from "./components/ProfessorRoute.jsx";
-
+import ViewParticipants from "./Pages/Professor/ViewParticipants.jsx";
 import AccessDenied from "./components/AccessDenied.jsx";
 import ForgotPassword from "./Pages/ForgotPassword.jsx";
 import ResetPassword from "./Pages/ResetPassword.jsx";
@@ -166,6 +166,16 @@ function App() {
               <Header />
               <MyWorkshops />
             </ProfessorRoute>
+          }
+          
+        />
+        <Route
+         path="/professor/workshops/:workshopId/participants"
+         element={
+           <ProfessorRoute>
+              <Header />
+              < ViewParticipants/>
+           </ProfessorRoute>
           }
         />
         <Route

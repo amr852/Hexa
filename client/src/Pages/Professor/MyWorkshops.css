@@ -110,3 +110,65 @@
 .professor-table .status-change-requested, .professor-table .status-draft {
   background-color: #6366f1; /* Indigo for Changes Requested or Draft */
 }
+.participants-btn {
+  margin-left: 6px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  background-color: #007bff;
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.participants-btn:hover {
+  background-color: #0056b3;
+}
+.actions-cell {
+  text-align: center; /* Center content horizontally */
+}
+
+.actions-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+/* Ensure all action buttons look consistent */
+.edit-btn,
+.delete-btn,
+.participants-btn {
+  padding: 5px 10px;
+  font-size: 0.85rem;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;      /* keep them compact */
+  display: inline-block;    /* prevent full-width stretch */
+}
+
+/* Existing colors (keep yours if already defined) */
+.edit-btn {
+  background-color: #f0ad4e;
+  color: #fff;
+}
+
+.delete-btn {
+  background-color: #d9534f;
+  color: #fff;
+}
+
+.participants-btn {
+  background-color: #007bff;
+  color: #fff;
+}
+
+/* Optional hover */
+.participants-btn:hover {
+  background-color: #0056b3;
+}
+.professor-table button:disabled {
+  background-color: #9ca3af;
+  cursor: not-allowed;
+}

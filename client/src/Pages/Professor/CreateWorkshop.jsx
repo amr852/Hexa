@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify"; // ✅ Import toast
+import { toast } from "react-toastify"; 
 import "./CreateWorkshop.css";
 
 export default function CreateWorkshop() {
