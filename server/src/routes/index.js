@@ -14,6 +14,7 @@ import studentRoutes from './studentRoutes.js';
 import vendorRoutes from './vendorRoutes.js';
 import walletRoutes from './walletRoutes.js';
 import transactionRoutes from './transactionRoutes.js';
+import EventsReportRoutes from './EventsReportRoutes.js';
 
 
 const router = Router();
@@ -39,6 +40,8 @@ router.use('/student', studentRoutes);
 router.use('/vendor', vendorRoutes);
 router.use('/wallet', walletRoutes);
 router.use('/transactions', transactionRoutes);
+
+router.use("/reports", EventsReportRoutes);
 
 
 export default router;

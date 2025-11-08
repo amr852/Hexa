@@ -50,15 +50,13 @@ function EventsOfficeDashboard() {
       actionText: "Manage Applications",
       onClick: () => navigate("/events-office/vendor-applications"),
     },
-    /*
     {
-      title: "Trips",
-      desc: "Plan university trips: create, edit, or delete.",
-      icon: <AirplaneTilt size={28} weight="duotone" />,
-      actionText: "Manage Trips",
-      onClick: () => navigate("/events-office/trips"),
+      title: "Events Report",
+      desc: "View Events Report.",
+      icon: <Storefront size={28} weight="duotone" />,
+      actionText: "Events Report",
+      onClick: () => navigate("/events-attendees-report"),
     },
-    */
   ];
 
   return (

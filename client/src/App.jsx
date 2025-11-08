@@ -39,6 +39,7 @@ import AdminDashboard2 from "./Pages/Admin/Admin-Dashboard.jsx";
 import MyRegistrations from "./Pages/Event/MyRegistrations.jsx";
 import TADashboard from "./Pages/TA/TA-Dashboard.jsx";
 import StaffDashboard from "./Pages/Staff/Staff-Dashboard.jsx";
+import EventAttendeesReport from "./Pages/EventAttendeesReport.jsx";
 
 // Protected Route for Students
 const StudentRoute = ({ children }) => {
@@ -293,6 +294,13 @@ function App() {
         {/* --------------------- GYMSESSION ROUTES --------------------- */}
         <Route path="/gymsessions" element={<GucMemberRoute> <GymSession/> </GucMemberRoute>} />
         <Route path="/gymsessionsview" element={<GucMemberRoute> <GymSessionView/> </GucMemberRoute>}/>
+
+        {/* --------------------- EVENTS REPORT ROUTES --------------------- */}
+        <Route path="/events-attendees-report" element={
+          <EventsOfficeRoute>
+            <EventAttendeesReport />
+          </EventsOfficeRoute>
+        } />
         
       </Routes>
     </>
