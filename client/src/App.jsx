@@ -25,7 +25,7 @@ import AccountNotVerified from "./pages/AccountNotVerified.jsx";
 // Dashboards
 import AdminDashboard from "./Pages/Admin/AdminDashboard.jsx";
 import AdminDashboard2 from "./Pages/Admin/Admin-Dashboard.jsx";
-import PrfessorDashBoard from "./Pages/Professor/ProfessorDashboard.jsx";
+import ProfessorDashBoard from "./Pages/Professor/ProfessorDashboard.jsx";
 import StudentDashboard from "./Pages/Student/StudentDashboard.jsx";
 import TADashboard from "./Pages/TA/TA-Dashboard.jsx";
 import StaffDashboard from "./Pages/Staff/Staff-Dashboard.jsx";
@@ -94,6 +94,7 @@ function App() {
         <Route path="/account-not-verified" element={<AccountNotVerified />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password/:token" element={<ResetPassword />} />
+        
 
         {/* Admin */}
         <Route path="/admin" element={<AdminRoute><Header /><AdminDashboard2 /></AdminRoute>} />
@@ -101,7 +102,7 @@ function App() {
         <Route path="/admindashboard" element={<AdminRoute><Header /><AdminDashboard /></AdminRoute>} />
 
         {/* Professor */}
-        <Route path="/professor-dashboard" element={<PrfessorDashBoard />} />
+        <Route path="/professor-dashboard" element={<ProfessorRoute><Header /><ProfessorDashBoard /></ProfessorRoute>} />
         <Route path="/professor/workshops" element={<ProfessorRoute><Header /><MyWorkshops /></ProfessorRoute>} />
         <Route path="/professor/workshops/new" element={<ProfessorRoute><Header /><CreateWorkshop /></ProfessorRoute>} />
         <Route path="/professor/workshops/edit/:id" element={<ProfessorRoute><Header /><EditWorkshop /></ProfessorRoute>} />
