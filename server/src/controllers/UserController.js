@@ -242,6 +242,15 @@ export const registerForEvent = async (req, res, next) => {
       });
     }
 
+    // 4. ✅ Check if user's role is allowed
+    if (event.allowedRoles && event.allowedRoles.length > 0) {
+      if (!event.allowedRoles.includes(req.user.role)) {
+        return res.status(403).json({
+          message: `This event is only available for the following roles: ${event.allowedRoles.join(', ')}.`
+        });
+      }
+    }
+
     // 4. Check if registration is still open and event is valid
     const now = new Date();
     
@@ -509,5 +518,80 @@ export const createPaymentIntent = async (req, res, next) => {
     res.send({ clientSecret: paymentIntent.client_secret });
   } catch (error) {
     next(error);
+  }
+};
+
+/**
+ * @desc    Add an event to the user's favorites list
+ * @route   POST /api/users/favorites
+ * @access  Private (GUC Members)
+ */
+export const addFavoriteEvent = async (req, res) => {
+  try {
+    const { eventId } = req.body;
+    const userId = req.user.id; // From authMiddleware
+
+    if (!eventId) {
+      return res.status(400).json({ message: 'Event ID is required.' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    // Check if the event is already favorited
+    if (user.favorites.includes(eventId)) {
+      return res.status(409).json({ message: 'Event already in favorites.' });
+    }
+
+    user.favorites.push(eventId);
+    await user.save();
+
+    res.status(200).json({ message: 'Event added to favorites successfully.', favorites: user.favorites });
+  } catch (error) {
+    console.error('Error adding favorite event:', error);
+    res.status(500).json({ message: 'Server error while adding favorite event.' });
+  }
+};
+
+/**
+ * @desc    Remove an event from the user's favorites list
+ * @route   DELETE /api/users/favorites/:eventId
+ * @access  Private (GUC Members)
+ */
+export const removeFavoriteEvent = async (req, res) => {
+  try {
+    const { eventId } = req.params;
+    const userId = req.user.id;
+
+    await User.findByIdAndUpdate(userId, { $pull: { favorites: eventId } });
+
+    res.status(200).json({ message: 'Event removed from favorites successfully.' });
+  } catch (error) {
+    console.error('Error removing favorite event:', error);
+    res.status(500).json({ message: 'Server error while removing favorite event.' });
+  }
+};
+
+/**
+ * @desc    Get all favorite events for the logged-in user
+ * @route   GET /api/users/favorites
+ * @access  Private (GUC Members)
+ */
+export const getFavoriteEvents = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const user = await User.findById(userId).populate('favorites');
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    res.status(200).json({ favorites: user.favorites });
+  } catch (error) {
+    console.error('Error fetching favorite events:', error);
+    res.status(500).json({ message: 'Server error while fetching favorite events.' });
   }
 };

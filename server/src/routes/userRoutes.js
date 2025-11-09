@@ -8,8 +8,11 @@ import {
   sendWorkshopCertificates,
   rateEvent, // Import the new controller function
   getRatingsForEvent,
+  addFavoriteEvent,
+  removeFavoriteEvent,
+  getFavoriteEvents,
 } from "../controllers/UserController.js";
-import { authMiddleware } from "../middleware/auth.js";
+import { authMiddleware, isGucMember } from "../middleware/auth.js";
 import { get } from "http";
 
 const router = express.Router();
@@ -64,8 +67,14 @@ router.post(
   authMiddleware, // Protects the route
   sendWorkshopCertificates
 );
+// Favorites routes
+router.post('/favorites', authMiddleware, isGucMember, addFavoriteEvent);
+router.delete('/favorites/:eventId', authMiddleware, isGucMember, removeFavoriteEvent);
+router.get('/favorites', authMiddleware, isGucMember, getFavoriteEvents);
 
 // get details of a user with their id
+// IMPORTANT: This parameterized route must be last to avoid capturing other GET routes.
 router.get("/:id", authMiddleware, getUserById);
+
 
 export default router;

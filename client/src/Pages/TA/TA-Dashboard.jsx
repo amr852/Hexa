@@ -28,6 +28,19 @@ function TADashboard() {
       icon: <CalendarCheck size={28} weight="duotone" />,
       actionText: "Registered Events",
       onClick: () => navigate("/my-registrations"),
+    },{
+          title: "Vendor Polls",
+          desc: "Vote for vendor booths.",
+          icon: <Storefront size={28} weight="duotone" />,
+          actionText: "View Polls",
+          onClick: () => navigate("/polls"),
+        },
+    {
+      title: "My Favorites",
+      desc: "View your favorite events.",
+      icon: <Activity size={28} weight="duotone" />,
+      actionText: "View Favorites",
+      onClick: () => navigate("/my-favorites"),
     },
     {
       title: "Gym Schedule",

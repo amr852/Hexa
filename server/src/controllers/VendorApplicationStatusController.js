@@ -16,6 +16,11 @@ export const acceptApplication = async (req, res, next) => {
     if (!application) {
       return res.status(404).json({ message: "Application not found" });
     }
+    if (application.status === 'in_poll') {
+  return res.status(400).json({
+      message: "Application is currently in a poll and cannot be manually accepted/rejected."
+  });
+}
 
     if (application.status === "accepted") {
       return res
@@ -27,6 +32,7 @@ export const acceptApplication = async (req, res, next) => {
     application.status = "accepted";
     application.reviewedBy = req.user.id;
     application.reviewedAt = new Date();
+    application.currentPollId = null;
 
     let updatedEvent = null;
 
@@ -54,7 +60,12 @@ export const acceptApplication = async (req, res, next) => {
         organizerType: "vendor",
         startDate,
         endDate,
-        location: { room: application.location },
+        location: { 
+        campus: null,
+        building: null,
+        room: application.location,
+        city: null
+    },
         status: "approved",
         vendors: [application.vendor], // ✅ vendor automatically added to vendors array
       });
@@ -96,11 +107,17 @@ export const rejectApplication = async (req, res, next) => {
     if (!application) {
       return res.status(404).json({ message: 'Application not found' });
     }
+    if (application.status === 'in_poll') {
+  return res.status(400).json({
+      message: "Application is currently in a poll and cannot be manually accepted/rejected."
+  });
+}
 
     application.status = 'rejected';
     application.rejectionReason = rejectionReason;
     application.reviewedBy = req.user.id;
     application.reviewedAt = new Date();
+    application.currentPollId = null;
     await application.save();
 
     res.status(200).json({ message: 'Application rejected successfully', application });

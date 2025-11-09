@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import Header from '../../components/Header';
 import EventCard from '../../components/EventCard';
 import './Events.css';
@@ -12,11 +13,13 @@ const Events = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [query, setQuery] = useState('');
+  const [favoriteIds, setFavoriteIds] = useState(new Set());
   const [type, setType] = useState('');
   const [location, setLocation] = useState('');
   const [date, setDate] = useState('');
   const [sortOrder, setSortOrder] = useState('newest');
   const user = JSON.parse(localStorage.getItem("user")) || {};
+  const allowedToFavorite = ['student', 'staff', 'ta', 'professor'].includes(user?.role);
 
   const fetchEvents = useCallback(async () => {
     setLoading(true);
@@ -25,12 +28,28 @@ const Events = () => {
       const headers = {
         Authorization: `Bearer ${token}`,
       };
-      const [trips, bazaars, conferences, workshops, booths] = await Promise.all([
+
+      const mainEventPromises = [
         axios.get('http://localhost:3000/api/trips', { headers }),
         axios.get('http://localhost:3000/api/bazaar', { headers }),
         axios.get('http://localhost:3000/api/events-office/conference', { headers }),
         axios.get('http://localhost:3000/api/events-office/workshops', { headers }),
-        axios.get('http://localhost:3000/api/events-office/booths', { headers })
+        axios.get('http://localhost:3000/api/events-office/booths', { headers }),
+      ];
+      
+      let favoritesPromise = Promise.resolve({ data: { favorites: [] } }); // Default to an empty array
+      if (allowedToFavorite) {
+        favoritesPromise = axios.get('http://localhost:3000/api/users/favorites', { headers })
+          .catch(error => {
+            // Log the error but don't re-throw, so Promise.all doesn't fail
+            console.warn("Failed to fetch user favorites (expected for some roles):", error.response?.data?.message || error.message);
+            return { data: { favorites: [] } }; // Return empty data on error
+          });
+      }
+
+      const [trips, bazaars, conferences, workshops, booths, favoritesRes] = await Promise.all([
+        ...mainEventPromises,
+        favoritesPromise
       ]);
 
       const allEvents = [
@@ -40,10 +59,13 @@ const Events = () => {
         ...(workshops.data.data || [])
           .filter(event => event.status === 'approved') // Only show approved workshops
           .map(event => ({ ...event, type: 'workshop' })),
-        ...(booths.data.data || []).map(event => ({ ...event, type: 'booth' }))
-      ];
+        ...(booths.data.data || []).map(event => ({ ...event, type: 'booth' })),
+      ].filter(event => !event.isArchived) // Exclude archived events from the main view
+       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      
 
       setEvents(allEvents);
+      setFavoriteIds(new Set(favoritesRes.data.favorites.map(fav => fav._id)));
     } catch (err) {
       setError('Failed to fetch events. Please try again later.');
       console.error(err);
@@ -96,6 +118,34 @@ const Events = () => {
 
   const handleEventUpdate = () => {
     fetchEvents();
+  };
+
+  const handleExportRegistrations = async (eventId, eventTitle) => {
+    if (!['events_office', 'admin'].includes(user.role)) return;
+
+    const token = localStorage.getItem("token");
+    try {
+      const response = await axios.get(`http://localhost:3000/api/events-office/events/${eventId}/registrations/export`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob', // Important: tells axios to expect binary data
+      });
+
+      // Create a URL for the blob data
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      
+      // Sanitize title for filename
+      const safeTitle = eventTitle.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+      link.setAttribute('download', `registrations_${safeTitle}.xlsx`);
+      
+      document.body.appendChild(link);
+      link.click();
+      link.remove(); // Clean up
+      toast.success("Registrations exported successfully!");
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'No registrations found for this event.');
+    }
   };
 
   const handleBackNavigation = () => {
@@ -214,6 +264,8 @@ const Events = () => {
                 userRole={user.role}
                 onDelete={handleEventDelete}
                 onUpdate={handleEventUpdate}
+                isInitiallyFavorite={favoriteIds.has(event._id)}
+                onExport={handleExportRegistrations} // Pass the export handler
               />
             ))
           )}

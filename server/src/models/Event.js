@@ -32,6 +32,7 @@ const EventSchema = new Schema({
   status: { type: String, enum: ['change-requested','draft','pending','approved','published','cancelled', 'rejected'], default: 'draft' },
   vendors: [{ type: Schema.Types.ObjectId, ref: 'User' }],
   participants: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+  isArchived: { type: Boolean, default: false },
   documents: [{ type: Schema.Types.ObjectId, ref: 'Document' }],
   approvals: [ApprovalSchema],
   polls: [{ type: Schema.Types.ObjectId, ref: 'Poll' }],
@@ -39,6 +40,7 @@ const EventSchema = new Schema({
   avgRating: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
+  allowedRoles: {type: [String],default: [] },
   meta: { type: Schema.Types.Mixed }
 });
 

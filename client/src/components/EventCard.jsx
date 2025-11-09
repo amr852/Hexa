@@ -19,9 +19,9 @@ const EVENT_TYPE_COLORS = {
   other: '#7f8c8d'
 };
 
-const capitalize = (str) => str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
+const capitalize = (str) => (str ? str.charAt(0).toUpperCase() + str.slice(1) : '');
 
-const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
+const EventCard = ({ event, userRole, onDelete, onUpdate, onUnfavorite, onExport, isInitiallyFavorite = false, isArchivedView = false }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
@@ -31,6 +31,7 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
   const [showRatingsModal, setShowRatingsModal] = useState(false);   // State for ratings modal
   const [comments, setComments] = useState([]);                     // State for comments data
   const [ratings, setRatings] = useState([]);                       // State for ratings data
+  const [isFavorite, setIsFavorite] = useState(isInitiallyFavorite);
 
   const user = JSON.parse(localStorage.getItem("user")) || {};
   const stripe = useStripe();
@@ -141,6 +142,61 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     }
   };
 
+  const handleArchive = async () => {
+    if (!window.confirm('Are you sure you want to archive this event? This will hide it from the main events view.')) {
+      return;
+    }
+    try {
+      const token = localStorage.getItem("token");
+      await axios.put(`http://localhost:3000/api/events-office/events/${event._id}/archive`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success('Event archived successfully!');
+      // Use the onDelete prop to immediately remove the card from the UI
+      if (onDelete) {
+        onDelete(event._id);
+      }
+    } catch (error) {
+      console.error("Failed to archive event:", error);
+      toast.error(error.response?.data?.message || "Could not archive the event.");
+    }
+  };
+
+  const handleToggleFavorite = async () => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      toast.error("You must be logged in to favorite an event.");
+      return;
+    }
+
+    // Optimistically update the UI
+    setIsFavorite(!isFavorite);
+
+    try {
+      if (!isFavorite) {
+        // Add to favorites
+        await axios.post('http://localhost:3000/api/users/favorites', { eventId: event._id }, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        toast.success('Added to favorites!');
+      } else {
+        // Remove from favorites
+        await axios.delete(`http://localhost:3000/api/users/favorites/${event._id}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        toast.info('Removed from favorites.');
+        // If onUnfavorite callback is provided, call it to remove the card from the UI
+        if (onUnfavorite) {
+          onUnfavorite(event._id);
+        }
+      }
+    } catch (error) {
+      // Revert UI on error
+      setIsFavorite(isFavorite);
+      console.error("Failed to update favorites:", error);
+      toast.error(error.response?.data?.message || "Could not update favorites.");
+    }
+  };
 
 
   const handleEdit = () => {
@@ -285,10 +341,13 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     }
   };
 
+  const isUserRoleAllowed = !event.allowedRoles || event.allowedRoles.length === 0 || event.allowedRoles.includes(userRole);
+
   const canRegister =
     ['student', 'staff', 'ta', 'professor'].includes(userRole) &&
     ['trip', 'workshop'].includes(type) &&
-    eventStatus === 'upcoming';
+    eventStatus === 'upcoming' &&
+    isUserRoleAllowed;
 
   const details = [
     { label: 'Title', value: event.title },
@@ -302,6 +361,7 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     { label: 'Price', value: event.price ? `${event.price} ${event.currency || 'EGP'}` : 'Free' },
     { label: 'Organizer', value: type === 'workshop' && event.organizer ? `${event.organizer.firstName} ${event.organizer.lastName}` : event.organizerType },
     { label: 'Status', value: capitalize(event.status) },
+    { label: 'Available For', value: event.allowedRoles && event.allowedRoles.length > 0 ? event.allowedRoles.map(capitalize).join(', ') : 'All GUC Members' },
     { label: 'Registration Deadline', value: event.meta?.registrationDeadline && new Date(event.meta.registrationDeadline).toLocaleString() },
   ].filter(d => d.value);
 
@@ -339,6 +399,18 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
             {(userRole === 'admin' || userRole === 'events_office') && (
               <button className="event-delete-btn" onClick={handleDelete}>Delete</button>
             )}
+            {/* Archive button for Events Office on passed events */}
+            {userRole === 'events_office' && eventStatus === 'passed' && !isArchivedView && (
+              <button className="event-archive-btn" onClick={handleArchive}>
+                Archive
+              </button>
+            )}
+            {/* Export button for Events Office (not for conferences) */}
+            {userRole === 'events_office' && event.type !== 'conference' && onExport && (
+              <button className="event-export-btn" onClick={() => onExport(event._id, event.title)}>
+                Export
+              </button>
+            )}
             {canRegister && (
               <button 
                 className="event-register-btn" 
@@ -348,6 +420,14 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
               </button>
             )}
           </div>
+          {/* Favorite Button for GUC members */}
+          {['student', 'staff', 'ta', 'professor'].includes(userRole) && (
+            <button 
+              className={`event-favorite-btn ${isFavorite ? 'favorited' : ''}`} 
+              onClick={handleToggleFavorite}>
+              {isFavorite ? '★ Favorited' : '☆ Favorite'}
+            </button>
+          )}
           <button
             className="event-expand-btn"
             onClick={() => {
@@ -441,7 +521,7 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
                       ))}
                     </div>
                   ) : (
-                    <p style={{ color: '#718096' }}>No vendors registered yet.</p>
+                    <p style={{ color: '#718096' }}>There are no participating vendors for this event yet.</p>
                   )}
                 </div>
               )}

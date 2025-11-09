@@ -1,6 +1,9 @@
 import Event from "../models/Event.js";
 import Registration from "../models/Registration.js";
 import mongoose from 'mongoose';
+import User from "../models/User.js";
+import Notification from "../models/Notification.js";
+
 /**
  * Create Workshop
  */
@@ -25,7 +28,8 @@ export const createWorkshop = async (req, res, next) => {
       professors,
       budget,
       fundingSource,
-      resources
+      resources,
+      allowedRoles 
     } = req.body;
 
     // --- Validation ---
@@ -68,6 +72,7 @@ export const createWorkshop = async (req, res, next) => {
       location,
       capacity,
       spotsRemaining: capacity,
+      allowedRoles, 
       status: "pending",
       meta: {
         startTime,
@@ -83,6 +88,29 @@ export const createWorkshop = async (req, res, next) => {
     });
 
     await newWorkshop.save();
+
+    // --- Create notifications for Events Office ---
+    try {
+      const eventsOfficeUsers = await User.find({ role: 'events_office' }).select('_id');
+      const professorName = `${req.user.firstName} ${req.user.lastName}`;
+
+      if (eventsOfficeUsers.length > 0) {
+        const notifications = eventsOfficeUsers.map(officeUser => ({
+          user: officeUser._id,
+          type: 'workshop_submission',
+          title: 'New Workshop Request',
+          message: `Professor ${professorName} has submitted a new workshop titled "${newWorkshop.title}" for approval.`,
+          data: {
+            workshopId: newWorkshop._id,
+            link: '/events-office/workshops' // Link to the management page
+          }
+        }));
+        await Notification.insertMany(notifications);
+      }
+    } catch (notificationError) {
+      console.error("Failed to create workshop submission notifications:", notificationError);
+    }
+
     res.status(201).json({
       message: "✅ Workshop created successfully",
       workshop: newWorkshop
@@ -134,7 +162,8 @@ export const editWorkshop = async (req, res, next) => {
       "location",
       "capacity",
       "registrationDeadline",
-      "meta"
+      "meta",
+      "allowedRoles"
     ];
 
     // --- Filter only allowed fields ---
@@ -230,15 +259,25 @@ export const deleteWorkshop = async (req, res, next) => {
       return res.status(403).json({ message: "Access denied. Professors only." });
     }
     const {workshopId} = req.params;
-    const workshop = await Event.findOneAndDelete({
+
+    // Find the workshop first to check its status
+    const workshop = await Event.findOne({
       _id: workshopId,
       organizer: req.user.id,
       type: "workshop"
-    })
-    if(!workshop){
-      return res.status(400).json({ message: "Workshop not Found or Does not exist" });
+    });
+
+    if (!workshop) {
+      return res.status(404).json({ message: "Workshop not found or you do not have permission to delete it." });
     }
-  res.json({ message: "✅ Workshop deleted successfully", workshop });
+
+    // Only allow deletion for workshops that are not yet approved
+    if (!['pending', 'change-requested'].includes(workshop.status)) {
+      return res.status(400).json({ message: `Cannot delete a workshop with status '${workshop.status}'.` });
+    }
+
+    await workshop.deleteOne();
+    res.json({ message: "✅ Workshop deleted successfully", workshop });
   } catch (err) {
     next(err);  
 }
