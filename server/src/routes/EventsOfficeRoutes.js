@@ -1,12 +1,14 @@
 import { Router } from "express";
 import {createConference ,getAllConferences ,getConference ,updateConference ,deleteConference} from "../controllers/ConferencesController.js";
-import { getWorkshops, getBooths, getVendorApplications, deleteEvent, archiveEvent, getArchivedEvents } from "../controllers/EventOfficeController.js";
+import { getWorkshops, getBooths, getVendorApplications, deleteEvent, archiveEvent, getArchivedEvents, getPendingVendorApplications } from "../controllers/EventOfficeController.js";
 import { authMiddleware, isEventsOffice } from "../middleware/auth.js";
-import { acceptApplication, rejectApplication } from "../controllers/VendorApplicationStatusController.js";
 import workshopStatusRoutes from './workshopRoutes.js'; // Import the workshop status routes
+import { acceptApplication, rejectApplication, } from '../controllers/VendorApplicationStatusController.js';
+ 
 
 const router = Router();
 
+router.get('/vendor-applications/pending', authMiddleware, isEventsOffice, getPendingVendorApplications);
 
 router.delete("/conference/:id", authMiddleware, isEventsOffice, deleteConference);
 router.patch("/conference/:id", authMiddleware, isEventsOffice, updateConference);

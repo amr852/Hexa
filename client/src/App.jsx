@@ -1,9 +1,3 @@
-// ✅ CLEAN REWRITE OF APP ROUTES WITH CORRECT GYM LOGIC
-// Rules:
-// - All GUC members can access /gymsessions (GymSessionView)
-// - ONLY events_office can access /gymsessions/manage (GymSession)
-// - Admin CANNOT access gym management
-
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
@@ -59,10 +53,14 @@ import SearchEvents from "./Pages/Conferences/SearchEvents.jsx";
 import GymSession from "./Pages/GymSession/GymSession.jsx";
 import GymSessionView from "./Pages/GymSession/GymSessionView.jsx";
 
+// Poll Pages
+import PollView from "./Pages/Poll/PollView.jsx"; // Members only
+import PollManagement from "./Pages/Poll/PollManagement.jsx"; // Events Office only
+
 // Components
 import Header from "./components/Header.jsx";
 
-// 🔐 Role Wrappers
+// ------------------ Role Guards ------------------
 const userRole = () => JSON.parse(localStorage.getItem("user"))?.role;
 
 const ProtectedRole = (roles, children) => {
@@ -76,17 +74,16 @@ const VendorRoute = ({ children }) => ProtectedRole(["vendor"], children);
 const TARoute = ({ children }) => ProtectedRole(["ta"], children);
 const StaffRoute = ({ children }) => ProtectedRole(["staff"], children);
 const EventsOfficeRoute = ({ children }) => ProtectedRole(["events_office"], children);
-const GucMemberRoute = ({ children }) => ProtectedRole(["student","staff","ta","professor","admin","events_office","vendor"], children);
+const GucMemberRoute = ({ children }) =>
+  ProtectedRole(["student","staff","ta","professor","admin","events_office","vendor"], children);
 
-
-// ✅ App Component
+// ------------------ App Component ------------------
 function App() {
   return (
     <>
       <ToastContainer position="top-right" autoClose={3000} theme="colored" />
-
       <Routes>
-        {/* Public */}
+        {/* Public Routes */}
         <Route path="/" element={<Navigate to="/login" />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/login" element={<Login />} />
@@ -94,66 +91,65 @@ function App() {
         <Route path="/account-not-verified" element={<AccountNotVerified />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password/:token" element={<ResetPassword />} />
-        
 
-        {/* Admin */}
+        {/* Admin Routes */}
         <Route path="/admin" element={<AdminRoute><Header /><AdminDashboard2 /></AdminRoute>} />
         <Route path="/admin/users" element={<AdminRoute><Header /><AllUsers /></AdminRoute>} />
         <Route path="/admindashboard" element={<AdminRoute><Header /><AdminDashboard /></AdminRoute>} />
 
-        {/* Professor */}
+        {/* Professor Routes */}
         <Route path="/professor-dashboard" element={<ProfessorRoute><Header /><ProfessorDashBoard /></ProfessorRoute>} />
         <Route path="/professor/workshops" element={<ProfessorRoute><Header /><MyWorkshops /></ProfessorRoute>} />
         <Route path="/professor/workshops/new" element={<ProfessorRoute><Header /><CreateWorkshop /></ProfessorRoute>} />
         <Route path="/professor/workshops/edit/:id" element={<ProfessorRoute><Header /><EditWorkshop /></ProfessorRoute>} />
 
-        {/* Student */}
+        {/* Student Routes */}
         <Route path="/student-dashboard" element={<StudentRoute><StudentDashboard /></StudentRoute>} />
         <Route path="/student/courts" element={<StudentRoute><Header /><ViewCourts /></StudentRoute>} />
 
-        {/* Vendor */}
+        {/* Vendor Routes */}
         <Route path="/vendor-dashboard" element={<VendorRoute><VendorDashboard /></VendorRoute>} />
 
-        {/* TA */}
+        {/* TA Routes */}
         <Route path="/ta-dashboard" element={<TARoute><TADashboard /></TARoute>} />
 
-        {/* Staff */}
+        {/* Staff Routes */}
         <Route path="/staff-dashboard" element={<StaffRoute><StaffDashboard /></StaffRoute>} />
 
-        {/* Events Office */}
+        {/* Events Office Routes */}
         <Route path="/eventsofficedashboard" element={<EventsOfficeRoute><EventsOfficeDashboard /></EventsOfficeRoute>} />
         <Route path="/create-event" element={<EventsOfficeRoute><CreateEventPage /></EventsOfficeRoute>} />
         <Route path="/events-office/workshops" element={<EventsOfficeRoute><Header /><ManageWorkshops /></EventsOfficeRoute>} />
         <Route path="/events-office/vendor-applications" element={<EventsOfficeRoute><Header /><ManageVendorApplications /></EventsOfficeRoute>} />
         <Route path="/events-office/archived-events" element={<EventsOfficeRoute><ArchivedEvents /></EventsOfficeRoute>} />
 
-        {/* Events for members */}
+        {/* Event Routes for Members */}
         <Route path="/events" element={<GucMemberRoute><Events /></GucMemberRoute>} />
         <Route path="/my-registrations" element={<GucMemberRoute><MyRegistrations /></GucMemberRoute>} />
         <Route path="/my-favorites" element={<GucMemberRoute><MyFavorites /></GucMemberRoute>} />
 
-        {/* Conferences */}
+        {/* Conference Routes for Members */}
         <Route path="/conferences" element={<GucMemberRoute><ConfDetails /></GucMemberRoute>} />
         <Route path="/conference/:id" element={<GucMemberRoute><Conferences /></GucMemberRoute>} />
 
-        {/* ✅ Gym */}
-        <Route
-          path="/gymsessions"
-          element={
-            <GucMemberRoute>
-              <GymSessionView />
-            </GucMemberRoute>
-          }
-        />
+        {/* Gym Routes */}
+        <Route path="/gymsessions" element={<GucMemberRoute><GymSessionView /></GucMemberRoute>} />
+        <Route path="/gymsessions/manage" element={<EventsOfficeRoute><GymSession /></EventsOfficeRoute>} />
 
-        <Route
-          path="/gymsessions/manage"
-          element={
-            <EventsOfficeRoute>
-              <GymSession />
-            </EventsOfficeRoute>
-          }
-        />
+        {/* Poll Routes */}
+        {/* Members can view and vote */}
+        <Route path="/polls/event/:eventId" element={<GucMemberRoute><PollView /></GucMemberRoute>} />
+        <Route path="/polls/:pollId" element={<GucMemberRoute><PollView /></GucMemberRoute>} />
+        <Route path="/polls" element={<GucMemberRoute><PollView /></GucMemberRoute>} />
+        {/* Event Officers manage polls */}
+       <Route 
+  path="/events-office/polls" 
+  element={
+    <EventsOfficeRoute>
+      <PollManagement />
+    </EventsOfficeRoute>
+  } 
+/>
 
         {/* Access Denied */}
         <Route path="/access-denied" element={<AccessDenied />} />

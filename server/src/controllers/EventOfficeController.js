@@ -124,3 +124,27 @@ export const getArchivedEvents = async (req, res, next) => {
     next(error);
   }
 };
+// In EventOfficeController.js - ADD THIS NEW FUNCTION
+
+export async function getPendingVendorApplications(req, res) {
+  try {
+    const applications = await VendorApplication.find({
+      status: { $in: ['pending', 'in_poll'] }
+    })
+      .populate({
+        path: 'vendor',
+        select: 'firstName lastName vendorProfile.companyName email'
+      })
+      .populate('bazaar', 'title startDate location')
+      .populate('currentPollId', 'question status')
+      .sort({ appliedAt: -1 });
+
+    res.status(200).json({
+      message: 'Pending vendor applications fetched successfully',
+      total: applications.length,
+      applications: applications,
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching pending vendor applications', error: error.message });
+  }
+}

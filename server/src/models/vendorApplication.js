@@ -46,7 +46,7 @@ const VendorApplicationSchema = new Schema({
   },
   status: { 
     type: String, 
-    enum: ['pending', 'accepted', 'rejected'], 
+    enum: ['pending', 'in_poll', 'accepted', 'rejected'], 
     default: 'pending' 
   },
   appliedAt: { 
@@ -62,7 +62,12 @@ const VendorApplicationSchema = new Schema({
   },
   rejectionReason: { 
     type: String 
-  }
+  },
+  currentPollId: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: 'Poll',
+  default: null
+}
 });
 
 // Validate that bazaar applications have a bazaar reference

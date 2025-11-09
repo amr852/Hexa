@@ -29,13 +29,19 @@ function EventsOfficeDashboard() {
       icon: <Buildings size={28} weight="duotone" />,
       actionText: "Create Event",
       onClick: () => navigate("/create-event"),
-    },
+    },{
+  title: "Poll Management",
+  desc: "Manage vendor polls for events and bazaars.",
+  icon: <Activity size={28} weight="duotone" />,
+  actionText: "Manage Polls",
+  onClick: () => navigate("/events-office/polls")
+},
    {
     title: "Gym Sessions",
     desc: "Create or View gym sessions",
     icon: <Activity size={28} weight="duotone" />,
     actionText: "Manage Gym Sessions",
-    onClick: () => navigate("/gymsessions/manage"), // ✅ CORRECT PATH
+    onClick: () => navigate("/gymsessions/manage"), 
 },
     {
       title: "Professor Workshops Requests",
