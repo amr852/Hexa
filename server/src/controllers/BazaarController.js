@@ -3,7 +3,7 @@ import Event from "../models/Event.js";
 export async function createBazaar(req, res) {
   try {
     // ✅ Destructure the full body, including the nested meta object
-    const { name, startdate, enddate, location, short_description, meta } = req.body;
+    const { name, startdate, enddate, location, short_description, meta, allowedRoles} = req.body;
     
     const bazaar = await Event.create({
       title: name,
@@ -14,6 +14,7 @@ export async function createBazaar(req, res) {
       type: 'bazaar',
       organizer: req.user.id,
       meta: meta, // ✅ Pass the received meta object directly
+      allowedRoles: allowedRoles,
       status: 'published',
     });
     
@@ -69,7 +70,7 @@ export async function updateBazaar(req, res) {
 
     const allowedFields = [
       'title', 'description', 'startDate', 'endDate', 'location',
-      'capacity', 'price', 'currency', 'status', 'meta'
+      'capacity', 'price', 'currency', 'status', 'meta', 'allowedRoles'
     ];
 
     const updateData = Object.fromEntries(

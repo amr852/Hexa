@@ -124,7 +124,7 @@ const Events = () => {
       
       document.body.appendChild(link);
       link.click();
-      link.remove(); // Clean up
+      link.remove();
       toast.success("Registrations exported successfully!");
     } catch (err) {
       toast.error(err.response?.data?.message || 'No registrations found for this event.');

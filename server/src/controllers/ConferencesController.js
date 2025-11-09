@@ -22,6 +22,7 @@ const ConferenceSchema = Joi.object({
   budget: Joi.number().positive().required(),
   sourceFund: Joi.string().valid("external", "GUC").required(),
   extras: Joi.string().required(),
+  allowedRoles: Joi.array().items(Joi.string()).optional(),
 });
  
 export async function createConference(req, res, next) {
@@ -29,7 +30,7 @@ export async function createConference(req, res, next) {
     const { value, error } = ConferenceSchema.validate(req.body );
     if (error) return res.status(400).json({ message: error.message });
     
-    const { title, startdate, enddate, time, shortDesc, fullAgenda, link, budget, sourceFund, extras } = value;
+    const { title, startdate, enddate, time, shortDesc, fullAgenda, link, budget, sourceFund, extras , allowedRoles } = value;
     
     const doc = await Event.create({ 
       title: title,
@@ -38,6 +39,7 @@ export async function createConference(req, res, next) {
       description: shortDesc,
       type: 'conference',
       organizer: req.user.id,
+      allowedRoles: allowedRoles,
       meta: {
         time: time,
         fullAgenda: fullAgenda,
