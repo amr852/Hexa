@@ -3,7 +3,7 @@ import Event from '../models/Event.js';
 export async function acceptWorkshop(req,res){
   try {
     const { id } = req.params;
-    const { allowedRoles } = req.body; // ✅ Expecting an array of roles
+    const { allowedRoles } = req.body;
     const approverId = req.user?._id;
     
     const workshop = await Event.findById(id);
@@ -18,8 +18,7 @@ export async function acceptWorkshop(req,res){
     
     // Update status and allowedRoles
     workshop.status = 'approved';
-    // ✅ Only update roles if a non-empty array is provided by the Events Office.
-    // This preserves the professor's original selection if the approver doesn't override it.
+    
     if (Array.isArray(allowedRoles) && allowedRoles.length > 0) {
       workshop.allowedRoles = allowedRoles;
     }

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import "./GymSessionView.css";
+import { useNavigate } from 'react-router-dom';
 
 const API_BASE_URL = "http://localhost:3000/api/gym-sessions";
 
@@ -16,6 +17,7 @@ const formatDateTime = (date, time) => {
 };
 
 function SessionRegistrationView() {
+  const navigate = useNavigate();
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -24,7 +26,8 @@ function SessionRegistrationView() {
 
   // Get auth details from localStorage
   const token = typeof localStorage !== 'undefined' ? localStorage.getItem("token") : null;
-  const currentUserId = typeof localStorage !== 'undefined' ? localStorage.getItem("userId") : null;
+  const user = typeof localStorage !== 'undefined' ? JSON.parse(localStorage.getItem("user")) || {} : {};
+  const currentUserId = user?._id || (typeof localStorage !== 'undefined' ? localStorage.getItem("userId") : null);
 
   // Fetch all sessions
   const fetchSessions = async () => {
@@ -131,9 +134,46 @@ function SessionRegistrationView() {
       </div>
     );
   }
+  const handleBackNavigation = () => {
+    // Navigate to the appropriate dashboard based on user role for a more reliable UX
+    switch (user.role) {
+      case 'admin':
+        navigate('/admin');
+        break;
+      case 'events_office':
+        navigate('/eventsofficedashboard');
+        break;
+      case 'professor':
+        navigate('/professor-dashboard');
+        break;
+      case 'student':
+        navigate('/student-dashboard');
+        break;
+      case 'vendor':
+        navigate('/vendor-dashboard');
+        break;
+      case 'ta':
+        navigate('/ta-dashboard');
+        break;
+      case 'staff':
+        navigate('/staff-dashboard');
+        break;
+      default:
+        // Fallback for other roles or if history is preferred
+        navigate(-1);
+    }
+  };
 
   return (
     <div className="session-dashboard">
+      <button 
+          className="events-back-button" 
+          onClick={handleBackNavigation}
+          aria-label="Go back"
+        >
+          ← Back
+        </button>
+      
       <h1>Gym Sessions</h1>
 
       {/* Success Message */}
