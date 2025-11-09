@@ -277,3 +277,45 @@
     font-size: 0.8125rem;
   }
 }
+/* Export Button - Add this to your CSS file */
+.export-button {
+  margin-left: auto;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: white;
+  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.export-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(17, 153, 142, 0.4);
+}
+
+/* Update report-header to use flexbox properly */
+.report-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 640px) {
+  .report-header {
+    flex-wrap: wrap;
+  }
+  
+  .export-button {
+    margin-left: 0;
+    width: 100%;
+    justify-content: center;
+  }
+}

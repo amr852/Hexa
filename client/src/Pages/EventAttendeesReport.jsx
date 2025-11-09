@@ -34,7 +34,6 @@ export default function AttendeesReport() {
 
   const fetchFilterOptions = async () => {
     try {
-      // Get token from localStorage (adjust key name if different)
       const token = localStorage.getItem('token');
       
       const res = await fetch('/api/reports/filter-options', {
@@ -66,7 +65,6 @@ export default function AttendeesReport() {
       if (filters.startDate) params.append('startDate', filters.startDate);
       if (filters.endDate) params.append('endDate', filters.endDate);
       
-      // Get token from localStorage (adjust key name if different)
       const token = localStorage.getItem('token');
       
       const res = await fetch(`/api/reports/attendees?${params}`, {
@@ -106,6 +104,52 @@ export default function AttendeesReport() {
     });
   };
 
+  // Export to CSV function
+  const exportToCSV = () => {
+    if (!report || !report.events || report.events.length === 0) {
+      alert('No data to export');
+      return;
+    }
+
+    // CSV Headers
+    const headers = ['Event Title', 'Event Type', 'Event Date', 'Attendees Count'];
+    
+    // CSV Rows
+    const rows = report.events.map(event => [
+      `"${event.title}"`, // Wrap in quotes to handle commas in titles
+      event.type.charAt(0).toUpperCase() + event.type.slice(1),
+      event.startDate ? new Date(event.startDate).toLocaleDateString() : 'N/A',
+      event.attendeesCount
+    ]);
+
+    // Add summary row
+    rows.push([]);
+    rows.push(['Summary', '', '', '']);
+    rows.push(['Total Events', report.eventsCount, '', '']);
+    rows.push(['Total Attendees', report.totalAttendees, '', '']);
+
+    // Combine headers and rows
+    let csvContent = headers.join(',') + '\n';
+    rows.forEach(row => {
+      csvContent += row.join(',') + '\n';
+    });
+
+    // Create blob and download
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    
+    // Generate filename with date
+    const date = new Date().toISOString().split('T')[0];
+    link.download = `attendees_report_${date}.csv`;
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="report-container">
       <div className="report-wrapper">
@@ -114,6 +158,13 @@ export default function AttendeesReport() {
             ← Back
           </button>
           <h1 className="report-title">Event Attendees Report</h1>
+          
+          {/* Export Button */}
+          {!loading && report && report.events.length > 0 && (
+            <button onClick={exportToCSV} className="export-button">
+              📥 Export CSV
+            </button>
+          )}
         </div>
 
         {/* Filters */}
