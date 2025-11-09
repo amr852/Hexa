@@ -56,6 +56,15 @@ export const registerForEvent = async (req, res, next) => {
       });
     }
 
+    // 4. ✅ Check if user's role is allowed
+    if (event.allowedRoles && event.allowedRoles.length > 0) {
+      if (!event.allowedRoles.includes(req.user.role)) {
+        return res.status(403).json({
+          message: `This event is only available for the following roles: ${event.allowedRoles.join(', ')}.`
+        });
+      }
+    }
+
     // 4. Check if registration is still open and event is valid
     const now = new Date();
     

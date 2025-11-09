@@ -1,6 +1,8 @@
 import Event from '../models/Event.js';
 import VendorApplication from '../models/vendorApplication.js';
 import Registration from '../models/Registration.js';
+import xlsx from 'xlsx';
+import dayjs from 'dayjs';
 
 export async function getWorkshops (req, res) {
   try {
@@ -100,6 +102,98 @@ export const archiveEvent = async (req, res, next) => {
     await event.save();
 
     res.status(200).json({ message: 'Event archived successfully.', event });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Export registrations for a specific event to an XLSX file.
+ * @route   GET /api/events-office/events/:id/registrations/export
+ * @access  Private (Events Office)
+ */
+export const exportEventRegistrations = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const event = await Event.findById(id);
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found.' });
+    }
+
+    // As per the requirement, do not export for conferences
+    if (event.type === 'conference') {
+      return res
+        .status(400)
+        .json({ message: 'Export is not available for conferences.' });
+    }
+
+    // Find all registrations for this event and populate user details
+    const registrations = await Registration.find({ event: id }).populate(
+      'user',
+      'firstName lastName email gucId'
+    );
+
+    if (registrations.length === 0) {
+      return res
+        .status(404)
+        .json({ message: 'No registrations found for this event.' });
+    }
+
+    // Prepare data for the XLSX sheet
+    const dataForSheet = registrations.map((reg) => ({
+      'First Name': reg.user?.firstName || 'N/A',
+      'Last Name': reg.user?.lastName || 'N/A',
+      Email: reg.user?.email || 'N/A',
+      'GUC ID': reg.user?.gucId || 'N/A',
+      'Registered At': dayjs(reg.registeredAt).format('YYYY-MM-DD HH:mm:ss'),
+    }));
+
+    // Create workbook and sheet
+    const workbook = xlsx.utils.book_new();
+    const worksheet = xlsx.utils.json_to_sheet(dataForSheet);
+
+    // Auto-size columns based on content length
+    const columnWidths = Object.keys(dataForSheet[0]).map((key) => ({
+      wch: Math.max(
+        key.length + 2,
+        ...dataForSheet.map((r) => (r[key] ? r[key].toString().length : 0))
+      ),
+    }));
+    worksheet['!cols'] = columnWidths;
+
+    // Bold header row
+    const range = xlsx.utils.decode_range(worksheet['!ref']);
+    for (let C = range.s.c; C <= range.e.c; ++C) {
+      const cellAddress = xlsx.utils.encode_cell({ r: 0, c: C });
+      const cell = worksheet[cellAddress];
+      if (cell && cell.s) {
+        cell.s.font = { bold: true };
+      } else if (cell) {
+        cell.s = { font: { bold: true } };
+      }
+    }
+
+    // Append sheet to workbook
+    xlsx.utils.book_append_sheet(workbook, worksheet, 'Registrations');
+
+    // Generate buffer
+    const buffer = xlsx.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+
+    // Sanitize file name
+    const safeTitle = event.title.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+
+    // Set headers for download
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="registrations_${safeTitle}_${id}.xlsx"`
+    );
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+
+    res.status(200).send(buffer);
   } catch (error) {
     next(error);
   }

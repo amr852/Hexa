@@ -17,7 +17,7 @@ const EVENT_TYPE_COLORS = {
 
 const capitalize = (str) => (str ? str.charAt(0).toUpperCase() + str.slice(1) : '');
 
-const EventCard = ({ event, userRole, onDelete, onUpdate, onUnfavorite, isInitiallyFavorite = false, isArchivedView = false }) => {
+const EventCard = ({ event, userRole, onDelete, onUpdate, onUnfavorite, onExport, isInitiallyFavorite = false, isArchivedView = false }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
@@ -250,10 +250,13 @@ const EventCard = ({ event, userRole, onDelete, onUpdate, onUnfavorite, isInitia
     }
   };
 
+  const isUserRoleAllowed = !event.allowedRoles || event.allowedRoles.length === 0 || event.allowedRoles.includes(userRole);
+
   const canRegister =
     ['student', 'staff', 'ta', 'professor'].includes(userRole) &&
     ['trip', 'workshop'].includes(type) &&
-    eventStatus === 'upcoming';
+    eventStatus === 'upcoming' &&
+    isUserRoleAllowed;
 
   const details = [
     { label: 'Title', value: event.title },
@@ -267,6 +270,7 @@ const EventCard = ({ event, userRole, onDelete, onUpdate, onUnfavorite, isInitia
     { label: 'Price', value: event.price ? `${event.price} ${event.currency || 'EGP'}` : 'Free' },
     { label: 'Organizer', value: type === 'workshop' && event.organizer ? `${event.organizer.firstName} ${event.organizer.lastName}` : event.organizerType },
     { label: 'Status', value: capitalize(event.status) },
+    { label: 'Available For', value: event.allowedRoles && event.allowedRoles.length > 0 ? event.allowedRoles.map(capitalize).join(', ') : 'All GUC Members' },
     { label: 'Registration Deadline', value: event.meta?.registrationDeadline && new Date(event.meta.registrationDeadline).toLocaleString() },
   ].filter(d => d.value);
 
@@ -308,6 +312,12 @@ const EventCard = ({ event, userRole, onDelete, onUpdate, onUnfavorite, isInitia
             {userRole === 'events_office' && eventStatus === 'passed' && !isArchivedView && (
               <button className="event-archive-btn" onClick={handleArchive}>
                 Archive
+              </button>
+            )}
+            {/* Export button for Events Office (not for conferences) */}
+            {userRole === 'events_office' && event.type !== 'conference' && onExport && (
+              <button className="event-export-btn" onClick={() => onExport(event._id, event.title)}>
+                Export
               </button>
             )}
             {canRegister && (
@@ -403,7 +413,7 @@ const EventCard = ({ event, userRole, onDelete, onUpdate, onUnfavorite, isInitia
                       ))}
                     </div>
                   ) : (
-                    <p style={{ color: '#718096' }}>No vendors registered yet.</p>
+                    <p style={{ color: '#718096' }}>There are no participating vendors for this event yet.</p>
                   )}
                 </div>
               )}

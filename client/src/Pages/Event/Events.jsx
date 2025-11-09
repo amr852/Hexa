@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import Header from '../../components/Header';
 import EventCard from '../../components/EventCard';
 import './Events.css';
@@ -102,6 +103,34 @@ const Events = () => {
     fetchEvents();
   };
 
+  const handleExportRegistrations = async (eventId, eventTitle) => {
+    if (!['events_office', 'admin'].includes(user.role)) return;
+
+    const token = localStorage.getItem("token");
+    try {
+      const response = await axios.get(`http://localhost:3000/api/events-office/events/${eventId}/registrations/export`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob', // Important: tells axios to expect binary data
+      });
+
+      // Create a URL for the blob data
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      
+      // Sanitize title for filename
+      const safeTitle = eventTitle.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+      link.setAttribute('download', `registrations_${safeTitle}.xlsx`);
+      
+      document.body.appendChild(link);
+      link.click();
+      link.remove(); // Clean up
+      toast.success("Registrations exported successfully!");
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'No registrations found for this event.');
+    }
+  };
+
   const handleBackNavigation = () => {
     // Navigate to the appropriate dashboard based on user role for a more reliable UX
     switch (user.role) {
@@ -200,6 +229,7 @@ const Events = () => {
                 onDelete={handleEventDelete}
                 onUpdate={handleEventUpdate}
                 isInitiallyFavorite={favoriteIds.has(event._id)}
+                onExport={handleExportRegistrations} // Pass the export handler
               />
             ))
           )}

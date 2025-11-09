@@ -7,6 +7,7 @@ import "./CreateWorkshop.css";
 export default function CreateWorkshop() {
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
+  const [allowedRoles, setAllowedRoles] = useState([]);
 
   const [form, setForm] = useState({
     title: "",
@@ -45,6 +46,7 @@ export default function CreateWorkshop() {
     try {
       const formattedData = {
         ...form,
+        allowedRoles: allowedRoles,
         startDate: `${form.startDate}T${form.startTime}:00`,
         endDate: `${form.endDate}T${form.endTime}:00`,
         professors: form.professors.split(",").map((p) => p.trim()),

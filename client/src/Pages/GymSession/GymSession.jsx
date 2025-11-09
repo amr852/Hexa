@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 // --- START: CUSTOM CSS STYLES (Replaces Tailwind and simulates GymSession.css) ---
 // Using CSS variables for color consistency defined in the original component
@@ -41,6 +42,16 @@ const CustomStyles = () => (
         font-weight: 800; /* font-extrabold */
         color: var(--eo-primary);
     }
+    .btn-back {
+        display: inline-block;
+        margin-bottom: 1rem;
+        font-weight: 500;
+        color: #4b5563; /* text-gray-600 */
+    }
+    .btn-back:hover {
+        color: #1f2937; /* text-gray-800 */
+    }
+
     .btn-accent {
         padding: 0.5rem 1.5rem;
         border-radius: 0.75rem; /* rounded-xl */
@@ -353,6 +364,7 @@ function GymSession() {
   const [showModal, setShowModal] = useState(false);
   const [editingSession, setEditingSession] = useState(null);
   const [filterStatus, setFilterStatus] = useState("all");
+  const navigate = useNavigate();
 
   const token = localStorage.getItem("token");
   const user = JSON.parse(localStorage.getItem("user"));
@@ -528,6 +540,13 @@ function GymSession() {
     <div className="app-container">
       <CustomStyles /> {/* Renders the CSS styles */}
       <div className="content-wrapper">
+        {/* Back Button */}
+        <button 
+          className="btn-back" 
+          onClick={() => navigate('/eventsofficedashboard')}
+        >
+          ← Back to Dashboard
+        </button>
         {/* Header */}
         <div className="header-main">
           <h1 className="header-title">Gym Sessions Management</h1>

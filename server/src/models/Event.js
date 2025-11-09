@@ -40,6 +40,7 @@ const EventSchema = new Schema({
   avgRating: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
+  allowedRoles: {type: [String],default: [] },
   meta: { type: Schema.Types.Mixed }
 });
 
