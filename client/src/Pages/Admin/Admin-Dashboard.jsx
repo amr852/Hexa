@@ -43,6 +43,13 @@ function EventsOfficeDashboard() {
       actionText: "Events Report",
       onClick: () => navigate("/events-attendees-report"),
     },
+    {
+      title: "Sales Report",
+      desc: "View Sales Report.",
+      icon: <Storefront size={28} weight="duotone" />,
+      actionText: "Sales Report",
+      onClick: () => navigate("/sales-report"),
+    },
     
   ];
 

@@ -39,7 +39,9 @@ import AdminDashboard2 from "./Pages/Admin/Admin-Dashboard.jsx";
 import MyRegistrations from "./Pages/Event/MyRegistrations.jsx";
 import TADashboard from "./Pages/TA/TA-Dashboard.jsx";
 import StaffDashboard from "./Pages/Staff/Staff-Dashboard.jsx";
+
 import EventAttendeesReport from "./Pages/EventAttendeesReport.jsx";
+import SalesReport from "./Pages/SalesReport.jsx";
 
 // Protected Route for Students
 const StudentRoute = ({ children }) => {
@@ -301,7 +303,13 @@ function App() {
             <EventAttendeesReport />
           </EventsOfficeRoute>
         } />
-        
+
+        <Route path="/sales-report" element={
+          <EventsOfficeRoute>
+            <SalesReport />
+          </EventsOfficeRoute>
+        } />
+ 
       </Routes>
     </>
   );
