@@ -34,7 +34,7 @@ function EventsOfficeDashboard() {
   desc: "Manage vendor polls for events and bazaars.",
   icon: <Activity size={28} weight="duotone" />,
   actionText: "Manage Polls",
-  onClick: () => navigate("/events-office/polls")
+  onClick: () => navigate("/events-office/polls"),
 },
    {
     title: "Gym Sessions",
