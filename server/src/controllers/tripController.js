@@ -11,7 +11,8 @@ export const createTrip = async (req, res) => {
       endDate,
       description,
       capacity,
-      meta, // ✅ Destructure the meta object from the request body
+      meta, 
+      allowedRoles 
     } = req.body;
 
     // --- Validation ---
@@ -33,6 +34,7 @@ export const createTrip = async (req, res) => {
       capacity,
       spotsRemaining: capacity,
       price,
+      allowedRoles, 
       meta, // ✅ Pass the received meta object directly
       status: 'published',
     });
@@ -94,7 +96,7 @@ export const updateTrip = async (req, res) => {
     }
 
     // Prepare update data
-    const updateData = { ...otherUpdates };
+    const updateData = { ...otherUpdates, allowedRoles: req.body.allowedRoles };
     if (name) updateData.title = name;
 
     // ✅ Handle simple location input from text field

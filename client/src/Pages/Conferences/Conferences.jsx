@@ -50,6 +50,7 @@ function Conferences() {
         <p><strong>Budget:</strong> {conference.meta.budget} EGP</p>
         <p><strong>Funding Source:</strong> {conference.meta.fundingSource}</p>
         <p><strong>Extra Resources:</strong> {conference.meta.extras}</p>
+        <p><strong>Availlable For:</strong> {conference.allowedRoles.join(", ")}</p>
 
         <a href={conference.meta.link} target="_blank" rel="noopener noreferrer">
           Visit Official Conference Site
