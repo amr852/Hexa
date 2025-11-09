@@ -1,138 +1,420 @@
-/* === NIGHT THEME ROOT === */
-.professordash-container {
+/* src/pages/professor/ProfessorDashboard.css */
+
+/* Import font */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+/* Root + background */
+.pd-root {
   min-height: 100vh;
-  background: linear-gradient(145deg, #0a192f 0%, #020c1b 100%);
+  background: linear-gradient(135deg, #020617 0%, #0a1744 100%);
   color: #e6f1ff;
   font-family: "Poppins", sans-serif;
-  padding: 3rem 2rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  animation: professordash-fadeIn 0.8s ease-in-out;
+  position: relative;
+  overflow-x: hidden;
 }
 
-/* === CONTENT WRAPPER === */
-.professordash-content {
+/* Topbar */
+.pd-topbar {
   width: 100%;
-  max-width: 1200px;
-  background: rgba(17, 34, 64, 0.95);
-  border-radius: 20px;
-  padding: 2.5rem 3rem;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(8px);
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 110;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.8rem 1.5rem;
+  background: transparent;
 }
 
-/* === HEADER === */
-.professordash-header {
-  text-align: center;
-  margin-bottom: 2rem;
+.pd-iconbtn {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.04);
+  color: #64ffda;
+  padding: 0.5rem;
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  transition: all 0.18s ease;
 }
 
-.professordash-title {
-  font-size: 2rem;
+.pd-iconbtn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+}
+
+/* Avatar placeholder */
+.pd-topbar-right {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.pd-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(0,0,0,0.1));
+  display: grid;
+  place-items: center;
+  color: #64ffda;
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+}
+
+/* Sidebar */
+.pd-sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.0);
+  pointer-events: none;
+  transition: background 0.2s ease;
+  z-index: 60;
+}
+
+.pd-sidebar-overlay.open {
+  background: rgba(0,0,0,0.45);
+  pointer-events: auto;
+}
+
+.pd-sidebar {
+  position: fixed;
+  left: -320px;
+  top: 0;
+  bottom: 0;
+  width: 320px;
+  background: linear-gradient(180deg, rgba(10,10,30,0.96), rgba(10,10,40,0.98));
+  color: #e6f1ff;
+  padding: 1.25rem;
+  border-right: 1px solid rgba(255,255,255,0.04);
+  box-shadow: 6px 0 40px rgba(0,0,0,0.6);
+  z-index: 100;
+  transition: left 0.25s cubic-bezier(.2,.9,.2,1);
+}
+
+.pd-sidebar.open {
+  left: 0;
+}
+
+.pd-sidebar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.pd-sidebar-title {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
   font-weight: 700;
   color: #64ffda;
-  text-shadow: 0 0 10px rgba(100, 255, 218, 0.4);
 }
 
-.professordash-subtitle {
-  font-size: 1rem;
-  color: #a8b2d1;
+.pd-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   margin-top: 0.4rem;
 }
 
-/* === GRID === */
-.professordash-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 1.5rem;
+.pd-sideitem {
+  background: transparent;
+  border: none;
+  color: #e6f1ff;
+  padding: 0.7rem 0.6rem;
+  text-align: left;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
 }
 
-/* === CARD === */
-.professordash-card {
-  background: rgba(10, 25, 47, 0.9);
-  border: 1px solid rgba(100, 255, 218, 0.2);
-  border-radius: 16px;
+.pd-sideitem:hover {
+  background: rgba(100,255,218,0.03);
+  transform: translateX(4px);
+}
+
+.pd-sideitem.muted {
+  color: #a8b2d1;
+  font-weight: 600;
+}
+
+hr {
+  border: none;
+  height: 1px;
+  background: rgba(255,255,255,0.02);
+  margin: 0.6rem 0;
+}
+
+/* Main content */
+.pd-main {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3rem;
+  padding-top: 60px; /* push content below topbar */
+  padding-bottom: 4rem;
+}
+
+/* Hero / Banner */
+.pd-hero {
+  position: relative;
+  width: 100%;
+  min-height: 50vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.pd-hero-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(-45deg, #0a192f, #172a45, #102a43, #0b1d3a);
+  background-size: 400% 400%;
+  animation: gradientShift 30s ease infinite;
+  z-index: 0;
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.pd-hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 2rem;
+  padding: 4rem 2rem 2rem 2rem;
+  align-items: center;
+}
+
+.pd-hero-left {
+  padding-right: 0.5rem;
+}
+
+.pd-hero-title {
+  font-size: 2.5rem;
+  color: #f8fafc;
+  letter-spacing: -0.5px;
+  margin: 0 0 1.5rem 0;
+}
+
+.pd-hero-sub {
+  color: #cbd5e1;
+  margin-top: 0.4rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Hero stats */
+.pd-hero-stats {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.pd-stat {
+  background: rgba(255,255,255,0.03);
+  padding: 0.7rem 1rem;
+  border-radius: 12px;
+  text-align: left;
+  min-width: 110px;
+  border: 1px solid rgba(100,255,218,0.06);
+}
+
+.pd-stat-value {
+  font-weight: 700;
+  color: #64ffda;
+  font-size: 1.3rem;
+  text-shadow: 0 0 8px rgba(100, 255, 218, 0.4);
+}
+
+.pd-stat-label {
+  color: #a8b2d1;
+  font-size: 0.85rem;
+  margin-top: 0.15rem;
+  display: block;
+}
+
+/* Hero right card */
+.pd-hero-right {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.pd-hero-card {
+  background: rgba(255,255,255,0.03);
   padding: 1.5rem;
+  border-radius: 14px;
+  border: 1px solid rgba(100,255,218,0.06);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  width: 100%;
+  max-width: 280px;
+}
+
+.pd-hero-card h4 {
+  margin: 0 0 1rem 0;
+  color: #e6f1ff;
+}
+
+.pd-quick-actions {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
-  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
 }
 
-.professordash-card:hover {
-  transform: translateY(-6px);
-  border-color: #64ffda;
-  box-shadow: 0 0 20px rgba(100, 255, 218, 0.25);
-}
-
-/* === ICON === */
-.professordash-icon {
-  width: 50px;
-  height: 50px;
-  display: grid;
-  place-items: center;
-  background: rgba(100, 255, 218, 0.1);
+.pd-quick-actions button {
+  background: transparent;
+  border: 1px solid rgba(100,255,218,0.12);
   color: #64ffda;
-  border-radius: 12px;
-  font-size: 1.5rem;
-}
-
-/* === CARD CONTENT === */
-.professordash-card-title {
-  font-size: 1.15rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  cursor: pointer;
   font-weight: 600;
+}
+
+.pd-quick-actions button:hover {
+  transform: translateY(-3px);
+}
+
+/* Columns */
+.pd-columns {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  padding: 0 2rem;
+}
+
+/* Section header */
+.pd-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.6rem;
+}
+
+.pd-section-header h3 {
+  margin: 0;
+  color: #e6f1ff;
+}
+
+.pd-section-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pd-linkbtn {
+  background: transparent;
+  border: none;
   color: #64ffda;
-  margin: 0.25rem 0;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.professordash-card-desc {
-  font-size: 0.95rem;
+/* Event list + card */
+.pd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.pd-event-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(255,255,255,0.02);
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(100,255,218,0.04);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.pd-event-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+}
+
+.pd-event-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.pd-event-title {
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.pd-event-meta {
   color: #a8b2d1;
-  line-height: 1.5;
-  flex: 1;
+  font-size: 0.85rem;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
 }
 
-/* === ACTION BUTTON === */
-.professordash-action {
-  align-self: flex-start;
+.pd-event-actions button {
   background: #64ffda;
   color: #0a192f;
   border: none;
-  border-radius: 10px;
-  padding: 0.6rem 1.1rem;
-  font-weight: 600;
+  padding: 0.45rem 0.8rem;
+  border-radius: 8px;
+  font-weight: 700;
   cursor: pointer;
-  font-size: 0.95rem;
-  transition: all 0.3s ease;
-  box-shadow: 0 0 10px rgba(100, 255, 218, 0.3);
+  transition: all 0.12s ease;
 }
 
-.professordash-action:hover {
-  background: #00c896;
-  box-shadow: 0 0 20px rgba(100, 255, 218, 0.4);
-  transform: translateY(-2px);
+.pd-event-actions button:hover {
+  transform: translateY(-3px);
 }
 
-/* === RESPONSIVE GRID === */
-@media (max-width: 1024px) {
-  .professordash-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* placeholders & errors */
+.pd-placeholder {
+  color: #a8b2d1;
+  padding: 0.75rem;
+  background: rgba(255,255,255,0.02);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.pd-error {
+  color: #ff6b6b;
+  padding: 0.75rem;
+  border-radius: 10px;
+  background: rgba(255,0,0,0.05);
+}
+
+/* Responsive */
+@media (max-width: 980px) {
+  .pd-hero-content {
+    grid-template-columns: 1fr;
+    padding: 3rem 1.5rem 1.5rem 1.5rem;
   }
-}
-@media (max-width: 640px) {
-  .professordash-grid {
+
+  .pd-columns {
     grid-template-columns: 1fr;
   }
-}
 
-/* === ANIMATION === */
-@keyframes professordash-fadeIn {
-  from {
-    opacity: 0;
+  .pd-topbar {
+    padding: 0.5rem 1rem;
   }
-  to {
-    opacity: 1;
+
+  .pd-sidebar {
+    width: 84%;
+    left: -84%;
+  }
+
+  .pd-sidebar.open {
+    left: 0;
   }
 }

@@ -1,40 +1,70 @@
 import App from './App.jsx';
-import React from 'react';
+import React, { useState, useMemo, createContext } from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import { getTheme } from './theme/theme.js';
 import GlobalStyles from '@mui/material/GlobalStyles'; // <-- IMPORT THIS
 
-// Import your new AppTheme provider
-import AppTheme from './theme/AppTheme';
+// --- FONT DEFINITIONS ---
+// We import the font files as URLs
+import PoppinsLight from './assets/fonts/Poppins-Light.ttf';
+import PoppinsExtraLight from './assets/fonts/Poppins-ExtraLight.ttf';
 
-// Define the floating animation
-const floatingAnimation = `
-  @keyframes float {
-    0% {
-      transform: translateY(0px);
-      box-shadow: 0 5px 15px 0px rgba(0,0,0,0.08);
-    }
-    50% {
-      transform: translateY(-8px);
-      box-shadow: 0 15px 25px 0px rgba(0,0,0,0.05);
-    }
-    100% {
-      transform: translateY(0px);
-      box-shadow: 0 5px 15px 0px rgba(0,0,0,0.08);
-    }
-  }
-`;
+const fontStyles = (
+  <GlobalStyles
+    styles={`
+      @font-face {
+        font-family: 'Poppins Light';
+        font-style: normal;
+        font-weight: 300;
+        src: url(${PoppinsLight}) format('truetype');
+      }
+      @font-face {
+        font-family: 'Poppins ExtraLight';
+        font-style: normal;
+        font-weight: 200;
+        src: url(${PoppinsExtraLight}) format('truetype');
+      }
+    `}
+  />
+);
+// -------------------------
+
+
+// Create and EXPORT the context for the color mode toggle
+export const ColorModeContext = createContext({ toggleColorMode: () => {} });
+
+function Main() {
+  const [mode, setMode] = useState('light'); // Default to light mode
+
+  const colorMode = useMemo(
+    () => ({
+      toggleColorMode: () => {
+        setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));
+      },
+    }),
+    [],
+  );
+
+  // Get the theme object based on the current mode
+  const theme = useMemo(() => getTheme(mode), [mode]);
+
+  return (
+    <React.StrictMode>
+      <ColorModeContext.Provider value={colorMode}>
+        <ThemeProvider theme={theme}>
+          <CssBaseline />
+          {fontStyles} {/* <-- ADD THE FONT STYLES HERE */}
+          <BrowserRouter>
+            <App />
+          </BrowserRouter>
+        </ThemeProvider>
+      </ColorModeContext.Provider>
+    </React.StrictMode>
+  );
+}
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(
-  <React.StrictMode>
-    <AppTheme>
-      <CssBaseline />
-      <GlobalStyles styles={floatingAnimation} /> {/* <-- ADD THIS LINE */}
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    </AppTheme>
-  </React.StrictMode>
-);
+root.render(<Main />);

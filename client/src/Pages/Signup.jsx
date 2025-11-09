@@ -1,78 +1,157 @@
-/* === MUI TEMPLATE IMPORTS === */
 import * as React from 'react';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import CssBaseline from '@mui/material/CssBaseline';
-import FormLabel from '@mui/material/FormLabel';
-import FormControl from '@mui/material/FormControl';
-import Link from '@mui/material/Link';
-import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
-import Stack from '@mui/material/Stack';
-import MuiCard from '@mui/material/Card';
+import {
+  Box,
+  Button,
+  CssBaseline,
+  FormLabel,
+  FormControl,
+  Link,
+  TextField,
+  Typography,
+  Select,
+  MenuItem,
+  InputLabel,
+  ToggleButton,
+  ToggleButtonGroup,
+  Alert,
+} from '@mui/material';
 import { styled } from '@mui/material/styles';
-import Alert from '@mui/material/Alert'; // For showing messages
-import Select from '@mui/material/Select'; // For Role dropdown
-import MenuItem from '@mui/material/MenuItem'; // For Role dropdown
-import InputLabel from '@mui/material/InputLabel'; // For Role dropdown
-import ToggleButton from '@mui/material/ToggleButton'; // For User Type
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'; // For User Type
+import { useState } from 'react';
+import axios from 'axios';
+import { useNavigate, Link as RouterLink } from 'react-router-dom';
+import ColorModeSelect from '../theme/ColorModeSelect';
+// import { SitemarkIcon } from './components/CustomIcons'; // <-- Removed Icon Import
 
-/* === YOUR ORIGINAL IMPORTS === */
-import { useState } from "react";
-import axios from "axios"; // Using axios instead of fetch
-import { useNavigate, Link as RouterLink } from "react-router-dom"; 
+/* === PAGE BACKGROUND === */
+const AuthPageContainer = styled('div')(({ theme }) => ({
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  minHeight: '100vh',
+  background: 'linear-gradient(135deg, #020617 0%, #0a1744 100%)',
+  backgroundSize: 'cover',
+  backgroundPosition: 'center',
+  overflow: 'auto',
+  padding: '2rem',
+}));
 
-/* === IMPORTS FOR NEW HELPER FILES === */
-import ColorModeSelect from '../theme/ColorModeSelect'; 
-import { SitemarkIcon } from './components/CustomIcons'; // Only need the logo
+/* === CARD WRAPPER (FROSTED LOOK) === */
+const AuthCardWrapper = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  flexDirection: 'row',
+  width: 'min(1200px, 95%)',
+  height: '760px',
+  background: 'rgba(255, 255, 255, 0.08)',
+  backdropFilter: 'blur(20px) saturate(180%)',
+  WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+  borderRadius: '28px',
+  boxShadow: '0 12px 60px rgba(0, 0, 0, 0.6)',
+  overflow: 'hidden',
+  border: '1px solid rgba(255,255,255,0.2)',
+  [theme.breakpoints.down('sm')]: {
+    flexDirection: 'column',
+    height: 'auto',
+  },
+}));
 
-// --- STYLING (Same as Login, with scroll fix) ---
-const Card = styled(MuiCard)(({ theme }) => ({
+/* === LEFT SIDE (Frosted Image Section) === */
+const AuthImageSection = styled('div')(({ theme }) => ({
+  flex: 0.8, // slightly smaller
+  position: 'relative',
+  background:
+    'url("https://images.unsplash.com/photo-1675865438754-9ebd8c219f6e?auto=format&fit=crop&w=900&q=80") center/cover no-repeat',
+  '&::after': {
+    content: '""',
+    position: 'absolute',
+    inset: 0,
+    background:
+      'linear-gradient(135deg, rgba(0,0,0,0.65), rgba(60,40,180,0.5))',
+    backdropFilter: 'blur(8px)',
+    WebkitBackdropFilter: 'blur(8px)',
+  },
+  [theme.breakpoints.down('sm')]: {
+    height: '220px',
+  },
+}));
+
+/* === RIGHT SIDE (Form Section, Wider) === */
+const AuthFormSection = styled('div')(({ theme }) => ({
+  flex: 1.7, // more space for the form
+  backgroundColor:
+    theme.palette.mode === 'dark'
+      ? 'rgba(20,20,20,0.85)'
+      : 'rgba(255,255,255,0.85)',
+  backdropFilter: 'blur(15px) saturate(180%)',
+  WebkitBackdropFilter: 'blur(15px) saturate(180%)',
+  padding: '3.5rem 3.5rem',
   display: 'flex',
   flexDirection: 'column',
-  alignSelf: 'center',
-  width: '100%',
-  padding: theme.spacing(4),
-  gap: theme.spacing(2),
-  margin: '2rem auto', // Added margin for scrolling
-  [theme.breakpoints.up('sm')]: {
-    maxWidth: '450px',
+  justifyContent: 'center',
+  overflowY: 'auto',
+  maxHeight: '100%',
+  '&::-webkit-scrollbar': {
+    width: '6px',
   },
-  boxShadow:
-    'hsla(220, 30%, 5%, 0.05) 0px 5px 15px 0px, hsla(220, 25%, 10%, 0.05) 0px 15px 35px -5px',
-  ...(theme.palette.mode === 'dark' && {
-    boxShadow:
-      'hsla(220, 30%, 5%, 0.5) 0px 5px 15px 0px, hsla(220, 25%, 10%, 0.08) 0px 15px 35px -5px',
-  }),
-}));
-
-// Renamed to SignUpContainer
-const SignUpContainer = styled(Stack)(({ theme }) => ({
-  minHeight: '100dvh', // Changed to minHeight for scrolling
-  padding: theme.spacing(2),
-  [theme.breakpoints.up('sm')]: {
-    padding: theme.spacing(4),
-  },
-  '&::before': {
-    content: '""',
-    display: 'block',
-    position: 'absolute',
-    zIndex: -1,
-    inset: 0,
-    backgroundImage:
-      'radial-gradient(ellipse at 50% 50%, hsl(210, 100%, 97%), hsl(0, 0%, 100%))',
-    backgroundRepeat: 'no-repeat',
-    ...(theme.palette.mode === 'dark' && {
-      backgroundImage:
-        'radial-gradient(at 50% 50%, hsla(210, 100%, 16%, 0.5), hsl(220, 30%, 5%))',
-    }),
+  '&::-webkit-scrollbar-thumb': {
+    background: 'rgba(0,0,0,0.25)',
+    borderRadius: '10px',
   },
 }));
 
-// --- MERGED SIGNUP COMPONENT ---
+/* === TEXT === */
+const StyledTitle = styled(Typography)(({ theme }) => ({
+  fontSize: '2.5rem', // <-- SMALLER FONT
+  fontWeight: 600,
+  textAlign: 'center',
+  color: theme.palette.mode === 'dark' ? '#f9fafb' : '#0a0a0a',
+  marginBottom: '0.75rem',
+  marginTop: '1.5rem', // <-- PUSHED LOWER
+  fontFamily: '"Poppins ExtraLight", "Poppins Light", sans-serif',
+  letterSpacing: '1px',
+  lineHeight: 1.1,
+}));
+
+const StyledSubtitle = styled(Typography)(({ theme }) => ({
+  textAlign: 'center',
+  color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#4b5563',
+  marginBottom: '2.5rem',
+  fontSize: '1rem',
+  fontFamily: '"Poppins Light", sans-serif',
+}));
+
+/* === INPUTS & BUTTONS === */
+const StyledInput = styled(TextField)(({ theme }) => ({
+  '& .MuiOutlinedInput-root': {
+    borderRadius: '12px',
+    backgroundColor:
+      theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.7)',
+    backdropFilter: 'blur(5px)',
+  },
+  '& .MuiInputLabel-root': {
+    color: theme.palette.mode === 'dark' ? '#d1d5db' : '#111827',
+  },
+  '& .MuiOutlinedInput-input': {
+    color: theme.palette.mode === 'dark' ? '#f3f4f6' : '#111827',
+  },
+}));
+
+const StyledButton = styled(Button)(({ theme }) => ({
+  marginTop: '1.75rem',
+  borderRadius: '12px',
+  padding: '0.9rem',
+  fontSize: '1.05rem',
+  textTransform: 'none',
+  fontWeight: 600,
+  fontFamily: '"Poppins Light", sans-serif',
+  background: 'linear-gradient(90deg, #6366f1, #3b82f6)',
+  boxShadow: '0 4px 20px rgba(99,102,241,0.4)',
+  '&:hover': {
+    background: 'linear-gradient(90deg, #4f46e5, #2563eb)',
+  },
+}));
+
+/* === COMPONENT === */
 function Signup() {
-  // === YOUR ORIGINAL STATE ===
   const [userType, setUserType] = useState('guc');
   const [formData, setFormData] = useState({
     email: '',
@@ -86,218 +165,175 @@ function Signup() {
   const [message, setMessage] = useState({ type: '', text: '' });
   const navigate = useNavigate();
 
-  // === YOUR ORIGINAL HANDLERS (Adapted) ===
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleUserTypeChange = (event, newUserType) => {
-    if (newUserType !== null) { // Prevent unselecting all
-      setUserType(newUserType);
-    }
+    if (newUserType !== null) setUserType(newUserType);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage({ type: '', text: '' });
 
-    let payload;
-    if (userType === 'guc') {
-      payload = {
-        email: formData.email,
-        password: formData.password,
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        gucId: formData.gucId,
-        role: formData.role,
-      };
-    } else {
-      payload = {
-        email: formData.email,
-        password: formData.password,
-        companyName: formData.companyName,
-        role: 'vendor', // Explicitly set vendor role
-      };
-    }
+    let payload =
+      userType === 'guc'
+        ? {
+            email: formData.email,
+            password: formData.password,
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            gucId: formData.gucId,
+            role: formData.role,
+          }
+        : {
+            email: formData.email,
+            password: formData.password,
+            companyName: formData.companyName,
+            role: 'vendor',
+          };
 
     try {
-      // Use Axios, which you already have
       const response = await axios.post('/api/auth/signup', payload);
-      
-      setMessage({ type: 'success', text: response.data.message || 'Registration successful!' });
-
-      // Redirect to login page after a 2-second delay
-      setTimeout(() => {
-        navigate('/login');
-      }, 2000);
-
+      setMessage({
+        type: 'success',
+        text: response.data.message || 'Registration successful!',
+      });
+      setTimeout(() => navigate('/login'), 2000);
     } catch (error) {
-      setMessage({ type: 'error', text: error.response?.data?.message || 'Failed to sign up.' });
+      setMessage({
+        type: 'error',
+        text: error.response?.data?.message || 'Failed to sign up.',
+      });
     }
   };
-
 
   return (
     <>
       <CssBaseline enableColorScheme />
-      <SignUpContainer direction="column" justifyContent="center">
+      <AuthPageContainer>
         <ColorModeSelect sx={{ position: 'fixed', top: '1rem', right: '1rem' }} />
-        <Card variant="outlined">
-          <SitemarkIcon />
-          <Typography
-            component="h1"
-            variant="h4"
-            sx={{ width: '100%', fontSize: 'clamp(2rem, 10vw, 2.15rem)' }}
-          >
-            Create Account
-          </Typography>
-          
-          <Box
-            component="form"
-            onSubmit={handleSubmit}
-            noValidate
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              width: '100%',
-              gap: 2,
-            }}
-          >
-            {/* Display message using MUI Alert */}
-            {message.text && (
-              <Alert 
-                severity={message.type === 'success' ? 'success' : 'error'} 
-                variant="outlined"
-              >
-                {message.text}
-              </Alert>
-            )}
+        <AuthCardWrapper>
+          <AuthImageSection />
+          <AuthFormSection>
+            {/* <SitemarkIcon sx={{ mx: 'auto', mb: 1.5 }} />  <-- REMOVED ICON */}
+            <StyledTitle>Create an Account</StyledTitle>
+            <StyledSubtitle>
+              Already have an account?{' '}
+              <Link component={RouterLink} to="/login" underline="hover">
+                Log in
+              </Link>
+            </StyledSubtitle>
 
-            {/* NEW: User Type Toggle */}
-            <FormControl fullWidth>
-              <FormLabel sx={{ mb: 1 }}>Account Type</FormLabel>
-              <ToggleButtonGroup
-                color="primary"
-                value={userType}
-                exclusive
-                onChange={handleUserTypeChange}
-                fullWidth
-              >
-                <ToggleButton value="guc">GUC Member</ToggleButton>
-                <ToggleButton value="vendor">Vendor</ToggleButton>
-              </ToggleButtonGroup>
-            </FormControl>
+            <Box
+              component="form"
+              onSubmit={handleSubmit}
+              noValidate
+              sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+            >
+              {message.text && (
+                <Alert
+                  severity={message.type === 'success' ? 'success' : 'error'}
+                  variant="outlined"
+                >
+                  {message.text}
+                </Alert>
+              )}
 
-            <TextField
-              id="email"
-              type="email"
-              name="email"
-              label="Email Address"
-              placeholder="your@email.com"
-              autoComplete="email"
-              required
-              fullWidth
-              variant="outlined"
-              value={formData.email}
-              onChange={handleChange}
-            />
-            <TextField
-              name="password"
-              label="Password"
-              placeholder="••••••"
-              type="password"
-              id="password"
-              autoComplete="new-password"
-              required
-              fullWidth
-              variant="outlined"
-              value={formData.password}
-              onChange={handleChange}
-            />
+              <FormControl fullWidth>
+                <FormLabel sx={{ mb: 1 }}>Account Type</FormLabel>
+                <ToggleButtonGroup
+                  color="primary"
+                  value={userType}
+                  exclusive
+                  onChange={handleUserTypeChange}
+                  fullWidth
+                >
+                  <ToggleButton value="guc">GUC Member</ToggleButton>
+                  <ToggleButton value="vendor">Vendor</ToggleButton>
+                </ToggleButtonGroup>
+              </FormControl>
 
-            {/* Conditional Fields */}
-            {userType === 'guc' ? (
-              <>
-                <TextField
-                  id="firstName"
-                  name="firstName"
-                  label="First Name"
-                  autoComplete="given-name"
-                  required
-                  fullWidth
-                  value={formData.firstName}
-                  onChange={handleChange}
-                />
-                <TextField
-                  id="lastName"
-                  name="lastName"
-                  label="Last Name"
-                  autoComplete="family-name"
-                  required
-                  fullWidth
-                  value={formData.lastName}
-                  onChange={handleChange}
-                />
-                <TextField
-                  id="gucId"
-                  name="gucId"
-                  label="GUC ID"
-                  required
-                  fullWidth
-                  value={formData.gucId}
-                  onChange={handleChange}
-                />
-                <FormControl fullWidth required>
-                  <InputLabel id="role-select-label">Role</InputLabel>
-                  <Select
-                    labelId="role-select-label"
-                    id="role"
-                    name="role"
-                    value={formData.role}
-                    label="Role"
-                    onChange={handleChange}
-                  >
-                    <MenuItem value="student">Student</MenuItem>
-                    <MenuItem value="pending">Staff (request approval)</MenuItem>
-                  </Select>
-                </FormControl>
-              </>
-            ) : (
-              <TextField
-                id="companyName"
-                name="companyName"
-                label="Company Name"
+              <StyledInput
+                name="email"
+                label="Email Address"
+                type="email"
                 required
                 fullWidth
-                value={formData.companyName}
+                value={formData.email}
                 onChange={handleChange}
               />
-            )}
-            
-            <Button
-              type="submit"
-              fullWidth
-              variant="contained"
-              sx={{ mt: 2 }} // Added margin top
-            >
-              Sign Up
-            </Button>
-            
-            <Typography sx={{ textAlign: 'center' }}>
-              Already have an account?{' '}
-              <Link
-                component={RouterLink} // Use React Router's Link
-                to="/login" // Point to your /login route
-                variant="body2"
-                sx={{ alignSelf: 'center' }}
-              >
-                Sign in
-              </Link> 
-            </Typography>
-          </Box>
-        </Card>
-      </SignUpContainer>
+              <StyledInput
+                name="password"
+                label="Password"
+                type="password"
+                required
+                fullWidth
+                value={formData.password}
+                onChange={handleChange}
+              />
+
+              {userType === 'guc' ? (
+                <>
+                  <StyledInput
+                    name="firstName"
+                    label="First Name"
+                    required
+                    fullWidth
+                    value={formData.firstName}
+                    onChange={handleChange}
+                  />
+                  <StyledInput
+                    name="lastName"
+                    label="Last Name"
+                    required
+                    fullWidth
+                    value={formData.lastName}
+                    onChange={handleChange}
+                  />
+                  <StyledInput
+                    name="gucId"
+                    label="GUC ID"
+                    required
+                    fullWidth
+                    value={formData.gucId}
+                    onChange={handleChange}
+                  />
+                  <FormControl fullWidth required>
+                    <InputLabel id="role-select-label">Role</InputLabel>
+                    <Select
+                      labelId="role-select-label"
+                      id="role"
+                      name="role"
+                      value={formData.role}
+                      label="Role"
+                      onChange={handleChange}
+                    >
+                      <MenuItem value="student">Student</MenuItem>
+                      <MenuItem value="pending">Staff (request approval)</MenuItem>
+                    </Select>
+                  </FormControl>
+                </>
+              ) : (
+                <StyledInput
+                  name="companyName"
+                  label="Company Name"
+                  required
+                  fullWidth
+                  value={formData.companyName}
+                  onChange={handleChange}
+                />
+              )}
+
+              <StyledButton type="submit" variant="contained" fullWidth>
+                Create Account
+              </StyledButton>
+            </Box>
+          </AuthFormSection>
+        </AuthCardWrapper>
+      </AuthPageContainer>
     </>
   );
 }
