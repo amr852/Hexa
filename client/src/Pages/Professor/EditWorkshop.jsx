@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useParams, useNavigate } from "react-router-dom";
-import "./EditWorkshop.css"; // ✅ new file
+import "./EditWorkshop.css"; 
 
 export default function EditWorkshop() {
   const { id } = useParams();
@@ -145,7 +145,7 @@ export default function EditWorkshop() {
           <label>Resources / Equipment</label>
           <textarea name="resources" value={form.resources} onChange={handleChange} />
 
-          <button type="submit" className="save-btn">💾 Save Changes</button>
+          <button type="submit" className="save-btn">Save Changes</button>
         </form>
       </div>
     </div>

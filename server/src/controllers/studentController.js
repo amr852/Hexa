@@ -105,3 +105,46 @@ export const viewCourtsAvailability = async (req, res, next) => {
     next(err);
   }
 };
+export const reserveCourtSlot = async (req, res, next) => {
+  try {
+    const { courtId, slotId} = req.params;
+    const userId = req.user._id;
+
+    if(user.role !== 'student'){
+      return res.status(401).json({ message: "Unauthorized: Only students can reserve court slots" });
+    }
+
+    const court = await Court.findById(courtId);
+    if (!court) {
+      return res.status(404).json({ message: "Court not found" });
+    } 
+
+    const slot = court.timeSlots.id(slotId);  
+    if (!slot) {
+      return res.status(404).json({ message: "Time slot not found" });
+    } 
+
+    if (slot.isBooked) {
+      return res.status(400).json({ message: "Time slot is already booked" });
+    } 
+
+    slot.isBooked = true;
+    slot.bookedBy = userId;   
+    await court.save();
+
+     res.status(200).json({  
+      message: "Court slot reserved successfully",
+      student: req.user.firstName + ' ' + req.user.lastName,
+      gucID: req.user.gucId,
+      courtId: court._id,
+      courtName: court.name,  
+      slot: {
+        date: slot.date,
+        startTime: slot.startTime,  
+        endTime: slot.endTime
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};

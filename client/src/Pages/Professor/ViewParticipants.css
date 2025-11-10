@@ -1,0 +1,164 @@
+/* Container */
+.vp-container {
+  max-width: 1200px;
+  margin: 2rem auto;
+  padding: 2rem;
+  background-color: #f9fafb;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.04);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  color: #111827;
+}
+
+/* Header */
+.vp-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+
+.vp-header-left {
+  flex: 1;
+  text-align: center;           
+}
+
+.vp-header-left h1 {
+  font-size: 2rem;             
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 0.25rem;
+}
+
+.vp-header-left p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+
+/* Back button */
+.vp-back-btn {
+  padding: 0.6rem 1.2rem;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background-color: #ffffff;
+  color: #374151;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.vp-back-btn:hover {
+  background-color: #f3f4f6;
+}
+
+
+/* Table wrapper */
+.vp-table-wrapper {
+  background-color: #ffffff;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(148, 163, 253, 0.06);
+}
+
+/* Table */
+.vp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.vp-table th,
+.vp-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+}
+
+.vp-table th {
+  background-color: #f3f4f6;
+  color: #374151;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+
+.vp-table tbody tr:nth-child(even) {
+  background-color: #f9fafb;
+}
+
+.vp-table tbody tr:hover {
+  background-color: #eff6ff;
+}
+
+/* Status pill */
+.vp-status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  background-color: #3b82f6;
+  color: #ffffff;
+}
+
+/* Payment pills */
+.vp-payment {
+  vertical-align: middle;
+}
+
+.vp-payment-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.vp-payment-paid {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.vp-payment-unpaid {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+/* Messages */
+.vp-no-data {
+  text-align: center;
+  padding: 14px 0;
+  color: #6b7280;
+}
+
+.vp-loading,
+.vp-error {
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.vp-loading {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+}
+
+.vp-error {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+.vp-caption {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+  color: #6b7280;
+}

@@ -138,22 +138,37 @@ export default function MyWorkshops() {
                     {formatStatus(w.status)}
                   </span>
                 </td>
-                <td>
-                  <button
-                    className="edit-btn"
-                    onClick={() => navigate(`/professor/workshops/edit/${w._id}`)}
-                    disabled={w.status === 'approved' || w.status === 'rejected'}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    className="delete-btn"
-                    onClick={() => handleDelete(w._id)}
-                    disabled={w.status === 'approved'}
-                  >
-                    Delete
-                  </button>
-                </td>
+              <td className="actions-cell">
+  <div className="actions-row">
+    <button
+      className="edit-btn"
+      onClick={() => navigate(`/professor/workshops/edit/${w._id}`)}
+      disabled={w.status === "approved" || w.status === "rejected"}
+    >
+      Edit
+    </button>
+
+    <button
+      className="delete-btn"
+      onClick={() => handleDelete(w._id)}
+      disabled={w.status === "approved"}
+    >
+      Delete
+    </button>
+  </div>
+
+<button
+  className="participants-btn"
+  onClick={() =>
+    navigate(`/professor/workshops/${w._id}/participants`)
+  }
+  disabled={w.status !== "approved"}
+>
+  View Participants
+</button>
+
+</td>
+
               </tr>
             ))
           ) : (

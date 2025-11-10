@@ -209,6 +209,9 @@ const ManageWorkshops = () => {
                 <td>{workshop.capacity}</td>
                 <td className="action-buttons">
                   <WorkshopActions workshop={workshop} onAction={handleActionComplete} />
+                  <button className="approve" onClick={() => handleAction("accept", workshop._id)}>Approve</button>
+                  <button className="reject" onClick={() => handleAction("reject", workshop._id)}>Reject</button>
+                  <button className="request-edits" onClick={() => handleAction("request-edits", workshop._id)}>Request Edits</button>
                 </td>
               </tr>
             ))}

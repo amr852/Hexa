@@ -6,6 +6,7 @@ import "react-toastify/dist/ReactToastify.css";
 // Route Guards
 import AdminRoute from "./components/AdminRoute.jsx";
 import ProfessorRoute from "./components/ProfessorRoute.jsx";
+import ViewParticipants from "./Pages/Professor/ViewParticipants.jsx";
 import AccessDenied from "./components/AccessDenied.jsx";
 
 // Auth Pages
@@ -100,11 +101,45 @@ function App() {
         <Route path="/admin/users" element={<AdminRoute><Header /><AllUsers /></AdminRoute>} />
         <Route path="/admindashboard" element={<AdminRoute><Header /><AdminDashboard /></AdminRoute>} />
 
-        {/* Professor Routes */}
-        <Route path="/professor-dashboard" element={<ProfessorRoute><Header /><ProfessorDashBoard /></ProfessorRoute>} />
-        <Route path="/professor/workshops" element={<ProfessorRoute><Header /><MyWorkshops /></ProfessorRoute>} />
-        <Route path="/professor/workshops/new" element={<ProfessorRoute><Header /><CreateWorkshop /></ProfessorRoute>} />
-        <Route path="/professor/workshops/edit/:id" element={<ProfessorRoute><Header /><EditWorkshop /></ProfessorRoute>} />
+        {/* --------------------- PROFESSOR ROUTES --------------------- */}
+        <Route path="/professor-dashboard" element={<ProfessorDashBoard />} />
+        <Route
+          path="/professor/workshops"
+          element={
+            <ProfessorRoute>
+              <Header />
+              <MyWorkshops />
+            </ProfessorRoute>
+          }
+          
+        />
+        <Route
+         path="/professor/workshops/:workshopId/participants"
+         element={
+           <ProfessorRoute>
+              <Header />
+              < ViewParticipants/>
+           </ProfessorRoute>
+          }
+        />
+        <Route
+          path="/professor/workshops/new"
+          element={
+            <ProfessorRoute>
+              <Header />
+              <CreateWorkshop />
+            </ProfessorRoute>
+          }
+        />
+        <Route
+          path="/professor/workshops/edit/:id"
+          element={
+            <ProfessorRoute>
+              <Header />
+              <EditWorkshop />
+            </ProfessorRoute>
+          }
+        />
 
         {/* Student Routes */}
         <Route path="/student-dashboard" element={<StudentRoute><StudentDashboard /></StudentRoute>} />
