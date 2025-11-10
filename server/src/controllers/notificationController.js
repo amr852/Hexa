@@ -10,12 +10,20 @@ export const getMyNotifications = async (req, res, next) => {
     const userId = req.user.id;
     const userRole = req.user.role; // Assuming user role is available in req.user
 
-    // Fetch personal notifications AND broadcast notifications for user's role
+    // Fetch personal notifications AND broadcast notifications for user's role,
+    // excluding broadcasts where userId is in excludeUsers
     const notifications = await Notification.find({
       $or: [
         { user: userId }, // Personal notifications
-        { isBroadcast: true, targetRoles: { $in: [userRole] } } // Broadcast notifications
-      ]
+        {
+          isBroadcast: true,
+          targetRoles: { $in: [userRole] },
+          $or: [
+            { excludeUsers: { $exists: false } }, // No excludeUsers field
+            { excludeUsers: { $nin: [userId] } }, // User not excluded
+          ],
+        },
+      ],
     })
       .sort({ createdAt: -1 })
       .limit(50);
@@ -23,7 +31,7 @@ export const getMyNotifications = async (req, res, next) => {
     // Process notifications to add isRead status
     const processedNotifications = notifications.map(notification => {
       const notifObj = notification.toObject();
-      
+
       if (notification.isBroadcast) {
         // For broadcast notifications, check if user is in readBy array
         notifObj.isRead = notification.readBy?.includes(userId) || false;
@@ -31,7 +39,7 @@ export const getMyNotifications = async (req, res, next) => {
         // For personal notifications, use the read field
         notifObj.isRead = notification.read;
       }
-      
+
       return notifObj;
     });
 
@@ -47,6 +55,7 @@ export const getMyNotifications = async (req, res, next) => {
     next(error);
   }
 };
+
 
 /**
  * @desc    Mark a notification as read

@@ -16,30 +16,27 @@ export async function acceptWorkshop(req, res) {
 
     const workshop = await Event.findById(id);
     if (!workshop) {
-      return res.status(404).json({ message: "workshop not found" });
+      return res.status(404).json({ message: "Workshop not found" });
     }
 
     if (workshop.type !== "workshop") {
-      return res
-        .status(400)
-        .json({ message: "this is not an a workshop" });
+      return res.status(400).json({ message: "This is not a workshop" });
     }
 
     if (
       workshop.organizer.toString() !== String(req.user._id) &&
       req.user.role !== "events_office"
     ) {
-      return res
-        .status(403)
-        .json({ mesage: "Unauthorized access :v" });
+      return res.status(403).json({ message: "Unauthorized access :v" });
     }
 
     if (workshop.status !== "pending") {
       return res.status(400).json({
-        message: `cannot accept a ${workshop.status} workshop`,
+        message: `Cannot accept a ${workshop.status} workshop`,
       });
     }
 
+    // --- Update workshop ---
     workshop.status = "approved";
     workshop.price = numericPrice;
     workshop.approvals.push({
@@ -53,6 +50,7 @@ export async function acceptWorkshop(req, res) {
 
     await workshop.save();
 
+    // --- Personal notification to organizer ---
     await Notification.create({
       user: workshop.organizer,
       type: "workshop_status",
@@ -65,14 +63,33 @@ export async function acceptWorkshop(req, res) {
       },
     });
 
+    // --- Broadcast notification to all relevant roles EXCEPT the organizer ---
+    await Notification.create({
+      isBroadcast: true,
+      targetRoles: ["student", "staff", "events_office", "ta", "professor"],
+      excludeUsers: [workshop.organizer], // ✅ new field to exclude the organizer by ID
+      type: "event_created",
+      title: "Workshop Approved",
+      message: `Workshop "${workshop.title}" has been approved and is now open for registration.`,
+      data: {
+        eventId: workshop._id,
+        eventType: "workshop",
+        eventTitle: workshop.title,
+        price: numericPrice,
+      },
+      readBy: [],
+    });
+
     res
       .status(200)
-      .json({ message: "workshop accepted successfully", workshop });
+      .json({ message: "Workshop accepted successfully", workshop });
   } catch (err) {
     console.error("acceptWorkshop error:", err);
     res.status(500).json({ message: "Failed to accept workshop" });
   }
 }
+
+
 
 export async function rejectWorkshop(req, res) {
   try {

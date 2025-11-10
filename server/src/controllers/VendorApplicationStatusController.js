@@ -1,9 +1,7 @@
 import VendorApplication from '../models/vendorApplication.js';
-import Event from '../models/Event.js';
+import Event from "../models/Event.js";
+import Notification from "../models/Notification.js";
 
-/**
- * Accept a vendor application
- */
 export const acceptApplication = async (req, res, next) => {
   try {
     const { appId } = req.params;
@@ -16,11 +14,13 @@ export const acceptApplication = async (req, res, next) => {
     if (!application) {
       return res.status(404).json({ message: "Application not found" });
     }
-    if (application.status === 'in_poll') {
-  return res.status(400).json({
-      message: "Application is currently in a poll and cannot be manually accepted/rejected."
-  });
-}
+
+    if (application.status === "in_poll") {
+      return res.status(400).json({
+        message:
+          "Application is currently in a poll and cannot be manually accepted/rejected.",
+      });
+    }
 
     if (application.status === "accepted") {
       return res
@@ -37,19 +37,17 @@ export const acceptApplication = async (req, res, next) => {
     let updatedEvent = null;
 
     if (application.applicationType === "bazaar" && application.bazaar) {
-      // ✅ Add vendor to existing Bazaar event
+      // Add vendor to existing Bazaar event
       updatedEvent = await Event.findByIdAndUpdate(
         application.bazaar,
         { $addToSet: { vendors: application.vendor } },
         { new: true }
       );
     } else if (application.applicationType === "booth") {
-      // ✅ Create a new Booth event and include this vendor
+      // Create a new Booth event and include this vendor
       const startDate = new Date(application.reviewedAt);
       const endDate = new Date(startDate);
-      endDate.setDate(
-        startDate.getDate() + parseInt(application.duration) * 7
-      );
+      endDate.setDate(startDate.getDate() + parseInt(application.duration) * 7);
 
       const boothEvent = new Event({
         title: `Booth for ${
@@ -60,20 +58,40 @@ export const acceptApplication = async (req, res, next) => {
         organizerType: "vendor",
         startDate,
         endDate,
-        location: { 
-        campus: null,
-        building: null,
-        room: application.location,
-        city: null
-    },
+        location: {
+          campus: null,
+          building: null,
+          room: application.location,
+          city: null,
+        },
         status: "approved",
-        vendors: [application.vendor], // ✅ vendor automatically added to vendors array
+        vendors: [application.vendor],
       });
 
       updatedEvent = await boothEvent.save();
 
-      // Link the event back to the application if needed
+      // Link the event back to the application
       application.boothEvent = updatedEvent._id;
+
+      // --- Broadcast Notification for Booth Creation ---
+      await Notification.create({
+        isBroadcast: true,
+        targetRoles: ["student", "staff", "events_office", "ta", "professor"],
+        type: "event_created",
+        title: "New Booth Created",
+        message: `A new booth "${boothEvent.title}" has been created and will be available from ${startDate.toLocaleDateString()} to ${endDate.toLocaleDateString()}.`,
+        data: {
+          eventId: updatedEvent._id,
+          eventType: "booth",
+          eventTitle: boothEvent.title,
+          startDate,
+          endDate,
+          location: boothEvent.location,
+          vendorId: application.vendor._id,
+          vendorName: application.vendor?.vendorProfile?.companyName,
+        },
+        readBy: [],
+      });
     }
 
     await application.save();
@@ -88,6 +106,7 @@ export const acceptApplication = async (req, res, next) => {
     next(err);
   }
 };
+
 
 
 /**

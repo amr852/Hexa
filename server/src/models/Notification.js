@@ -13,6 +13,7 @@ const NotificationSchema = new Schema({
   user: { type: Schema.Types.ObjectId, ref: 'User' }, // Optional now - only for personal notifications
   isBroadcast: { type: Boolean, default: false },
   targetRoles: [{ type: String }], // ['Student', 'Staff', 'TA', 'Professor', 'EventsOffice']
+  excludeUsers: [{ type: Schema.Types.ObjectId, ref: 'User' }], // ✅ Users to exclude from broadcast
   readBy: [{ type: Schema.Types.ObjectId, ref: 'User' }], // Users who have read this broadcast
   type: { type: String, required: true },
   title: { type: String, required: true },
