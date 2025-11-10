@@ -45,14 +45,14 @@ export async function createBazaar(req, res) {
       type: "bazaar",
       organizer: req.user.id,
       meta: meta || {}, // safe default
-      allowedRoles: allowedRoles || ["student", "staff"],
+      allowedRoles: allowedRoles || [],
       status: "published",
     });
 
     // 📢 Broadcast notification for the new bazaar
     await Notification.create({
       isBroadcast: true,
-      targetRoles: ["student", "staff", "events_office", "ta", "professor"],
+      targetRoles: allowedRoles.length > 0 ? allowedRoles : ["student", "staff", "professor", "events_office"],
       type: "event_created",
       title: "New Bazaar Event Created",
       message: `A new bazaar "${normalizedName}" has been created and will take place from ${new Date(normalizedStart).toLocaleDateString()} to ${new Date(normalizedEnd).toLocaleDateString()}.`,

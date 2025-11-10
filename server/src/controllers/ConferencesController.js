@@ -71,7 +71,7 @@ export async function createConference(req, res, next) {
       description: normalizedDesc,
       type: "conference",
       organizer: req.user.id,
-      allowedRoles: allowedRoles || ["student", "staff"],
+      allowedRoles: allowedRoles || [],
       meta: {
         time: time,
         fullAgenda: fullAgenda,
@@ -86,7 +86,7 @@ export async function createConference(req, res, next) {
     // 📢 Broadcast notification for the new conference
     await Notification.create({
       isBroadcast: true,
-      targetRoles: ["student", "staff", "events_office", "ta", "professor"],
+      targetRoles: allowedRoles.length > 0 ? allowedRoles : ["student", "staff", "professor", "events_office"],
       type: "event_created",
       title: "New Conference Created",
       message: `A new conference "${normalizedTitle}" has been created and will take place from ${new Date(

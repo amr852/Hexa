@@ -67,7 +67,7 @@ export async function acceptWorkshop(req, res) {
     // --- Broadcast notification to all relevant roles EXCEPT the organizer ---
     await Notification.create({
       isBroadcast: true,
-      targetRoles: ["student", "staff", "events_office", "ta", "professor"],
+      targetRoles: allowedRoles.length > 0 ? allowedRoles : ["student", "staff", "professor", "events_office"],
       excludeUsers: [workshop.organizer], // ✅ new field to exclude the organizer by ID
       type: "event_created",
       title: "Workshop Approved",

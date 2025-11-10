@@ -43,7 +43,7 @@ export const createTrip = async (req, res) => {
       capacity,
       spotsRemaining: capacity,
       price,
-      allowedRoles: allowedRoles || ["student", "staff"],
+      allowedRoles: allowedRoles || [],
       meta: meta || {},
       status: "published",
     });
@@ -53,7 +53,7 @@ export const createTrip = async (req, res) => {
     // --- Broadcast Notification ---
     await Notification.create({
       isBroadcast: true,
-      targetRoles: ["student", "staff", "events_office", "ta", "professor"],
+      targetRoles: allowedRoles.length > 0 ? allowedRoles : ["student", "staff", "professor", "events_office"],
       type: "event_created",
       title: "New Trip Created",
       message: `A new trip "${name}" has been created and will take place from ${new Date(
