@@ -5,7 +5,7 @@ export async function acceptWorkshop(req, res) {
   try {
     const { id } = req.params;
     const approverId = req.user?._id;
-    const { comment, price } = req.body;
+    const { comment, price ,allowedRoles} = req.body;
 
     const numericPrice = Number(price);
     if (Number.isNaN(numericPrice) || numericPrice < 0) {
@@ -39,6 +39,7 @@ export async function acceptWorkshop(req, res) {
     // --- Update workshop ---
     workshop.status = "approved";
     workshop.price = numericPrice;
+    workshop.allowedRoles = allowedRoles || [];
     workshop.approvals.push({
       step: "final",
       role: "admin",
