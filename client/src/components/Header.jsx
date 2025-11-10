@@ -157,7 +157,7 @@ const Header = () => {
                   notifications.map(notif => (
                     <div
                       key={notif._id}
-                      className={`notification-item ${notif.read ? 'read' : 'unread'}`}
+                      className={`notification-item ${notif.read || notif.isRead ? 'read' : 'unread'}`}
                       onClick={() => handleNotificationClick(notif)}
                     >
                       <p className="notification-title">{notif.title}</p>

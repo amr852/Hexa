@@ -1,28 +1,83 @@
 import Event from "../models/Event.js";
+import Notification from "../models/Notification.js";
 
 export async function createBazaar(req, res) {
   try {
-    // ✅ Destructure the full body, including the nested meta object
-    const { name, startdate, enddate, location, short_description, meta, allowedRoles} = req.body;
-    
+    // 🧠 Support both frontend naming styles
+    const {
+      name,
+      title,
+      startdate,
+      startDate,
+      enddate,
+      endDate,
+      location,
+      short_description,
+      description,
+      meta,
+      allowedRoles
+    } = req.body;
+
+    // ✅ Normalize input (fallbacks)
+    const normalizedName = name || title;
+    const normalizedStart = startdate || startDate;
+    const normalizedEnd = enddate || endDate;
+    const normalizedDesc = short_description || description;
+
+    // 🧱 Validate required fields
+    if (!normalizedName || !normalizedStart || !normalizedEnd || !normalizedDesc) {
+      return res.status(400).json({
+        message: "Missing required fields: name/title, startdate, enddate, or description.",
+      });
+    }
+
+    // 🗺️ Normalize location (handle string or object)
+    const normalizedLocation =
+      typeof location === "string" ? { campus: location } : location || { campus: "Unknown" };
+
+    // ✅ Create the bazaar event
     const bazaar = await Event.create({
-      title: name,
-      startDate: startdate,
-      endDate: enddate,
-      description: short_description,
-      location: typeof location === 'string' ? { campus: location } : location, // Handle simple string location
-      type: 'bazaar',
+      title: normalizedName,
+      startDate: normalizedStart,
+      endDate: normalizedEnd,
+      description: normalizedDesc,
+      location: normalizedLocation,
+      type: "bazaar",
       organizer: req.user.id,
-      meta: meta, // ✅ Pass the received meta object directly
-      allowedRoles: allowedRoles,
-      status: 'published',
+      meta: meta || {}, // safe default
+      allowedRoles: allowedRoles || ["student", "staff"],
+      status: "published",
     });
-    
+
+    // 📢 Broadcast notification for the new bazaar
+    await Notification.create({
+      isBroadcast: true,
+      targetRoles: ["student", "staff", "events_office", "ta", "professor"],
+      type: "event_created",
+      title: "New Bazaar Event Created",
+      message: `A new bazaar "${normalizedName}" has been created and will take place from ${new Date(normalizedStart).toLocaleDateString()} to ${new Date(normalizedEnd).toLocaleDateString()}.`,
+      data: {
+        eventId: bazaar._id,
+        eventType: "bazaar",
+        eventTitle: normalizedName,
+        startDate: normalizedStart,
+        endDate: normalizedEnd,
+        location: normalizedLocation,
+      },
+      readBy: [],
+    });
+
+    // ✅ Success response
     res.status(201).json(bazaar);
   } catch (error) {
-    res.status(400).json({ message: 'Bazaar can not be created :c', error: error.message });
+    console.error("❌ Bazaar creation error:", error);
+    res.status(400).json({
+      message: "Bazaar could not be created :c",
+      error: error.message,
+    });
   }
 }
+
 
 
 

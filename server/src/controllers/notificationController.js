@@ -7,15 +7,40 @@ import Notification from '../models/Notification.js';
  */
 export const getMyNotifications = async (req, res, next) => {
   try {
-    const notifications = await Notification.find({ user: req.user.id })
-      .sort({ createdAt: -1 })
-      .limit(50); // Limit to recent 50 to avoid performance issues
+    const userId = req.user.id;
+    const userRole = req.user.role; // Assuming user role is available in req.user
 
-    const unreadCount = await Notification.countDocuments({ user: req.user.id, read: false });
+    // Fetch personal notifications AND broadcast notifications for user's role
+    const notifications = await Notification.find({
+      $or: [
+        { user: userId }, // Personal notifications
+        { isBroadcast: true, targetRoles: { $in: [userRole] } } // Broadcast notifications
+      ]
+    })
+      .sort({ createdAt: -1 })
+      .limit(50);
+
+    // Process notifications to add isRead status
+    const processedNotifications = notifications.map(notification => {
+      const notifObj = notification.toObject();
+      
+      if (notification.isBroadcast) {
+        // For broadcast notifications, check if user is in readBy array
+        notifObj.isRead = notification.readBy?.includes(userId) || false;
+      } else {
+        // For personal notifications, use the read field
+        notifObj.isRead = notification.read;
+      }
+      
+      return notifObj;
+    });
+
+    // Count unread notifications
+    const unreadCount = processedNotifications.filter(n => !n.isRead).length;
 
     res.status(200).json({
       message: "Notifications fetched successfully",
-      notifications,
+      notifications: processedNotifications,
       unreadCount,
     });
   } catch (error) {
@@ -30,21 +55,56 @@ export const getMyNotifications = async (req, res, next) => {
  */
 export const markNotificationAsRead = async (req, res, next) => {
   try {
-    const notification = await Notification.findOneAndUpdate(
-      { _id: req.params.id, user: req.user.id },
-      { read: true },
-      { new: true }
-    );
+    const userId = req.user.id;
+    const userRole = req.user.role;
+    const notificationId = req.params.id;
+
+    // Find the notification the user is allowed to access
+    const notification = await Notification.findOne({
+      _id: notificationId,
+      $or: [
+        { user: userId },
+        { isBroadcast: true, targetRoles: { $in: [userRole] } }
+      ]
+    });
 
     if (!notification) {
-      return res.status(404).json({ message: "Notification not found or you do not have permission." });
+      return res.status(404).json({
+        message: "Notification not found or access denied."
+      });
     }
 
-    res.status(200).json({ message: "Notification marked as read.", notification });
+    // Update based on notification type
+    if (notification.isBroadcast) {
+      // Only mark it read for THIS user
+      if (!notification.readBy.includes(userId)) {
+        notification.readBy.push(userId);
+        await notification.save();
+      }
+    } else {
+      // Personal notification: mark as read globally
+      if (!notification.read) {
+        notification.read = true;
+        await notification.save();
+      }
+    }
+
+    // Return unified structure
+    const notifObj = notification.toObject();
+    notifObj.isRead = notification.isBroadcast
+      ? notification.readBy.includes(userId)
+      : notification.read;
+
+    res.status(200).json({
+      message: "Notification marked as read.",
+      notification: notifObj
+    });
+
   } catch (error) {
     next(error);
   }
 };
+
 
 /**
  * @desc    Mark all notifications as read
@@ -52,10 +112,28 @@ export const markNotificationAsRead = async (req, res, next) => {
  * @access  Private
  */
 export const markAllAsRead = async (req, res, next) => {
-    try {
-        await Notification.updateMany({ user: req.user.id, read: false }, { read: true });
-        res.status(200).json({ message: "All notifications marked as read." });
-    } catch (error) {
-        next(error);
-    }
+  try {
+    const userId = req.user.id;
+    const userRole = req.user.role;
+
+    // Mark all personal notifications as read
+    await Notification.updateMany(
+      { user: userId, read: false }, 
+      { read: true }
+    );
+
+    // For broadcast notifications, add user to readBy array
+    await Notification.updateMany(
+      { 
+        isBroadcast: true, 
+        targetRoles: { $in: [userRole] },
+        readBy: { $ne: userId } // Only update if user not already in readBy
+      },
+      { $addToSet: { readBy: userId } } // $addToSet prevents duplicates
+    );
+
+    res.status(200).json({ message: "All notifications marked as read." });
+  } catch (error) {
+    next(error);
+  }
 };
