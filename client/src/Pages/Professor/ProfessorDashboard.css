@@ -44,6 +44,27 @@
   box-shadow: 0 6px 20px rgba(0,0,0,0.5);
 }
 
+/* --- NEW LOGOUT BUTTON STYLE --- */
+.pd-logout-btn {
+  background: rgba(231, 76, 60, 0.15); /* Red transparent */
+  color: #e74c3c; /* Red text */
+  border: none;
+  border-radius: 10px;
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-family: "Poppins", sans-serif;
+  transition: all 0.2s ease;
+}
+
+.pd-logout-btn:hover {
+  background: #e74c3c; /* Solid red */
+  color: #fff; /* White text */
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(231, 76, 60, 0.4);
+}
+
 /* Avatar placeholder */
 .pd-topbar-right {
   display: flex;
@@ -154,20 +175,25 @@ hr {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 3rem;
-  padding-top: 60px; /* push content below topbar */
+  gap: 3.5rem; /* <-- INCREASED PADDING AROUND HERO */
+  padding-top: 80px; 
   padding-bottom: 4rem;
+  max-width: 1400px; 
+  margin: 0 auto;
+  padding-left: 2rem;
+  padding-right: 2rem;
 }
 
-/* Hero / Banner */
+/* === HERO / BANNER === */
 .pd-hero {
   position: relative;
   width: 100%;
-  min-height: 50vh;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  border-radius: 20px; 
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
 }
 
 .pd-hero-bg {
@@ -185,114 +211,83 @@ hr {
   100% { background-position: 0% 50%; }
 }
 
+/* === HERO CONTENT === */
 .pd-hero-content {
   position: relative;
   z-index: 1;
-  max-width: 1200px;
+  width: 100%;
   display: grid;
-  grid-template-columns: 1fr 320px;
+  grid-template-columns: 2fr 1fr; 
   gap: 2rem;
-  padding: 4rem 2rem 2rem 2rem;
+  padding: 4rem 3.5rem; /* <-- INCREASED PADDING */
   align-items: center;
 }
 
 .pd-hero-left {
-  padding-right: 0.5rem;
+  text-align: left; 
 }
 
 .pd-hero-title {
-  font-size: 2.5rem;
+  font-size: 2.5rem; 
   color: #f8fafc;
   letter-spacing: -0.5px;
-  margin: 0 0 1.5rem 0;
+  margin: 0 0 1rem 0; 
+  font-family: "Poppins", sans-serif;
+  font-weight: 700;
 }
 
 .pd-hero-sub {
   color: #cbd5e1;
   margin-top: 0.4rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0; 
+  font-family: "Poppins", sans-serif;
+  font-size: 1rem;
 }
 
-/* Hero stats */
+/* === HERO STATS === */
 .pd-hero-stats {
-  display: flex;
-  gap: 0.75rem;
-  margin-top: 1rem;
+  display: flex; 
+  gap: 1.5rem;   
+  justify-self: end; 
+  align-items: center; 
+  padding-top: 0.5rem; 
 }
 
-.pd-stat {
+.pd-stat { 
   background: rgba(255,255,255,0.03);
-  padding: 0.7rem 1rem;
+  padding: 0.7rem 1.25rem;
   border-radius: 12px;
-  text-align: left;
-  min-width: 110px;
+  text-align: center;      
+  width: 170px;            
+  box-sizing: border-box;  
   border: 1px solid rgba(100,255,218,0.06);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.3);
 }
 
 .pd-stat-value {
   font-weight: 700;
   color: #64ffda;
-  font-size: 1.3rem;
+  font-size: 1.6rem;       
   text-shadow: 0 0 8px rgba(100, 255, 218, 0.4);
 }
 
 .pd-stat-label {
   color: #a8b2d1;
-  font-size: 0.85rem;
+  font-size: 0.95rem;      
   margin-top: 0.15rem;
   display: block;
 }
+/* --- END OF HERO STYLES --- */
 
-/* Hero right card */
-.pd-hero-right {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.pd-hero-card {
-  background: rgba(255,255,255,0.03);
-  padding: 1.5rem;
-  border-radius: 14px;
-  border: 1px solid rgba(100,255,218,0.06);
-  box-shadow: 0 6px 20px rgba(0,0,0,0.45);
-  width: 100%;
-  max-width: 280px;
-}
-
-.pd-hero-card h4 {
-  margin: 0 0 1rem 0;
-  color: #e6f1ff;
-}
-
-.pd-quick-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.pd-quick-actions button {
-  background: transparent;
-  border: 1px solid rgba(100,255,218,0.12);
-  color: #64ffda;
-  padding: 0.6rem 0.8rem;
-  border-radius: 10px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.pd-quick-actions button:hover {
-  transform: translateY(-3px);
-}
 
 /* Columns */
 .pd-columns {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1400px;
   margin: 0 auto;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 2rem;
-  padding: 0 2rem;
 }
 
 /* Section header */
@@ -306,6 +301,8 @@ hr {
 .pd-section-header h3 {
   margin: 0;
   color: #e6f1ff;
+  font-size: 1.3rem;
+  font-weight: 600;
 }
 
 .pd-section-actions {
@@ -332,16 +329,17 @@ hr {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: rgba(255,255,255,0.02);
+  background: rgba(17, 34, 64, 0.9); 
   padding: 0.85rem 1rem;
   border-radius: 12px;
-  border: 1px solid rgba(100,255,218,0.04);
+  border: 1px solid rgba(100,255,218,0.1);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .pd-event-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  border-color: rgba(100,255,218,0.3);
 }
 
 .pd-event-left {
@@ -399,6 +397,18 @@ hr {
   .pd-hero-content {
     grid-template-columns: 1fr;
     padding: 3rem 1.5rem 1.5rem 1.5rem;
+    text-align: center; /* Center on mobile */
+  }
+
+  .pd-hero-left {
+    text-align: center; /* Center on mobile */
+  }
+  
+  .pd-hero-stats {
+    justify-self: center; /* Center on mobile */
+    align-items: center;
+    flex-wrap: wrap; /* Allow stats to wrap on smaller screens */
+    justify-content: center; /* Center stats on mobile */
   }
 
   .pd-columns {
@@ -416,5 +426,54 @@ hr {
 
   .pd-sidebar.open {
     left: 0;
+  }
+}
+
+/* === ADD THIS TO THE BOTTOM OF ProfessorDashboard.css === */
+
+/* Make Avatar clickable */
+.pd-avatar {
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s ease;
+}
+
+.pd-avatar:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 20px rgba(100, 255, 218, 0.4);
+}
+
+/* New Profile Menu Popup */
+.pd-profile-menu {
+  position: absolute;
+  top: 65px; /* Adjust as needed, below the topbar */
+  right: 1.5rem;
+  width: 200px;
+  background: linear-gradient(180deg, rgba(20, 30, 50, 0.96), rgba(10, 20, 40, 0.98));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 0.75rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(15px);
+  z-index: 120;
+  /* Animation */
+  animation: fadeInPopup 0.15s ease-out;
+}
+
+/* Make logout button fill the popup */
+.pd-profile-menu .pd-logout-btn {
+  width: 100%;
+  margin: 0;
+}
+
+/* Animation for the popup */
+@keyframes fadeInPopup {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

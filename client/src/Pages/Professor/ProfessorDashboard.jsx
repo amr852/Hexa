@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useCallback } from "react";
-import { createPortal } from "react-dom"; // <-- IMPORT PORTAL
+import React, { useEffect, useState, useCallback, useRef } from "react"; // 1. Added useRef
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { List, X, CalendarCheck, Users } from "phosphor-react";
@@ -11,9 +11,14 @@ const capitalize = (str) => (str ? str.charAt(0).toUpperCase() + str.slice(1) : 
 function ProfessorDashboard() {
   const navigate = useNavigate();
   const [showSidebar, setShowSidebar] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState(null); 
+  
+  // --- 2. ADDED STATE FOR PROFILE MENU ---
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
 
-  // --- MODAL STATE ---
-  const [selectedEvent, setSelectedEvent] = useState(null); // <-- ADDED FOR MODAL
+  // --- 3. ADDED REFS FOR CLICK-AWAY ---
+  const profileMenuRef = useRef(null);
+  const avatarRef = useRef(null);
 
   const [allEvents, setAllEvents] = useState([]);
   const [registrations, setRegistrations] = useState([]);
@@ -85,7 +90,8 @@ function ProfessorDashboard() {
 
   // --- MODAL SCROLL LOCK ---
   useEffect(() => {
-    if (selectedEvent) {
+    // Lock scroll if *either* the event modal OR the profile menu is open
+    if (selectedEvent || isProfileMenuOpen) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "auto";
@@ -93,7 +99,28 @@ function ProfessorDashboard() {
     return () => {
       document.body.style.overflow = "auto";
     };
-  }, [selectedEvent]); // Runs when the modal opens/closes
+  }, [selectedEvent, isProfileMenuOpen]); // Runs when any modal opens/closes
+
+  // --- 4. ADDED CLICK-AWAY LISTENER ---
+  useEffect(() => {
+    function handleClickOutside(event) {
+      // If the click is not on the menu AND not on the avatar button, close the menu
+      if (
+        profileMenuRef.current && 
+        !profileMenuRef.current.contains(event.target) &&
+        avatarRef.current && 
+        !avatarRef.current.contains(event.target)
+      ) {
+        setIsProfileMenuOpen(false);
+      }
+    }
+    // Add listener
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      // Clean up listener
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [profileMenuRef, avatarRef]); // Re-run if refs change
 
   // --- Derived Stats (No Changes) ---
   const upcomingRegistered = registrations.filter((r) => {
@@ -112,9 +139,16 @@ function ProfessorDashboard() {
       return dateStr;
     }
   }
+  
+  // --- LOGOUT HANDLER (No Changes) ---
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    localStorage.removeItem("userRole"); 
+    navigate("/login");
+  };
 
-  // --- MODAL DETAILS LOGIC (from EventCard) ---
-  // This builds the list of details to show in the modal
+  // --- MODAL DETAILS LOGIC (No Changes) ---
   const getModalDetails = () => {
     if (!selectedEvent) return [];
     
@@ -145,10 +179,10 @@ function ProfessorDashboard() {
           event.meta?.registrationDeadline &&
           new Date(event.meta.registrationDeadline).toLocaleString(),
       },
-    ].filter((d) => d.value); // Filter out empty details
+    ].filter((d) => d.value); 
   };
 
-  const modalDetails = getModalDetails(); // Call the function
+  const modalDetails = getModalDetails(); 
 
   return (
     <div className="pd-root">
@@ -183,33 +217,64 @@ function ProfessorDashboard() {
         </nav>
       </aside>
 
-      {/* Topbar (No Changes) */}
+      {/* --- TOPBAR (MODIFIED) --- */}
       <header className="pd-topbar">
         <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
           <List size={22} weight="bold" />
         </button>
         <div className="pd-topbar-right">
-          <div className="pd-avatar" aria-hidden="true">P</div>
+          {/* 5. AVATAR IS NOW A CLICKABLE BUTTON */}
+          <button 
+            className="pd-avatar" 
+            aria-label="Open profile menu"
+            ref={avatarRef} // Added ref
+            onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)} // Toggle menu
+          >
+            P
+          </button>
+
+          {/* 6. PROFILE MENU POPUP (conditionally rendered) */}
+          {isProfileMenuOpen && (
+            <div className="pd-profile-menu" ref={profileMenuRef}>
+              <button className="pd-logout-btn" onClick={handleLogout}>
+                Log Out
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
       {/* Main Content (No Changes) */}
       <main className="pd-main">
-        {/* Hero Banner (No Changes) */}
+        {/* === HERO / BANNER === */}
         <section className="pd-hero">
           <div className="pd-hero-bg"></div>
           <div className="pd-hero-content">
-            <div className="pd-hero-left">
-              <h1 className="pd-hero-title" style={{ fontSize: '2.8rem' }}>
-                Professor Dashboard
+            
+            {/* 1. Left side: Title and Subtitle */}
+            <div className="pd-hero-left" style={{ textAlign: 'left' }}>
+              <h1 className="pd-hero-title" style={{ fontSize: '3.8rem', lineHeight: 1.1 }}>
+                Professor
+                <br />
+                <span style={{ fontSize: '2.8rem', fontWeight: 700 }}>
+                  Dashboard
+                </span>
               </h1>
               <p className="pd-hero-sub">
-                Manage your events, view campus activity and stay on top of registrations.
+                Manage your events, view campus activity
+                <br />
+                and stay on top of registrations.
               </p>
             </div>
+
+            {/* 2. Right side: Stats */}
             <div 
               className="pd-hero-stats" 
-              style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '1rem' }}
+              style={{ 
+                alignItems: 'center',      
+                gap: '1.5rem',               
+                justifySelf: 'end' 
+              }}
             >
               <div className="pd-stat">
                 <div className="pd-stat-value">{registrations.length}</div>
@@ -227,7 +292,7 @@ function ProfessorDashboard() {
           </div>
         </section>
 
-        {/* Content Columns (MODIFIED) */}
+        {/* Content Columns (No Changes) */}
         <section className="pd-columns">
           {/* Registered Events */}
           <div className="pd-column">
@@ -256,7 +321,6 @@ function ProfessorDashboard() {
                       </div>
                     </div>
                     <div className="pd-event-actions">
-                      {/* --- THIS IS THE FIX --- */}
                       <button onClick={() => setSelectedEvent(reg.event)}>Open</button>
                     </div>
                   </article>
@@ -292,7 +356,6 @@ function ProfessorDashboard() {
                       </div>
                     </div>
                     <div className="pd-event-actions">
-                      {/* --- THIS IS THE FIX --- */}
                       <button onClick={() => setSelectedEvent(ev)}>Open</button>
                     </div>
                   </article>
@@ -303,8 +366,7 @@ function ProfessorDashboard() {
         </section>
       </main>
 
-      {/* --- ADDED MODAL --- */}
-      {/* This uses createPortal to render the modal on top of everything */}
+      {/* Modal (No Changes) */}
       {selectedEvent && createPortal(
         <div className="event-modal-overlay" onClick={() => setSelectedEvent(null)}>
           <div className="event-modal" onClick={(e) => e.stopPropagation()}>
@@ -320,7 +382,6 @@ function ProfessorDashboard() {
             </div>
 
             <div className="event-modal-body">
-              {/* Render the details we built */}
               {modalDetails.map((d) => (
                 <div key={d.label} className="event-detail">
                   <span className="event-detail-label">{d.label}:</span>
@@ -328,7 +389,6 @@ function ProfessorDashboard() {
                 </div>
               ))}
 
-              {/* Show the full description */}
               {selectedEvent.description && (
                 <div className="event-description" style={{ marginTop: '1rem' }}>
                   <span className="event-detail-label">Description:</span>
@@ -337,9 +397,6 @@ function ProfessorDashboard() {
                   </span>
                 </div>
               )}
-              
-              {/* You can add the Vendor logic back here if you need it */}
-              
             </div>
 
             <div className="event-modal-footer">
@@ -349,7 +406,7 @@ function ProfessorDashboard() {
             </div>
           </div>
         </div>,
-        document.body // This is the portal destination
+        document.body
       )}
     </div>
   );
