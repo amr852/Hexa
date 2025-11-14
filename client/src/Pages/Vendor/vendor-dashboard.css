@@ -281,3 +281,15 @@ tr:hover {
     text-align: center;
   }
 }
+
+.uploaded-files {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.file-item img.preview-img {
+  width: 150px;
+  height: auto;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}

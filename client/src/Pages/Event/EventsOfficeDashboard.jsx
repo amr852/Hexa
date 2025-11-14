@@ -8,6 +8,7 @@ import {
   ChalkboardTeacher,
   Buildings,
   Activity,
+  ArchiveBox,
 } from "phosphor-react";
 
 function EventsOfficeDashboard() {
@@ -29,11 +30,18 @@ function EventsOfficeDashboard() {
       onClick: () => navigate("/create-event"),
     },
     {
-      title: "Gym Sessions",
-      desc: "Create or View gym sessions",
+      title: "Poll Management",
+      desc: "Manage vendor polls for events and bazaars.",
       icon: <Activity size={28} weight="duotone" />,
-      actionText: "Manage Gym Sessions",
-      onClick: () => navigate("/gymsessions"),
+      actionText: "Manage Polls",
+      onClick: () => navigate("/events-office/polls"),
+    },
+      {
+        title: "Gym Sessions",
+        desc: "Create or View gym sessions",
+        icon: <Activity size={28} weight="duotone" />,
+        actionText: "Manage Gym Sessions",
+        onClick: () => navigate("/gymsessions/manage"), 
     },
     {
       title: "Professor Workshops Requests",
@@ -49,15 +57,28 @@ function EventsOfficeDashboard() {
       actionText: "Manage Applications",
       onClick: () => navigate("/events-office/vendor-applications"),
     },
-    /*
     {
-      title: "Trips",
-      desc: "Plan university trips: create, edit, or delete.",
-      icon: <AirplaneTilt size={28} weight="duotone" />,
-      actionText: "Manage Trips",
-      onClick: () => navigate("/events-office/trips"),
+      title: "View Archived Events",
+      desc: "Browse a history of all past events that have been archived.",
+      icon: <ArchiveBox size={28} weight="duotone" />,
+      actionText: "View Archives",
+      onClick: () => navigate("/events-office/archived-events"),
     },
-    */
+    
+    {
+      title: "Events Attendees Report",
+      desc: "View Attendees Report.",
+      icon: <Storefront size={28} weight="duotone" />,
+      actionText: "Attendees Report",
+      onClick: () => navigate("/events-attendees-report"),
+    },
+    {
+      title: "Sales Report",
+      desc: "View Sales Report.",
+      icon: <Storefront size={28} weight="duotone" />,
+      actionText: "Sales Report",
+      onClick: () => navigate("/sales-report"),
+    },
   ];
 
   return (

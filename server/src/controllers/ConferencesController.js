@@ -1,5 +1,6 @@
 import Joi from "joi";
 import Event from "../models/Event.js";
+import Notification from "../models/Notification.js";
 
 const ConferenceSchema = Joi.object({
   title: Joi.string().min(2).required(),
@@ -22,38 +23,96 @@ const ConferenceSchema = Joi.object({
   budget: Joi.number().positive().required(),
   sourceFund: Joi.string().valid("external", "GUC").required(),
   extras: Joi.string().required(),
+  allowedRoles: Joi.array().items(Joi.string()).optional(),
 });
  
 export async function createConference(req, res, next) {
   try {
-    const { value, error } = ConferenceSchema.validate(req.body );
-    if (error) return res.status(400).json({ message: error.message });
-    
-    const { title, startdate, enddate, time, shortDesc, fullAgenda, link, budget, sourceFund, extras } = value;
-    
-    const doc = await Event.create({ 
-      title: title,
-      startDate: startdate,
-      endDate: enddate,
-      description: shortDesc,
-      type: 'conference',
+    const { value, error } = ConferenceSchema.validate(req.body);
+    if (error)
+      return res.status(400).json({ message: error.message });
+
+    const {
+      title,
+      startdate,
+      startDate,
+      enddate,
+      endDate,
+      time,
+      shortDesc,
+      description,
+      fullAgenda,
+      link,
+      budget,
+      sourceFund,
+      extras,
+      allowedRoles
+    } = value;
+
+    // 🧠 Normalize inputs
+    const normalizedTitle = title || value.name;
+    const normalizedStart = startdate || startDate;
+    const normalizedEnd = enddate || endDate;
+    const normalizedDesc = shortDesc || description;
+
+    // 🧱 Validate required fields
+    if (!normalizedTitle || !normalizedStart || !normalizedEnd || !normalizedDesc) {
+      return res.status(400).json({
+        message:
+          "Missing required fields: title/name, startdate, enddate, or description.",
+      });
+    }
+
+    // ✅ Create the conference event
+    const conference = await Event.create({
+      title: normalizedTitle,
+      startDate: normalizedStart,
+      endDate: normalizedEnd,
+      description: normalizedDesc,
+      type: "conference",
       organizer: req.user.id,
+      allowedRoles: allowedRoles || [],
       meta: {
         time: time,
         fullAgenda: fullAgenda,
         link: link,
         budget: budget,
         fundingSource: sourceFund,
-        extras: extras
-      }
+        extras: extras,
+      },
+      status: "published",
     });
-    
-    res.status(201).json({ message: 'Conference Created Successfully',Conference: doc });
+
+    // 📢 Broadcast notification for the new conference
+    await Notification.create({
+      isBroadcast: true,
+      targetRoles: allowedRoles.length > 0 ? allowedRoles : ["student", "staff", "professor", "events_office"],
+      type: "event_created",
+      title: "New Conference Created",
+      message: `A new conference "${normalizedTitle}" has been created and will take place from ${new Date(
+        normalizedStart
+      ).toLocaleDateString()} to ${new Date(normalizedEnd).toLocaleDateString()}.`,
+      data: {
+        eventId: conference._id,
+        eventType: "conference",
+        eventTitle: normalizedTitle,
+        startDate: normalizedStart,
+        endDate: normalizedEnd,
+      },
+      readBy: [],
+    });
+
+    // ✅ Success response
+    res
+      .status(201)
+      .json({ message: "Conference Created Successfully", conference });
   } catch (err) {
-    if (err.code === 11000) return res.status(409).json({ message: 'Duplicate Conference' });
+    if (err.code === 11000)
+      return res.status(409).json({ message: "Duplicate Conference" });
     next(err);
   }
 }
+
 
 export async function getAllConferences(req, res, next) {
   try {

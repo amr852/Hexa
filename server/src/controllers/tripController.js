@@ -1,7 +1,7 @@
-import Event from '../models/Event.js';
+import Event from "../models/Event.js";
+import Notification from "../models/Notification.js";
 
 export const createTrip = async (req, res) => {
-  // ✅ Use a more specific try-catch block to provide better error feedback
   try {
     const {
       name,
@@ -11,39 +11,74 @@ export const createTrip = async (req, res) => {
       endDate,
       description,
       capacity,
-      meta, // ✅ Destructure the meta object from the request body
+      meta,
+      allowedRoles,
     } = req.body;
 
     // --- Validation ---
     if (!name || !location || !startDate || !endDate) {
-      return res.status(400).json({ message: 'Name, location, start date, and end date are required.' });
+      return res.status(400).json({
+        message: "Name, location, start date, and end date are required.",
+      });
     }
     if (new Date(endDate) <= new Date(startDate)) {
-      return res.status(400).json({ message: 'End date must be after the start date.' });
+      return res
+        .status(400)
+        .json({ message: "End date must be after the start date." });
     }
 
+    // --- Normalize location ---
+    const normalizedLocation =
+      typeof location === "string" ? { campus: location } : location || { campus: "Unknown" };
+
+    // --- Create Trip Event ---
     const newTrip = new Event({
       title: name,
-      description: description,
-      type: 'trip',
-      organizer: req.user._id, // Use the authenticated user's ID
+      description,
+      type: "trip",
+      organizer: req.user._id,
       startDate,
       endDate,
-      location: typeof location === 'string' ? { campus: location } : location,
+      location: normalizedLocation,
       capacity,
       spotsRemaining: capacity,
       price,
-      meta, // ✅ Pass the received meta object directly
-      status: 'published',
+      allowedRoles: allowedRoles || [],
+      meta: meta || {},
+      status: "published",
     });
 
     const savedTrip = await newTrip.save();
-    res.status(201).json({ message: 'Trip created successfully', data: savedTrip });
+
+    // --- Broadcast Notification ---
+    await Notification.create({
+      isBroadcast: true,
+      targetRoles: allowedRoles.length > 0 ? allowedRoles : ["student", "staff", "professor", "events_office"],
+      type: "event_created",
+      title: "New Trip Created",
+      message: `A new trip "${name}" has been created and will take place from ${new Date(
+        startDate
+      ).toLocaleDateString()} to ${new Date(endDate).toLocaleDateString()}.`,
+      data: {
+        eventId: savedTrip._id,
+        eventType: "trip",
+        eventTitle: name,
+        startDate,
+        endDate,
+        location: normalizedLocation,
+        price,
+      },
+      readBy: [],
+    });
+
+    res
+      .status(201)
+      .json({ message: "Trip created successfully", data: savedTrip });
   } catch (error) {
-    // Handle potential database errors (e.g., validation)
-    res.status(500).json({ message: 'Error creating trip', error: error.message });
+    res.status(500).json({ message: "Error creating trip", error: error.message });
   }
 };
+
 
 export const getTrips = async (req, res) => {
   try {
@@ -94,7 +129,7 @@ export const updateTrip = async (req, res) => {
     }
 
     // Prepare update data
-    const updateData = { ...otherUpdates };
+    const updateData = { ...otherUpdates, allowedRoles: req.body.allowedRoles };
     if (name) updateData.title = name;
 
     // ✅ Handle simple location input from text field

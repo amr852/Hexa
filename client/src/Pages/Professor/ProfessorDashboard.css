@@ -3,185 +3,27 @@
 /* Import font */
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
 
-/* Root + background */
-.pd-root {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #020617 0%, #0a1744 100%);
+/* Root container for dashboard content */
+.pd-dashboard-container {
   color: #e6f1ff;
   font-family: "Poppins", sans-serif;
-  position: relative;
-  overflow-x: hidden;
-}
-
-/* Topbar */
-.pd-topbar {
   width: 100%;
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 110;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.8rem 1.5rem;
-  background: transparent;
 }
 
-.pd-iconbtn {
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.04);
-  color: #64ffda;
-  padding: 0.5rem;
-  border-radius: 10px;
-  cursor: pointer;
-  display: inline-grid;
-  place-items: center;
-  transition: all 0.18s ease;
-}
-
-.pd-iconbtn:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 6px 20px rgba(0,0,0,0.5);
-}
-
-/* --- NEW LOGOUT BUTTON STYLE --- */
-.pd-logout-btn {
-  background: rgba(231, 76, 60, 0.15); /* Red transparent */
-  color: #e74c3c; /* Red text */
-  border: none;
-  border-radius: 10px;
-  padding: 0.6rem 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  font-size: 0.95rem;
-  font-family: "Poppins", sans-serif;
-  transition: all 0.2s ease;
-}
-
-.pd-logout-btn:hover {
-  background: #e74c3c; /* Solid red */
-  color: #fff; /* White text */
-  transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(231, 76, 60, 0.4);
-}
-
-/* Avatar placeholder */
-.pd-topbar-right {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.pd-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(0,0,0,0.1));
-  display: grid;
-  place-items: center;
-  color: #64ffda;
-  font-weight: 700;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.4);
-}
-
-/* Sidebar */
-.pd-sidebar-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.0);
-  pointer-events: none;
-  transition: background 0.2s ease;
-  z-index: 60;
-}
-
-.pd-sidebar-overlay.open {
-  background: rgba(0,0,0,0.45);
-  pointer-events: auto;
-}
-
-.pd-sidebar {
-  position: fixed;
-  left: -320px;
-  top: 0;
-  bottom: 0;
-  width: 320px;
-  background: linear-gradient(180deg, rgba(10,10,30,0.96), rgba(10,10,40,0.98));
-  color: #e6f1ff;
-  padding: 1.25rem;
-  border-right: 1px solid rgba(255,255,255,0.04);
-  box-shadow: 6px 0 40px rgba(0,0,0,0.6);
-  z-index: 100;
-  transition: left 0.25s cubic-bezier(.2,.9,.2,1);
-}
-
-.pd-sidebar.open {
-  left: 0;
-}
-
-.pd-sidebar-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-}
-
-.pd-sidebar-title {
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
-  font-weight: 700;
-  color: #64ffda;
-}
-
-.pd-sidebar-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 0.4rem;
-}
-
-.pd-sideitem {
-  background: transparent;
-  border: none;
-  color: #e6f1ff;
-  padding: 0.7rem 0.6rem;
-  text-align: left;
-  border-radius: 8px;
-  cursor: pointer;
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
-}
-
-.pd-sideitem:hover {
-  background: rgba(100,255,218,0.03);
-  transform: translateX(4px);
-}
-
-.pd-sideitem.muted {
-  color: #a8b2d1;
-  font-weight: 600;
-}
-
-hr {
-  border: none;
-  height: 1px;
-  background: rgba(255,255,255,0.02);
-  margin: 0.6rem 0;
-}
+/* STYLES FOR .pd-topbar, .pd-sidebar, .pd-profile-menu, .pd-logout-btn 
+  HAVE BEEN REMOVED as they are now handled by ProfessorLayout.jsx
+*/
 
 /* Main content */
 .pd-main {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 3.5rem; /* <-- INCREASED PADDING AROUND HERO */
-  padding-top: 80px; 
+  gap: 3.5rem;
   padding-bottom: 4rem;
-  max-width: 1400px; 
+  max-width: 1400px;
   margin: 0 auto;
-  padding-left: 2rem;
-  padding-right: 2rem;
+  /* padding-top, padding-left, and padding-right are now controlled by the Layout */
 }
 
 /* === HERO / BANNER === */
@@ -192,8 +34,8 @@ hr {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 20px; 
-  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  border-radius: 20px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
 }
 
 .pd-hero-bg {
@@ -217,21 +59,21 @@ hr {
   z-index: 1;
   width: 100%;
   display: grid;
-  grid-template-columns: 2fr 1fr; 
+  grid-template-columns: 2fr 1fr;
   gap: 2rem;
-  padding: 4rem 3.5rem; /* <-- INCREASED PADDING */
+  padding: 4rem 3.5rem;
   align-items: center;
 }
 
 .pd-hero-left {
-  text-align: left; 
+  text-align: left;
 }
 
 .pd-hero-title {
-  font-size: 2.5rem; 
+  font-size: 2.5rem;
   color: #f8fafc;
   letter-spacing: -0.5px;
-  margin: 0 0 1rem 0; 
+  margin: 0 0 1rem 0;
   font-family: "Poppins", sans-serif;
   font-weight: 700;
 }
@@ -239,41 +81,41 @@ hr {
 .pd-hero-sub {
   color: #cbd5e1;
   margin-top: 0.4rem;
-  margin-bottom: 0; 
+  margin-bottom: 0;
   font-family: "Poppins", sans-serif;
   font-size: 1rem;
 }
 
 /* === HERO STATS === */
 .pd-hero-stats {
-  display: flex; 
-  gap: 1.5rem;   
-  justify-self: end; 
-  align-items: center; 
-  padding-top: 0.5rem; 
+  display: flex;
+  gap: 1.5rem;
+  justify-self: end;
+  align-items: center;
+  padding-top: 0.5rem;
 }
 
-.pd-stat { 
-  background: rgba(255,255,255,0.03);
+.pd-stat {
+  background: rgba(255, 255, 255, 0.03);
   padding: 0.7rem 1.25rem;
   border-radius: 12px;
-  text-align: center;      
-  width: 170px;            
-  box-sizing: border-box;  
-  border: 1px solid rgba(100,255,218,0.06);
-  box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  text-align: center;
+  width: 170px;
+  box-sizing: border-box;
+  border: 1px solid rgba(100, 255, 218, 0.06);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
 }
 
 .pd-stat-value {
   font-weight: 700;
   color: #64ffda;
-  font-size: 1.6rem;       
+  font-size: 1.6rem;
   text-shadow: 0 0 8px rgba(100, 255, 218, 0.4);
 }
 
 .pd-stat-label {
   color: #a8b2d1;
-  font-size: 0.95rem;      
+  font-size: 0.95rem;
   margin-top: 0.15rem;
   display: block;
 }
@@ -329,17 +171,17 @@ hr {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: rgba(17, 34, 64, 0.9); 
+  background: rgba(17, 34, 64, 0.9);
   padding: 0.85rem 1rem;
   border-radius: 12px;
-  border: 1px solid rgba(100,255,218,0.1);
+  border: 1px solid rgba(100, 255, 218, 0.1);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .pd-event-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 10px 30px rgba(0,0,0,0.45);
-  border-color: rgba(100,255,218,0.3);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  border-color: rgba(100, 255, 218, 0.3);
 }
 
 .pd-event-left {
@@ -380,7 +222,7 @@ hr {
 .pd-placeholder {
   color: #a8b2d1;
   padding: 0.75rem;
-  background: rgba(255,255,255,0.02);
+  background: rgba(255, 255, 255, 0.02);
   border-radius: 10px;
   text-align: center;
 }
@@ -389,7 +231,7 @@ hr {
   color: #ff6b6b;
   padding: 0.75rem;
   border-radius: 10px;
-  background: rgba(255,0,0,0.05);
+  background: rgba(255, 0, 0, 0.05);
 }
 
 /* Responsive */
@@ -403,7 +245,7 @@ hr {
   .pd-hero-left {
     text-align: center; /* Center on mobile */
   }
-  
+
   .pd-hero-stats {
     justify-self: center; /* Center on mobile */
     align-items: center;
@@ -414,66 +256,117 @@ hr {
   .pd-columns {
     grid-template-columns: 1fr;
   }
-
-  .pd-topbar {
-    padding: 0.5rem 1rem;
-  }
-
-  .pd-sidebar {
-    width: 84%;
-    left: -84%;
-  }
-
-  .pd-sidebar.open {
-    left: 0;
-  }
 }
 
-/* === ADD THIS TO THE BOTTOM OF ProfessorDashboard.css === */
 
-/* Make Avatar clickable */
-.pd-avatar {
-  cursor: pointer;
+/* --- Event Modal Styles (Added for completeness) --- */
+
+.event-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.event-modal {
+  background: #0a192f;
+  border: 1px solid rgba(100, 255, 218, 0.2);
+  border-radius: 16px;
+  padding: 1.5rem 2rem;
+  width: 100%;
+  max-width: 600px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  color: #e6f1ff;
+  animation: fadeInPopup 0.2s ease-out;
+}
+
+.event-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(100, 255, 218, 0.1);
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+}
+
+.event-modal-title {
+  margin: 0;
+  font-size: 1.4rem;
+  color: #f8fafc;
+}
+
+.event-modal-close-btn {
+  background: transparent;
   border: none;
+  color: #a8b2d1;
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.event-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.event-detail {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.event-detail-label {
+  font-weight: 600;
+  color: #a8b2d1;
+}
+
+.event-detail-value {
+  color: #f8fafc;
+  word-break: break-word;
+}
+
+.event-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(100, 255, 218, 0.1);
+}
+
+.event-cancel-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e6f1ff;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
   transition: all 0.2s ease;
 }
 
-.pd-avatar:hover {
-  transform: scale(1.05);
-  box-shadow: 0 0 20px rgba(100, 255, 218, 0.4);
+.event-cancel-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
-/* New Profile Menu Popup */
-.pd-profile-menu {
-  position: absolute;
-  top: 65px; /* Adjust as needed, below the topbar */
-  right: 1.5rem;
-  width: 200px;
-  background: linear-gradient(180deg, rgba(20, 30, 50, 0.96), rgba(10, 20, 40, 0.98));
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  padding: 0.75rem;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(15px);
-  z-index: 120;
-  /* Animation */
-  animation: fadeInPopup 0.15s ease-out;
-}
-
-/* Make logout button fill the popup */
-.pd-profile-menu .pd-logout-btn {
-  width: 100%;
-  margin: 0;
-}
-
-/* Animation for the popup */
+/* Animation for the modal */
 @keyframes fadeInPopup {
   from {
     opacity: 0;
-    transform: translateY(-10px);
+    transform: scale(0.95);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: scale(1);
   }
 }

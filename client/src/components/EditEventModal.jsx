@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import React, { useState, useEffect, useCallback } from 'react';
 import './EventCard.css'; // Reuse styles from EventCard
 
 const EditEventModal = ({ event, isOpen, onClose, onSave }) => {
-  const [formData, setFormData] = useState({});
+  const [formData, setFormData] = useState({ allowedRoles: [] });
   const [error, setError] = useState('');
-
+  
   useEffect(() => {
     if (event) {
       setFormData({
@@ -22,18 +21,27 @@ const EditEventModal = ({ event, isOpen, onClose, onSave }) => {
         budget: event.budget || '',
         fundingSource: event.fundingSource || '',
         extraResources: event.extraResources || '',
+        allowedRoles: event.allowedRoles || [], // Initialize allowedRoles
       });
     }
   }, [event]);
-
-  if (!isOpen || !event) {
-    return null;
-  }
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
+
+  const handleRoleChange = useCallback((e) => {
+    const { value, checked } = e.target;
+    setFormData(prev => {
+      const currentRoles = prev.allowedRoles || [];
+      if (checked) {
+        return { ...prev, allowedRoles: [...currentRoles, value] };
+      } else {
+        return { ...prev, allowedRoles: currentRoles.filter(role => role !== value) };
+      }
+    });
+  }, []);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -56,6 +64,33 @@ const EditEventModal = ({ event, isOpen, onClose, onSave }) => {
 
     onSave(event._id, payload);
   };
+
+  if (!isOpen || !event) {
+    return null;
+  }
+
+  const renderRoleCheckboxes = () => (
+    <div className="form-group">
+      <label>Allowed Roles</label>
+      <div className="role-options-edit">
+        {['student', 'ta', 'staff', 'professor'].map(role => (
+          <div key={role} className="role-option">
+            <input
+              type="checkbox"
+              id={`edit-role-${role}`}
+              value={role}
+              checked={formData.allowedRoles.includes(role)}
+              onChange={handleRoleChange}
+            />
+            <label htmlFor={`edit-role-${role}`}>
+              {role.charAt(0).toUpperCase() + role.slice(1)}
+            </label>
+          </div>
+        ))}
+      </div>
+      <small>Leave all unchecked to make the event visible to everyone.</small>
+    </div>
+  );
 
   const renderFields = () => {
     switch (event.type) {
@@ -94,6 +129,7 @@ const EditEventModal = ({ event, isOpen, onClose, onSave }) => {
               <label>Registration Deadline</label>
               <input name="registrationDeadline" type="datetime-local" value={formData.registrationDeadline} onChange={handleChange} required />
             </div>
+            {renderRoleCheckboxes()}
           </>
         );
       case 'bazaar':
@@ -123,6 +159,7 @@ const EditEventModal = ({ event, isOpen, onClose, onSave }) => {
                 <label>Registration Deadline</label>
                 <input name="registrationDeadline" type="datetime-local" value={formData.registrationDeadline} onChange={handleChange} required />
               </div>
+              {renderRoleCheckboxes()}
             </>
           );
       case 'conference':
@@ -164,6 +201,7 @@ const EditEventModal = ({ event, isOpen, onClose, onSave }) => {
                 <label>Extra Resources</label>
                 <textarea name="extraResources" value={formData.extraResources} onChange={handleChange} placeholder="Extra Required Resources"></textarea>
               </div>
+              {renderRoleCheckboxes()}
             </>
           );
       default:

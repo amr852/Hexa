@@ -4,7 +4,7 @@ import {
   CalendarCheck,
   Storefront,
   Buildings,
-  UsersThree, // 👈 new icon
+  UsersThree,
 } from "phosphor-react";
 import "./Admin-Dashboard.css";
 
@@ -33,12 +33,30 @@ export default function AdminDashboard() {
       actionText: "Admin Tools",
       onClick: () => navigate("/admindashboard"),
     },
+
+    // --- From HEAD branch ---
     {
       title: "All System Users",
       desc: "View and manage every user registered on the platform.",
-      icon: <UsersThree size={40} weight="duotone" />, // 👈 new card icon
+      icon: <UsersThree size={40} weight="duotone" />,
       actionText: "View All Users",
-      onClick: () => navigate("/admin/users"), // 👈 new route
+      onClick: () => navigate("/admin/users"),
+    },
+
+    // --- From origin/main branch ---
+    {
+      title: "Event Attendees Report",
+      desc: "View Attendees Report.",
+      icon: <Storefront size={40} weight="duotone" />,
+      actionText: "Attendees Report",
+      onClick: () => navigate("/events-attendees-report"),
+    },
+    {
+      title: "Sales Report",
+      desc: "View Sales Report.",
+      icon: <Storefront size={40} weight="duotone" />,
+      actionText: "Sales Report",
+      onClick: () => navigate("/sales-report"),
     },
   ];
 

@@ -1,25 +1,22 @@
-import React, { useEffect, useState, useCallback, useRef } from "react"; // 1. Added useRef
+import React, { useEffect, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { List, X, CalendarCheck, Users } from "phosphor-react";
+
+// Kept Users and CalendarCheck just in case, though they aren't used
+import { CalendarCheck, Users } from "phosphor-react";
+
 import "./ProfessorDashboard.css"; // We keep the CSS file for styling
+
 
 // --- HELPER FUNCTION (from EventCard) ---
 const capitalize = (str) => (str ? str.charAt(0).toUpperCase() + str.slice(1) : "");
 
+
 function ProfessorDashboard() {
   const navigate = useNavigate();
-  const [showSidebar, setShowSidebar] = useState(false);
-  const [selectedEvent, setSelectedEvent] = useState(null); 
+  const [selectedEvent, setSelectedEvent] = useState(null);
   
-  // --- 2. ADDED STATE FOR PROFILE MENU ---
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-
-  // --- 3. ADDED REFS FOR CLICK-AWAY ---
-  const profileMenuRef = useRef(null);
-  const avatarRef = useRef(null);
-
   const [allEvents, setAllEvents] = useState([]);
   const [registrations, setRegistrations] = useState([]);
   const [loadingEvents, setLoadingEvents] = useState(true);
@@ -28,6 +25,7 @@ function ProfessorDashboard() {
   const [errorRegs, setErrorRegs] = useState(null);
 
   const token = localStorage.getItem("token");
+
 
   // --- Data Fetching Callbacks (No Changes) ---
   const fetchAllEvents = useCallback(async () => {
@@ -88,10 +86,11 @@ function ProfessorDashboard() {
     fetchRegistrations();
   }, [fetchAllEvents, fetchRegistrations, token, navigate]);
 
-  // --- MODAL SCROLL LOCK ---
+
+  // --- MODAL SCROLL LOCK (SIMPLIFIED) ---
   useEffect(() => {
-    // Lock scroll if *either* the event modal OR the profile menu is open
-    if (selectedEvent || isProfileMenuOpen) {
+    // Lock scroll if the event modal is open
+    if (selectedEvent) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "auto";
@@ -99,28 +98,8 @@ function ProfessorDashboard() {
     return () => {
       document.body.style.overflow = "auto";
     };
-  }, [selectedEvent, isProfileMenuOpen]); // Runs when any modal opens/closes
+  }, [selectedEvent]); // Only depends on selectedEvent
 
-  // --- 4. ADDED CLICK-AWAY LISTENER ---
-  useEffect(() => {
-    function handleClickOutside(event) {
-      // If the click is not on the menu AND not on the avatar button, close the menu
-      if (
-        profileMenuRef.current && 
-        !profileMenuRef.current.contains(event.target) &&
-        avatarRef.current && 
-        !avatarRef.current.contains(event.target)
-      ) {
-        setIsProfileMenuOpen(false);
-      }
-    }
-    // Add listener
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      // Clean up listener
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [profileMenuRef, avatarRef]); // Re-run if refs change
 
   // --- Derived Stats (No Changes) ---
   const upcomingRegistered = registrations.filter((r) => {
@@ -140,14 +119,6 @@ function ProfessorDashboard() {
     }
   }
   
-  // --- LOGOUT HANDLER (No Changes) ---
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("userRole"); 
-    navigate("/login");
-  };
-
   // --- MODAL DETAILS LOGIC (No Changes) ---
   const getModalDetails = () => {
     if (!selectedEvent) return [];
@@ -185,73 +156,16 @@ function ProfessorDashboard() {
   const modalDetails = getModalDetails(); 
 
   return (
-    <div className="pd-root">
-      {/* Sidebar (No Changes) */}
-      <div
-        className={`pd-sidebar-overlay ${showSidebar ? "open" : ""}`}
-        onClick={() => setShowSidebar(false)}
-      />
-      <aside className={`pd-sidebar ${showSidebar ? "open" : ""}`} aria-hidden={!showSidebar}>
-        <div className="pd-sidebar-header">
-          <div className="pd-sidebar-title">
-            <Users size={20} weight="duotone" />
-            <span>Professor</span>
-          </div>
-          <button className="pd-iconbtn" onClick={() => setShowSidebar(false)} aria-label="Close menu">
-            <X size={22} weight="bold" />
-          </button>
-        </div>
-        <nav className="pd-sidebar-nav">
-          <button
-            className="pd-sideitem"
-            onClick={() => { navigate("/professor/workshops"); setShowSidebar(false); }}
-          >
-            <CalendarCheck size={18} /> Manage Workshops
-          </button>
-          <button
-            className="pd-sideitem"
-            onClick={() => { navigate("/gymsessions"); setShowSidebar(false); }}
-          >
-            <List size={18} /> Gym Schedule
-          </button>
-        </nav>
-      </aside>
-
-      {/* --- TOPBAR (MODIFIED) --- */}
-      <header className="pd-topbar">
-        <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
-          <List size={22} weight="bold" />
-        </button>
-        <div className="pd-topbar-right">
-          {/* 5. AVATAR IS NOW A CLICKABLE BUTTON */}
-          <button 
-            className="pd-avatar" 
-            aria-label="Open profile menu"
-            ref={avatarRef} // Added ref
-            onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)} // Toggle menu
-          >
-            P
-          </button>
-
-          {/* 6. PROFILE MENU POPUP (conditionally rendered) */}
-          {isProfileMenuOpen && (
-            <div className="pd-profile-menu" ref={profileMenuRef}>
-              <button className="pd-logout-btn" onClick={handleLogout}>
-                Log Out
-              </button>
-            </div>
-          )}
-        </div>
-      </header>
-
-      {/* Main Content (No Changes) */}
+    // Changed root class from .pd-root
+    <div className="pd-dashboard-container">
+      {/* --- Main Content --- */}
       <main className="pd-main">
-        {/* === HERO / BANNER === */}
+
+        {/* === HERO / BANNER (No Changes) === */}
         <section className="pd-hero">
           <div className="pd-hero-bg"></div>
           <div className="pd-hero-content">
             
-            {/* 1. Left side: Title and Subtitle */}
             <div className="pd-hero-left" style={{ textAlign: 'left' }}>
               <h1 className="pd-hero-title" style={{ fontSize: '3.8rem', lineHeight: 1.1 }}>
                 Professor
@@ -267,12 +181,11 @@ function ProfessorDashboard() {
               </p>
             </div>
 
-            {/* 2. Right side: Stats */}
             <div 
               className="pd-hero-stats" 
               style={{ 
-                alignItems: 'center',      
-                gap: '1.5rem',               
+                alignItems: 'center',     
+                gap: '1.5rem',         
                 justifySelf: 'end' 
               }}
             >
@@ -292,8 +205,9 @@ function ProfessorDashboard() {
           </div>
         </section>
 
-        {/* Content Columns (No Changes) */}
+        {/* Content Columns */}
         <section className="pd-columns">
+
           {/* Registered Events */}
           <div className="pd-column">
             <div className="pd-section-header">
@@ -366,7 +280,7 @@ function ProfessorDashboard() {
         </section>
       </main>
 
-      {/* Modal (No Changes) */}
+      {/* Modal */}
       {selectedEvent && createPortal(
         <div className="event-modal-overlay" onClick={() => setSelectedEvent(null)}>
           <div className="event-modal" onClick={(e) => e.stopPropagation()}>

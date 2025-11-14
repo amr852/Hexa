@@ -18,6 +18,9 @@ export const authMiddleware = async (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({ msg: "❌ User not found" });
     }
+    if (req.user.isBlocked) {
+      return res.status(403).json({ msg: "Your account has been blocked" });
+    }
 
     next();
   } catch (err) {
@@ -74,3 +77,17 @@ export const isEventsOffice = (req, res, next) => {
   }
   next();
 };
+
+export const isRegistrant = (req, res, next)=>{
+  if (!req.user) {
+    return res.status(401).json({message: "Authentication required."})
+  }
+  const registantRoles = ['student', 'staff', 'ta', 'professor'];
+  if (registantRoles.includes(req.user.role)&& req.user.verified) {
+    next();
+  }else{
+    return res.status(403).json({ 
+            message: "Access denied. Only verified GUC members and staff can register for sessions." 
+        });
+  }
+}

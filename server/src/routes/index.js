@@ -6,13 +6,19 @@ import gymSessionRoutes from './gymSessionRoutes.js';
 import tripsRoutes from './tripsRoutes.js';
 import bazaarRoutes from './bazaarRoutes.js';
 import workshopRoutes from './workshopRoutes.js';
+import commentRoutes from './commentRoutes.js';
 // Import other route files as you create them
+import notificationRoutes from './notificationRoutes.js';
 import userRoutes from './userRoutes.js';
 import professorRoutes from './professorRoutes.js';
 import studentRoutes from './studentRoutes.js';
 // import eventRoutes from './events.routes.js';
 import vendorRoutes from './vendorRoutes.js';
+import walletRoutes from './walletRoutes.js';
+import transactionRoutes from './transactionRoutes.js';
+import EventsReportRoutes from './EventsReportRoutes.js';
 
+import pollRoutes from './PollRoutes.js'; 
 
 const router = Router();
 
@@ -28,13 +34,20 @@ router.use('/gym-sessions',gymSessionRoutes);
 router.use("/trips", tripsRoutes);
 router.use("/bazaar", bazaarRoutes)
 router.use("/workshop",workshopRoutes);
+router.use("/comments", commentRoutes);
 
+router.use('/notifications', notificationRoutes);
 
 // router.use('/events', eventRoutes);
 router.use('/users', userRoutes);
 router.use('/professor', professorRoutes);
 router.use('/student', studentRoutes);
 router.use('/vendor', vendorRoutes);
+router.use('/wallet', walletRoutes);
+router.use('/transactions', transactionRoutes);
+
+router.use("/reports", EventsReportRoutes);
+router.use('/polls', pollRoutes);
 
 
 export default router;

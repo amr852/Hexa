@@ -1,20 +1,42 @@
 import express from "express";
 import {
   getMyRegistrations,
+  unregisterFromEvent,
   getUserById,
   registerForEvent,
-  getProfessors,
+  getProfessors, // Kept from your branch
+  createPaymentIntent, // Kept from main
+  sendWorkshopCertificates, // Kept from main
+  rateEvent, // Kept from main
+  getRatingsForEvent, // Kept from main
+  addFavoriteEvent, // Kept from main
+  removeFavoriteEvent, // Kept from main
+  getFavoriteEvents, // Kept from main
 } from "../controllers/UserController.js";
-import { authMiddleware } from "../middleware/auth.js";
+import { authMiddleware, isGucMember } from "../middleware/auth.js";
 import { get } from "http";
 
 const router = express.Router();
 
-// ✅ Fetch all professors (used in CreateWorkshop.jsx)
+// ✅ Fetch all professors (from your branch)
 router.get(
   "/professors",
   authMiddleware, // Protect to avoid public data exposure
   getProfessors
+);
+
+// Route for a user to rate an event (from main)
+router.post(
+  "/events/:eventId/rate",
+  authMiddleware, // Protect the route
+  rateEvent
+);
+
+// Route to get all ratings for a specific event (from main)
+router.get(
+  "/events/:eventId/ratings",
+  authMiddleware, // Protect the route
+  getRatingsForEvent
 );
 
 // This route matches the one called from the frontend MyRegistrations.jsx page
@@ -31,7 +53,34 @@ router.post(
   registerForEvent
 );
 
+// This route handles creating a payment intent for card payments (from main)
+router.post(
+  "/events/create-payment-intent",
+  authMiddleware,
+  createPaymentIntent
+);
+
+// This route handles the event unregistration DELETE request from the frontend
+router.delete(
+  "/events/unregister/:registrationId",
+  authMiddleware, // Protects the route, ensuring user is logged in
+  unregisterFromEvent
+);
+
+// This route handles sending workshop certificates (from main)
+router.post(
+  "/workshops/:id/send-certificates",
+  authMiddleware, // Protects the route
+  sendWorkshopCertificates
+);
+
+// Favorites routes (from main)
+router.post('/favorites', authMiddleware, isGucMember, addFavoriteEvent);
+router.delete('/favorites/:eventId', authMiddleware, isGucMember, removeFavoriteEvent);
+router.get('/favorites', authMiddleware, isGucMember, getFavoriteEvents);
+
 // get details of a user with their id
+// IMPORTANT: This parameterized route must be last to avoid capturing other GET routes.
 router.get("/:id", authMiddleware, getUserById);
 
 export default router;

@@ -56,7 +56,7 @@
   box-shadow: 0 0 15px rgba(100, 255, 218, 0.4);
 }
 
-/* === TABLE === */
+/* === TABLE WRAPPER === */
 .profworkshops-table-wrapper {
   width: 100%;
   max-width: 1200px;
@@ -133,7 +133,7 @@
   cursor: not-allowed;
 }
 
-/* === STATUS BADGES === */
+/* === STATUS BADGES (PRIMARY SOURCE) === */
 .profworkshops-status {
   padding: 4px 10px;
   border-radius: 12px;
@@ -146,12 +146,15 @@
 .profworkshops-status-pending {
   background-color: #da8a00;
 }
+
 .profworkshops-status-approved {
   background-color: #22c55e;
 }
+
 .profworkshops-status-rejected {
   background-color: #ef4444;
 }
+
 .profworkshops-status-change-requested,
 .profworkshops-status-draft {
   background-color: #6366f1;
@@ -170,6 +173,55 @@
   justify-content: flex-start;
   align-items: center;
   gap: 8px;
+}
+
+/* === ADDITIONAL TABLE BUTTONS (origin/main) === */
+.participants-btn {
+  margin-left: 6px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  background-color: #007bff;
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.participants-btn:hover {
+  background-color: #0056b3;
+}
+
+.actions-cell {
+  text-align: center;
+}
+
+.actions-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.edit-btn,
+.delete-btn,
+.participants-btn {
+  padding: 5px 10px;
+  font-size: 0.85rem;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-block;
+}
+
+.edit-btn {
+  background-color: #f0ad4e;
+  color: #fff;
+}
+
+.delete-btn {
+  background-color: #d9534f;
+  color: #fff;
 }
 
 /* === ANIMATION === */

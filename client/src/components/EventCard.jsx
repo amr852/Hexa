@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from "react";
-import { createPortal } from "react-dom"; // <-- IMPORT createPortal
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { useStripe, useElements, CardElement } from "@stripe/react-stripe-js";
 import "./EventCard.css";
 import { toast } from "react-toastify";
 import EditEventModal from "./EditEventModal";
 import RegistrationModal from "./RegistrationModal";
+import EventRegistration from "../Pages/Event/EventRegistration";
+import ViewCommentsModal from "./ViewCommentsModal";
+import ViewRatingsModal from "./ViewRatingsModal";
 
 const EVENT_TYPE_COLORS = {
   workshop: "#e74c3c",
@@ -16,14 +20,36 @@ const EVENT_TYPE_COLORS = {
   other: "#7f8c8d",
 };
 
-const capitalize = (str) => (str ? str.charAt(0).toUpperCase() + str.slice(1) : "");
+const capitalize = (str) =>
+  str ? str.charAt(0).toUpperCase() + str.slice(1) : "";
 
-const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
+const EventCard = ({
+  event,
+  userRole,
+  onDelete,
+  onUpdate,
+  onUnfavorite,
+  onExport,
+  isInitiallyFavorite = false,
+  isArchivedView = false,
+}) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [vendorDetails, setVendorDetails] = useState([]);
   const [loadingVendors, setLoadingVendors] = useState(false);
+
+  // Favorites + Reviews
+  const [showCommentsModal, setShowCommentsModal] = useState(false);
+  const [showRatingsModal, setShowRatingsModal] = useState(false);
+  const [comments, setComments] = useState([]);
+  const [ratings, setRatings] = useState([]);
+  const [isFavorite, setIsFavorite] = useState(isInitiallyFavorite);
+
+  const user = JSON.parse(localStorage.getItem("user")) || {};
+
+  const stripe = useStripe();
+  const elements = useElements();
   const navigate = useNavigate();
 
   const type = event.type === "court_reservation" ? "booth" : event.type;
@@ -31,33 +57,26 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
 
   const getEventStatus = (startDate, endDate) => {
     const now = new Date();
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    if (now > end) return "passed";
-    if (now < start) return "upcoming";
+    const s = new Date(startDate);
+    const e = new Date(endDate);
+    if (now > e) return "passed";
+    if (now < s) return "upcoming";
     return "ongoing";
   };
 
   const eventStatus = getEventStatus(event.startDate, event.endDate);
+
   const isEditable =
-    eventStatus === "upcoming" && !(event.type === "workshop") && !(event.type === "booth");
+    eventStatus === "upcoming" &&
+    !(event.type === "workshop") &&
+    !(event.type === "booth");
 
-  // This hook is still correct. It stops the *page* from scrolling.
   useEffect(() => {
-    // Check for any modal being open
-    const anyModalOpen = isModalOpen || isEditModalOpen || isRegisterModalOpen;
-    if (anyModalOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "auto";
-    }
-    // Cleanup
-    return () => {
-      document.body.style.overflow = "auto";
-    };
-  }, [isModalOpen, isEditModalOpen, isRegisterModalOpen]); // Check all modals
+    const anyOpen = isModalOpen || isEditModalOpen || isRegisterModalOpen;
+    document.body.style.overflow = anyOpen ? "hidden" : "auto";
+    return () => (document.body.style.overflow = "auto");
+  }, [isModalOpen, isEditModalOpen, isRegisterModalOpen]);
 
-  // Fetch vendor details when modal opens for bazaar/booth
   useEffect(() => {
     const fetchVendors = async () => {
       if (isModalOpen && (type === "bazaar" || type === "booth") && event.vendors?.length) {
@@ -65,27 +84,27 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
         try {
           const token = localStorage.getItem("token");
           const responses = await Promise.all(
-            event.vendors.map((vendorId) =>
-              axios.get(`http://localhost:3000/api/users/${vendorId}`, {
+            event.vendors.map((id) =>
+              axios.get(`http://localhost:3000/api/users/${id}`, {
                 headers: { Authorization: `Bearer ${token}` },
               })
             )
           );
           setVendorDetails(responses.map((res) => res.data));
-        } catch (error) {
-          console.error("Failed to fetch vendor details", error);
+        } catch {
           toast.error("Failed to load vendor information");
         } finally {
           setLoadingVendors(false);
         }
       }
     };
+
     fetchVendors();
   }, [isModalOpen, type, event.vendors]);
 
-  // ... (all your handler functions: getApiUrl, handleDelete, handleUpdate, handleRegisterSubmit) ...
-  // ... (they are all correct, no changes needed) ...
-  
+  // -------------------------------------------------------------------
+  // API HELPERS
+  // -------------------------------------------------------------------
   const getApiUrl = (type, id) => {
     switch (type) {
       case "trip":
@@ -101,6 +120,9 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     }
   };
 
+  // -------------------------------------------------------------------
+  // DELETE
+  // -------------------------------------------------------------------
   const handleDelete = async () => {
     if (!window.confirm("Are you sure you want to delete this event?")) return;
 
@@ -110,7 +132,7 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
         : getApiUrl(type, event._id);
 
     if (!deleteUrl) {
-      console.error(`Deletion for event type "${type}" is not configured for your role.`);
+      console.error(`Deletion for event type "${type}" is not configured.`);
       return;
     }
 
@@ -119,64 +141,194 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
       const response = await axios.delete(deleteUrl, {
         headers: { Authorization: `Bearer ${token}` },
       });
+
       toast.success(response.data?.message || "Event deleted successfully.");
       onDelete(event._id);
       setIsModalOpen(false);
     } catch (error) {
-      console.error("Failed to delete event", error);
-      toast.error(error.response?.data?.message || "Failed to delete event. Please try again.");
+      toast.error(error.response?.data?.message || "Failed to delete event.");
     }
   };
 
-  const handleUpdate = async (id, updatedData) => {
-    const url = getApiUrl(type, id);
-    if (!url) {
-      console.error("Invalid event type for update");
-      return;
+  // -------------------------------------------------------------------
+  // ARCHIVE
+  // -------------------------------------------------------------------
+  const handleArchive = async () => {
+    if (!window.confirm("Archive this event?")) return;
+
+    try {
+      const token = localStorage.getItem("token");
+      await axios.put(
+        `http://localhost:3000/api/events-office/events/${event._id}/archive`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      toast.success("Event archived.");
+      onDelete?.(event._id);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not archive event.");
     }
+  };
+
+  // -------------------------------------------------------------------
+  // FAVORITES
+  // -------------------------------------------------------------------
+  const handleToggleFavorite = async () => {
+    const token = localStorage.getItem("token");
+    if (!token) return toast.error("Login required.");
+
+    const previous = isFavorite;
+    setIsFavorite(!isFavorite);
+
+    try {
+      if (!previous) {
+        await axios.post(
+          "http://localhost:3000/api/users/favorites",
+          { eventId: event._id },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        toast.success("Added to favorites.");
+      } else {
+        await axios.delete(
+          `http://localhost:3000/api/users/favorites/${event._id}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        toast.info("Removed from favorites.");
+        onUnfavorite?.(event._id);
+      }
+    } catch (e) {
+      setIsFavorite(previous);
+      toast.error("Failed to update favorites.");
+    }
+  };
+
+  // -------------------------------------------------------------------
+  // EDIT
+  // -------------------------------------------------------------------
+  const handleUpdateEvent = async (id, updatedData) => {
+    const url = getApiUrl(type, id);
+    if (!url) return console.error("Invalid type for update.");
 
     try {
       const token = localStorage.getItem("token");
       const response =
         type === "bazaar" || type === "workshop"
-          ? await axios.put(url, updatedData, { headers: { Authorization: `Bearer ${token}` } })
-          : await axios.patch(url, updatedData, { headers: { Authorization: `Bearer ${token}` } });
+          ? await axios.put(url, updatedData, {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+          : await axios.patch(url, updatedData, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
 
       onUpdate(response.data.data);
       setIsEditModalOpen(false);
-    } catch (error) {
-      console.error("Failed to update event", error);
-      toast.error("Failed to update event");
+    } catch {
+      toast.error("Failed to update event.");
     }
   };
 
+  // -------------------------------------------------------------------
+  // REGISTER + STRIPE PAYMENT
+  // -------------------------------------------------------------------
   const handleRegisterSubmit = async (formData) => {
+    const token = localStorage.getItem("token");
     try {
-      const token = localStorage.getItem("token");
-      const payload = {
+      let paymentIntentId = null;
+
+      if (formData.paymentMethod === "card" && event.price > 0) {
+        const { data: intent } = await axios.post(
+          "http://localhost:3000/api/users/events/create-payment-intent",
+          { eventId: event._id },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+
+        const cardElement = elements.getElement(CardElement);
+        const { error, paymentIntent } = await stripe.confirmCardPayment(
+          intent.clientSecret,
+          { payment_method: { card: cardElement } }
+        );
+
+        if (error) throw new Error(error.message);
+        paymentIntentId = paymentIntent.id;
+      }
+
+      const finalPayload = {
+        ...formData,
         eventId: event._id,
-        email: formData.email,
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        gucId: formData.gucId,
+        paymentIntentId,
       };
 
-      const res = await axios.post("http://localhost:3000/api/users/events/register", payload, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await axios.post(
+        "http://localhost:3000/api/users/events/register",
+        finalPayload,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
 
       toast.success(res.data.message || "Registration successful!");
       setIsRegisterModalOpen(false);
-    } catch (error) {
-      console.error("Registration failed:", error);
-      toast.error(error.response?.data?.message || "Registration failed. Please try again.");
+      window.dispatchEvent(new CustomEvent("walletUpdate"));
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Registration failed.");
     }
   };
+
+  // -------------------------------------------------------------------
+  // COMMENTS / RATINGS
+  // -------------------------------------------------------------------
+  const fetchComments = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await axios.get(
+        `http://localhost:3000/api/comments/event/${event._id}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setComments(res.data);
+      setShowCommentsModal(true);
+    } catch {
+      toast.error("Failed to load comments.");
+    }
+  };
+
+  const fetchRatings = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await axios.get(
+        `http://localhost:3000/api/users/events/${event._id}/ratings`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setRatings(res.data);
+      setShowRatingsModal(true);
+    } catch {
+      toast.error("Failed to load ratings.");
+    }
+  };
+
+  const handleDeleteComment = async (commentId) => {
+    if (!window.confirm("Delete comment?")) return;
+
+    try {
+      const token = localStorage.getItem("token");
+      await axios.delete(`http://localhost:3000/api/comments/${commentId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setComments((prev) => prev.filter((c) => c._id !== commentId));
+      toast.success("Comment deleted.");
+    } catch {
+      toast.error("Failed to delete comment.");
+    }
+  };
+
+  const isUserRoleAllowed =
+    !event.allowedRoles ||
+    event.allowedRoles.length === 0 ||
+    event.allowedRoles.includes(userRole);
 
   const canRegister =
     ["student", "staff", "ta", "professor"].includes(userRole) &&
     ["trip", "workshop"].includes(type) &&
-    eventStatus === "upcoming";
+    eventStatus === "upcoming" &&
+    isUserRoleAllowed;
 
   const details = [
     { label: "Title", value: event.title },
@@ -197,6 +349,13 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     },
     { label: "Status", value: capitalize(event.status) },
     {
+      label: "Available For",
+      value:
+        event.allowedRoles?.length > 0
+          ? event.allowedRoles.map(capitalize).join(", ")
+          : "All GUC Members",
+    },
+    {
       label: "Registration Deadline",
       value:
         event.meta?.registrationDeadline &&
@@ -204,11 +363,12 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
     },
   ].filter((d) => d.value);
 
-  const summaryDetails = details.filter((d) => ["Start", "Location", "Price"].includes(d.label));
+  const summaryDetails = details.filter((d) =>
+    ["Start", "Location", "Price"].includes(d.label)
+  );
 
   return (
     <>
-      {/* This is the card, it stays as-is */}
       <div className="event-card">
         <div className="event-card-border" style={{ backgroundColor: color }}></div>
 
@@ -218,7 +378,9 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
 
         <div className="event-type-summary">
           <strong>{capitalize(type)}</strong>
-          <span className={`event-status-tag ${eventStatus}`}>{capitalize(eventStatus)}</span>
+          <span className={`event-status-tag ${eventStatus}`}>
+            {capitalize(eventStatus)}
+          </span>
         </div>
 
         <p className="event-description-summary">{event.description}</p>
@@ -235,133 +397,94 @@ const EventCard = ({ event, userRole, onDelete, onUpdate }) => {
         <div className="event-footer-fixed">
           <div className="event-actions-left">
             {userRole === "events_office" && (
-              <button className="event-edit-btn" onClick={() => setIsEditModalOpen(true)} disabled={!isEditable}>
+              <button
+                className="event-edit-btn"
+                onClick={() => setIsEditModalOpen(true)}
+                disabled={!isEditable}
+              >
                 Edit
               </button>
             )}
+
             {(userRole === "admin" || userRole === "events_office") && (
               <button className="event-delete-btn" onClick={handleDelete}>
                 Delete
               </button>
             )}
+
+            {userRole === "events_office" &&
+              eventStatus === "passed" &&
+              !isArchivedView && (
+                <button className="event-archive-btn" onClick={handleArchive}>
+                  Archive
+                </button>
+              )}
+
+            {userRole === "events_office" &&
+              event.type !== "conference" &&
+              onExport && (
+                <button
+                  className="event-export-btn"
+                  onClick={() => onExport(event._id, event.title)}
+                >
+                  Export
+                </button>
+              )}
+
             {canRegister && (
-              <button className="event-register-btn" onClick={() => setIsRegisterModalOpen(true)}>
+              <button
+                className="event-register-btn"
+                onClick={() => setIsRegisterModalOpen(true)}
+              >
                 Register
               </button>
             )}
           </div>
 
-          <button
-            className="event-expand-btn"
-            onClick={() => {
-              if (type === "conference") {
-                navigate(`/conference/${event._id}`);
-              } else {
-                setIsModalOpen(true);
-              }
-            }}
-          >
-            More Details
-          </button>
+          {["student", "staff", "ta", "professor"].includes(userRole) && (
+            <button
+              className={`event-favorite-btn ${
+                isFavorite ? "favorited" : ""
+              }`}
+              onClick={handleToggleFavorite}
+            >
+              {isFavorite ? "★ Favorited" : "☆ Favorite"}
+            </button>
+          )}
         </div>
       </div>
 
-      {/* *** THE FIX: ***
-        We wrap the modal JSX in createPortal, telling React to render it
-        as a direct child of document.body, not inside the event-card.
-        This makes `position: fixed` work correctly.
-      */}
-      {isModalOpen && createPortal(
-        <div className="event-modal-overlay" onClick={() => setIsModalOpen(false)}>
-          <div className="event-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="event-modal-header">
-              <h3 className="event-modal-title">{event.title}</h3>
-              <button
-                className="event-modal-close-btn"
-                onClick={() => setIsModalOpen(false)}
-                aria-label="Close details"
-              >
-                &times;
-              </button>
-            </div>
-
-            <div className="event-modal-body">
-              {details.map((d) => (
-                <div key={d.label} className="event-detail">
-                  <span className="event-detail-label">{d.label}:</span>
-                  <span className="event-detail-value">{d.value}</span>
-                </div>
-              ))}
-
-              {event.description && (
-                <div className="event-description">
-                  <span className="event-detail-label">Description:</span>
-                  <span className="event-detail-value">{event.description}</span>
-                </div>
-              )}
-
-              {(type === "bazaar" || type === "booth") && (
-                <div className="vendor-section">
-                  <h4>Participating Vendors</h4>
-                  {loadingVendors ? (
-                    <p>Loading vendor information...</p>
-                  ) : vendorDetails.length > 0 ? (
-                    vendorDetails.map((vendor, idx) => (
-                      <div className="vendor-card" key={idx}>
-                        <div className="event-detail">
-                          <span className="event-detail-label">Company:</span>
-                          <span className="event-detail-value">
-                            {vendor.vendorProfile?.companyName || "N/A"}
-                          </span>
-                        </div>
-                        <div className="event-detail">
-                          <span className="event-detail-label">Contact:</span>
-                          <span className="event-detail-value">{vendor.email}</span>
-                        </div>
-                        {vendor.phone && (
-                          <div className="event-detail">
-                            <span className="event-detail-label">Phone:</span>
-                            <span className="event-detail-value">{vendor.phone}</span>
-                          </div>
-                        )}
-                      </div>
-                    ))
-                  ) : (
-                    <p>No vendors registered yet.</p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="event-modal-footer">
-              <button className="event-cancel-btn" onClick={() => setIsModalOpen(false)}>
-                Close
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body // <-- This is the destination for the portal
-      )}
-
-      {/* Apply the same fix to the other modals just in case */}
-      {isEditModalOpen && createPortal(
+      {/* Modals */}
+      {isEditModalOpen && (
         <EditEventModal
           event={event}
-          isOpen={isEditModalOpen}
           onClose={() => setIsEditModalOpen(false)}
-          onSave={handleUpdate}
-        />,
-        document.body
+          onUpdate={handleUpdateEvent}
+        />
       )}
 
-      {isRegisterModalOpen && createPortal(
+      {isRegisterModalOpen && (
         <RegistrationModal
           event={event}
-          isOpen={isRegisterModalOpen}
           onClose={() => setIsRegisterModalOpen(false)}
           onSubmit={handleRegisterSubmit}
-        />,
-        document.body
+        />
+      )}
+
+      {showCommentsModal && (
+        <ViewCommentsModal
+          comments={comments}
+          onClose={() => setShowCommentsModal(false)}
+          onDelete={handleDeleteComment}
+          canDelete={userRole === "admin" || userRole === "events_office"}
+        />
+      )}
+
+      {showRatingsModal && (
+        <ViewRatingsModal
+          ratings={ratings}
+          onClose={() => setShowRatingsModal(false)}
+        />
       )}
     </>
   );

@@ -1,17 +1,24 @@
-import App from './App.jsx';
-import React, { useState, useMemo, createContext } from 'react';
+import React, { useMemo, createContext } from 'react'; // Removed useState
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { getTheme } from './theme/theme.js';
-import GlobalStyles from '@mui/material/GlobalStyles'; // <-- IMPORT THIS
+import GlobalStyles from '@mui/material/GlobalStyles';
 
-// --- FONT DEFINITIONS ---
-// We import the font files as URLs
+// --- Imports from your 'main' branch ---
+import { loadStripe } from "@stripe/stripe-js";
+import { Elements } from "@stripe/react-stripe-js";
+import App from "./App.jsx";
+
+// --- Imports for our new design ---
+import { getTheme } from './theme/theme.js';
 import PoppinsLight from './assets/fonts/Poppins-Light.ttf';
 import PoppinsExtraLight from './assets/fonts/Poppins-ExtraLight.ttf';
 
+// --- Stripe Setup (from your 'main' branch) ---
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY); 
+
+// --- Font Definitions (from our new design) ---
 const fontStyles = (
   <GlobalStyles
     styles={`
@@ -30,35 +37,29 @@ const fontStyles = (
     `}
   />
 );
-// -------------------------
 
-
-// Create and EXPORT the context for the color mode toggle
+// --- Color Mode Context (This is still needed, but doesn't do anything) ---
 export const ColorModeContext = createContext({ toggleColorMode: () => {} });
 
 function Main() {
-  const [mode, setMode] = useState('light'); // Default to light mode
+  // --- REMOVED THEME SWITCHING LOGIC ---
+  // const [mode, setMode] = useState('light'); 
+  // const colorMode = useMemo(...)
 
-  const colorMode = useMemo(
-    () => ({
-      toggleColorMode: () => {
-        setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));
-      },
-    }),
-    [],
-  );
-
-  // Get the theme object based on the current mode
-  const theme = useMemo(() => getTheme(mode), [mode]);
+  // --- FORCED LIGHT THEME ---
+  const theme = useMemo(() => getTheme('light'), []); // Always get the light theme
 
   return (
     <React.StrictMode>
-      <ColorModeContext.Provider value={colorMode}>
+      {/* The context is still provided, but its function does nothing */}
+      <ColorModeContext.Provider value={{ toggleColorMode: () => {} }}>
         <ThemeProvider theme={theme}>
           <CssBaseline />
-          {fontStyles} {/* <-- ADD THE FONT STYLES HERE */}
+          {fontStyles} 
           <BrowserRouter>
-            <App />
+            <Elements stripe={stripePromise}> 
+              <App />
+            </Elements>
           </BrowserRouter>
         </ThemeProvider>
       </ColorModeContext.Provider>

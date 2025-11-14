@@ -1,5 +1,7 @@
 import Event from "../models/Event.js";
 import VendorApplication from "../models/vendorApplication.js";
+import Document from "../models/Document.js"; // Ensure Document model is imported
+import asyncHandler from 'express-async-handler';
 
 /**
  * Get all upcoming/published bazaars
@@ -50,27 +52,21 @@ export const applyToBazaar = async (req, res, next) => {
     const { bazaarId, attendees, boothSize } = req.body;
 
     // Validation
-    if (!bazaarId) {
-      return res.status(400).json({ message: "Bazaar ID is required" });
-    } 
-    if (!boothSize) {
-      return res.status(400).json({ message: "Booth size is required" });
-    }
-    if (!attendees || !Array.isArray(attendees) || attendees.length < 1 || attendees.length > 5) {
+    if (!bazaarId) return res.status(400).json({ message: "Bazaar ID is required" });
+    if (!boothSize) return res.status(400).json({ message: "Booth size is required" });
+    if (!attendees || !Array.isArray(attendees) || attendees.length < 1 || attendees.length > 5)
       return res.status(400).json({ message: "Attendees must be between 1 and 5" });
-    }
 
     // Check if bazaar exists
     const bazaar = await Event.findById(bazaarId);
-    if (!bazaar || bazaar.type !== 'bazaar') {
-      return res.status(404).json({ message: "Bazaar not found" });
-    }
+    if (!bazaar || bazaar.type !== 'bazaar') return res.status(404).json({ message: "Bazaar not found" });
 
-    // Check if vendor already applied to this bazaar
+    // Check if vendor already applied or is in a poll
     const existingApplication = await VendorApplication.findOne({
       vendor: req.user.id,
       bazaar: bazaarId,
-      applicationType: 'bazaar'
+      applicationType: 'bazaar',
+      status: { $in: ['pending', 'accepted', 'in_poll'] } // ✅ include in_poll
     });
 
     if (existingApplication) {
@@ -116,24 +112,18 @@ export const applyForBooth = async (req, res, next) => {
     const { location, attendees, duration, boothSize } = req.body;
 
     // Validation
-    if (!location) {
-      return res.status(400).json({ message: "Location is required" });
-    }
-    if (!duration) {
-      return res.status(400).json({ message: "Duration is required" });
-    }
-    if (!boothSize) {
-      return res.status(400).json({ message: "Booth size is required" });
-    }
-    if (!attendees || !Array.isArray(attendees) || attendees.length < 1 || attendees.length > 5) {
+    if (!location) return res.status(400).json({ message: "Location is required" });
+    if (!duration) return res.status(400).json({ message: "Duration is required" });
+    if (!boothSize) return res.status(400).json({ message: "Booth size is required" });
+    if (!attendees || !Array.isArray(attendees) || attendees.length < 1 || attendees.length > 5)
       return res.status(400).json({ message: "Attendees must be between 1 and 5" });
-    }
 
+    // Check if vendor already applied or is in a poll
     const existingApplication = await VendorApplication.findOne({
       vendor: req.user.id,
       applicationType: 'booth',
       location,
-      status: { $in: ['pending', 'accepted'] }
+      status: { $in: ['pending', 'accepted', 'in_poll'] } // ✅ include in_poll
     });
 
     if (existingApplication) {
@@ -172,14 +162,14 @@ export const applyForBooth = async (req, res, next) => {
 };
 
 /**
- * Get vendor's applications (pending/rejected for "My Requests" tab)
+ * Get vendor's applications (pending/rejected/in_poll for "My Requests" tab)
  * GET /api/vendor/requests
  */
 export const getMyApplications = async (req, res, next) => {
   try {
     const applications = await VendorApplication.find({
       vendor: req.user.id,
-      status: { $in: ['pending', 'rejected'] }
+      status: { $in: ['pending', 'rejected', 'in_poll'] } // ✅ include in_poll
     })
     .populate('bazaar', 'title startDate')
     .sort({ appliedAt: -1 });
@@ -204,10 +194,7 @@ export const getMyApplications = async (req, res, next) => {
   }
 };
 
-/**
- * Get vendor's accepted participations (for "Upcoming Participations" tab)
- * GET /api/vendor/accepted
- */
+
 export const getMyAcceptedParticipations = async (req, res, next) => {
   try {
     const applications = await VendorApplication.find({
@@ -236,3 +223,28 @@ export const getMyAcceptedParticipations = async (req, res, next) => {
     next(err);
   }
 };
+
+/**
+ * @desc    Get all documents uploaded by a vendor
+ * @route   GET /api/vendor/uploads
+ * @access  Private (Vendor)
+ */
+export const getVendorUploads = asyncHandler(async (req, res) => {
+  // The user's ID is available from the auth middleware
+  const vendorId = req.user._id;
+
+  // Find all documents where the owner is the vendor.
+  // Based on your authController.js, the ownerModel is 'User'.
+  const documents = await Document.find({
+    owner: vendorId,
+    ownerModel: 'User',
+    // Optional: filter for image types if you only want to show images
+    mimeType: { $in: ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'] }
+  }).sort({ uploadedAt: -1 });
+
+  if (!documents) {
+    return res.status(404).json({ message: 'No documents found.' });
+  }
+
+  res.status(200).json({ documents });
+});

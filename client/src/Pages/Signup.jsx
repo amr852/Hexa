@@ -14,13 +14,12 @@ import {
   ToggleButton,
   ToggleButtonGroup,
   Alert,
+  Avatar, 
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { useState } from 'react';
-import axios from 'axios';
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
-import ColorModeSelect from '../theme/ColorModeSelect';
-// import { SitemarkIcon } from './components/CustomIcons'; // <-- Removed Icon Import
+// import ColorModeSelect from '../theme/ColorModeSelect'; // <-- REMOVED
 
 /* === PAGE BACKGROUND === */
 const AuthPageContainer = styled('div')(({ theme }) => ({
@@ -83,7 +82,7 @@ const AuthFormSection = styled('div')(({ theme }) => ({
       : 'rgba(255,255,255,0.85)',
   backdropFilter: 'blur(15px) saturate(180%)',
   WebkitBackdropFilter: 'blur(15px) saturate(180%)',
-  padding: '3.5rem 3.5rem',
+  padding: '2rem 3.5rem', // Reduced top/bottom padding
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'center',
@@ -100,12 +99,12 @@ const AuthFormSection = styled('div')(({ theme }) => ({
 
 /* === TEXT === */
 const StyledTitle = styled(Typography)(({ theme }) => ({
-  fontSize: '2.5rem', // <-- SMALLER FONT
+  fontSize: '2.5rem', 
   fontWeight: 600,
   textAlign: 'center',
   color: theme.palette.mode === 'dark' ? '#f9fafb' : '#0a0a0a',
   marginBottom: '0.75rem',
-  marginTop: '1.5rem', // <-- PUSHED LOWER
+  marginTop: '1.5rem', 
   fontFamily: '"Poppins ExtraLight", "Poppins Light", sans-serif',
   letterSpacing: '1px',
   lineHeight: 1.1,
@@ -114,7 +113,7 @@ const StyledTitle = styled(Typography)(({ theme }) => ({
 const StyledSubtitle = styled(Typography)(({ theme }) => ({
   textAlign: 'center',
   color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#4b5563',
-  marginBottom: '2.5rem',
+  marginBottom: '1.5rem', // Reduced margin
   fontSize: '1rem',
   fontFamily: '"Poppins Light", sans-serif',
 }));
@@ -136,7 +135,7 @@ const StyledInput = styled(TextField)(({ theme }) => ({
 }));
 
 const StyledButton = styled(Button)(({ theme }) => ({
-  marginTop: '1.75rem',
+  marginTop: '1.5rem', // Reduced margin
   borderRadius: '12px',
   padding: '0.9rem',
   fontSize: '1.05rem',
@@ -150,6 +149,19 @@ const StyledButton = styled(Button)(({ theme }) => ({
   },
 }));
 
+// --- New component for the hidden file input ---
+const VisuallyHiddenInput = styled('input')({
+  clip: 'rect(0 0 0 0)',
+  clipPath: 'inset(50%)',
+  height: 1,
+  overflow: 'hidden',
+  position: 'absolute',
+  bottom: 0,
+  left: 0,
+  whiteSpace: 'nowrap',
+  width: 1,
+});
+
 /* === COMPONENT === */
 function Signup() {
   const [userType, setUserType] = useState('guc');
@@ -161,6 +173,14 @@ function Signup() {
     gucId: '',
     role: 'student',
     companyName: '',
+  });
+  const [files, setFiles] = useState({
+    taxCard: null,
+    logo: null,
+  });
+  const [previews, setPreviews] = useState({
+    taxCard: null,
+    logo: null,
   });
   const [message, setMessage] = useState({ type: '', text: '' });
   const navigate = useNavigate();
@@ -174,39 +194,60 @@ function Signup() {
     if (newUserType !== null) setUserType(newUserType);
   };
 
+  const handleFileChange = (e) => {
+    const { name, files } = e.target;
+    const file = files[0];
+    if (!file) return;
+    
+    setFiles((prev) => ({ ...prev, [name]: file }));
+
+    if (name === 'logo' && file.type.startsWith('image/')) {
+      setPreviews((prev) => ({ ...prev, [name]: URL.createObjectURL(file) }));
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage({ type: '', text: '' });
 
-    let payload =
-      userType === 'guc'
-        ? {
+    try {
+      let response;
+
+      if (userType === 'guc') {
+        response = await fetch('/api/auth/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
             email: formData.email,
             password: formData.password,
             firstName: formData.firstName,
             lastName: formData.lastName,
             gucId: formData.gucId,
             role: formData.role,
-          }
-        : {
-            email: formData.email,
-            password: formData.password,
-            companyName: formData.companyName,
-            role: 'vendor',
-          };
+          }),
+        });
+      } else {
+        const vendorData = new FormData();
+        vendorData.append('email', formData.email);
+        vendorData.append('password', formData.password);
+        vendorData.append('companyName', formData.companyName);
+        if (files.taxCard) vendorData.append('taxCard', files.taxCard);
+        if (files.logo) vendorData.append('logo', files.logo);
 
-    try {
-      const response = await axios.post('/api/auth/signup', payload);
-      setMessage({
-        type: 'success',
-        text: response.data.message || 'Registration successful!',
-      });
+        response = await fetch('/api/auth/signup', {
+          method: 'POST',
+          body: vendorData, 
+        });
+      }
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Failed to sign up.');
+      
+      setMessage({ type: 'success', text: data.message || 'Registration successful!' });
       setTimeout(() => navigate('/login'), 2000);
+
     } catch (error) {
-      setMessage({
-        type: 'error',
-        text: error.response?.data?.message || 'Failed to sign up.',
-      });
+      setMessage({ type: 'error', text: error.message });
     }
   };
 
@@ -214,11 +255,11 @@ function Signup() {
     <>
       <CssBaseline enableColorScheme />
       <AuthPageContainer>
-        <ColorModeSelect sx={{ position: 'fixed', top: '1rem', right: '1rem' }} />
+        {/* <ColorModeSelect sx={{ position: 'fixed', top: '1rem', right: '1rem' }} /> <-- REMOVED */}
         <AuthCardWrapper>
           <AuthImageSection />
           <AuthFormSection>
-            {/* <SitemarkIcon sx={{ mx: 'auto', mb: 1.5 }} />  <-- REMOVED ICON */}
+            {/* <SitemarkIcon sx={{ mx: 'auto', mb: 1.5 }} /> */}
             <StyledTitle>Create an Account</StyledTitle>
             <StyledSubtitle>
               Already have an account?{' '}
@@ -231,7 +272,8 @@ function Signup() {
               component="form"
               onSubmit={handleSubmit}
               noValidate
-              sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+              encType="multipart/form-data" 
+              sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }} 
             >
               {message.text && (
                 <Alert
@@ -243,7 +285,7 @@ function Signup() {
               )}
 
               <FormControl fullWidth>
-                <FormLabel sx={{ mb: 1 }}>Account Type</FormLabel>
+                <FormLabel sx={{ mb: 1, fontFamily: '"Poppins Light", sans-serif' }}>Account Type</FormLabel>
                 <ToggleButtonGroup
                   color="primary"
                   value={userType}
@@ -301,7 +343,10 @@ function Signup() {
                     value={formData.gucId}
                     onChange={handleChange}
                   />
-                  <FormControl fullWidth required>
+                  <FormControl fullWidth required variant="outlined" sx={{
+                    '& .MuiOutlinedInput-root': { borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.06)' },
+                    '& .MuiInputLabel-root': { color: 'text.secondary' }
+                  }}>
                     <InputLabel id="role-select-label">Role</InputLabel>
                     <Select
                       labelId="role-select-label"
@@ -317,14 +362,48 @@ function Signup() {
                   </FormControl>
                 </>
               ) : (
-                <StyledInput
-                  name="companyName"
-                  label="Company Name"
-                  required
-                  fullWidth
-                  value={formData.companyName}
-                  onChange={handleChange}
-                />
+                <>
+                  <StyledInput
+                    name="companyName"
+                    label="Company Name"
+                    required
+                    fullWidth
+                    value={formData.companyName}
+                    onChange={handleChange}
+                  />
+                  
+                  <Button
+                    component="label"
+                    role={undefined}
+                    variant="outlined"
+                    fullWidth
+                    sx={{ mt: 1, borderRadius: '12px', py: 1.5 }}
+                  >
+                    {files.taxCard ? `Tax Card: ${files.taxCard.name}` : "Upload Tax Card*"}
+                    <VisuallyHiddenInput type="file" name="taxCard" onChange={handleFileChange} accept="image/*" required />
+                  </Button>
+                  
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <Button
+                      component="label"
+                      role={undefined}
+                      variant="outlined"
+                      fullWidth
+                      sx={{ mt: 1, borderRadius: '12px', py: 1.5, flex: 1 }}
+                    >
+                      {files.logo ? `Logo: ${files.logo.name}` : "Upload Company Logo*"}
+                      <VisuallyHiddenInput type="file" name="logo" onChange={handleFileChange} accept="image/*" required />
+                    </Button>
+                    {previews.logo && (
+                      <Avatar 
+                        src={previews.logo} 
+                        alt="Logo Preview" 
+                        variant="rounded"
+                        sx={{ width: 56, height: 56, mt: 1 }}
+                      />
+                    )}
+                  </Box>
+                </>
               )}
 
               <StyledButton type="submit" variant="contained" fullWidth>

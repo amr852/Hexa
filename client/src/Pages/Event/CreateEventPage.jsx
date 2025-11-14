@@ -22,7 +22,7 @@ const CreateEventPage = () => {
     link: "",
     budget: "",
     fundingSource: "",
-    extras: "",
+    extras: ""
   };
 
   const initialTripState = {
@@ -33,7 +33,7 @@ const CreateEventPage = () => {
     endDate: "",
     description: "",
     capacity: "",
-    registrationDeadline: "", // Consistent naming
+    registrationDeadline: ""
   };
 
   const initialBazaarState = {
@@ -44,14 +44,14 @@ const CreateEventPage = () => {
     endTime: "",
     location: "",
     description: "", // Standardized from short_description
-    registrationDeadline: "", // Standardized from registrationdeadline
+    registrationDeadline: "" // Standardized from registrationdeadline
   };
 
   // Store form data per event type
   const [formData, setFormData] = useState({
-    conference: { ...initialConferenceState },
-    trip: { ...initialTripState },
-    bazaar: { ...initialBazaarState },
+    conference: { ...initialConferenceState, allowedRoles: [] },
+    trip: { ...initialTripState, allowedRoles: [] },
+    bazaar: { ...initialBazaarState, allowedRoles: [] },
   });
 
   const handleChange = (type, field, value) => {
@@ -62,6 +62,21 @@ const CreateEventPage = () => {
         [field]: value,
       },
     }));
+  };
+
+  const handleRoleChange = (type, e) => {
+    const { value, checked } = e.target;
+    setFormData((prev) => {
+      const currentRoles = prev[type].allowedRoles;
+      const newRoles = checked
+        ? [...currentRoles, value]
+        : currentRoles.filter((role) => role !== value);
+      
+      return {
+        ...prev,
+        [type]: { ...prev[type], allowedRoles: newRoles },
+      };
+    });
   };
 
   const handleNext = () => {
@@ -156,6 +171,7 @@ const CreateEventPage = () => {
         budget: data.budget ? Number(data.budget) : undefined,
         sourceFund: data.fundingSource?.trim(),
         extras: data.extras?.trim(),
+        allowedRoles: data.allowedRoles.length > 0 ? data.allowedRoles : undefined,
       });
 
     } else if (eventType === "trip") {
@@ -183,6 +199,7 @@ const CreateEventPage = () => {
         meta: {
           registrationDeadline: data.registrationDeadline,
         },
+        allowedRoles: data.allowedRoles.length > 0 ? data.allowedRoles : undefined,
       });
 
     } else if (eventType === "bazaar") {
@@ -210,6 +227,7 @@ const CreateEventPage = () => {
         meta: {
           registrationDeadline: data.registrationDeadline,
         },
+        allowedRoles: data.allowedRoles.length > 0 ? data.allowedRoles : undefined,
       });
     } else {
       toast.error("Invalid event type selected.");
@@ -333,6 +351,24 @@ const CreateEventPage = () => {
                 onChange={(e) => handleChange("conference", "link", e.target.value)}
               />
             </div>
+            <div className="role-options">
+              <input type="checkbox" id="role-student" value="student" onChange={(e) => handleRoleChange("conference", e)} />
+              <label htmlFor="role-student">
+                Student
+              </label>
+              <input type="checkbox" id="role-ta" value="ta" onChange={(e) => handleRoleChange("conference", e)} />
+              <label htmlFor="role-ta">
+                TA
+              </label>
+              <input type="checkbox" id="role-staff" value="staff" onChange={(e) => handleRoleChange("conference", e)} />
+              <label htmlFor="role-staff">
+                Staff
+              </label>
+              <input type="checkbox" id="role-professor" value="professor" onChange={(e) => handleRoleChange("conference", e)} />
+              <label htmlFor="role-professor">
+                Professor
+              </label>
+            </div>
             <div className="form-field">
               <label>Required Budget (EGP)</label>
               <input
@@ -442,6 +478,27 @@ const CreateEventPage = () => {
                 onChange={(e) => handleChange("trip", "description", e.target.value)}
               />
             </div>
+            <div className="form-field full-width">
+              <label>Allowed Roles</label>
+              <div className="role-options">
+                <input type="checkbox" id="trip-role-student" value="student" onChange={(e) => handleRoleChange("trip", e)} />
+                <label htmlFor="trip-role-student">
+                  Student
+                </label>
+                <input type="checkbox" id="trip-role-ta" value="ta" onChange={(e) => handleRoleChange("trip", e)} />
+                <label htmlFor="trip-role-ta">
+                  TA
+                </label>
+                <input type="checkbox" id="trip-role-staff" value="staff" onChange={(e) => handleRoleChange("trip", e)} />
+                <label htmlFor="trip-role-staff">
+                  Staff
+                </label>
+                <input type="checkbox" id="trip-role-professor" value="professor" onChange={(e) => handleRoleChange("trip", e)} />
+                <label htmlFor="trip-role-professor">
+                  Professor
+                </label>
+              </div>
+            </div>
           </div>
         </>
       )}
@@ -457,6 +514,27 @@ const CreateEventPage = () => {
             <div className="form-field"><label>End Time</label><input type="time" value={formData.bazaar.endTime} onChange={(e) => handleChange("bazaar", "endTime", e.target.value)} /></div>
             <div className="form-field full-width"><label>Registration Deadline</label><input type="datetime-local" value={formData.bazaar.registrationDeadline} onChange={(e) => handleChange("bazaar", "registrationDeadline", e.target.value)} /></div>
             <div className="form-field full-width"><label>Short Description</label><textarea placeholder="Short Description" value={formData.bazaar.description} onChange={(e) => handleChange("bazaar", "description", e.target.value)} /></div>
+            <div className="form-field full-width">
+              <label>Allowed Roles</label>
+              <div className="role-options">
+                <input type="checkbox" id="bazaar-role-student" value="student" onChange={(e) => handleRoleChange("bazaar", e)} />
+                <label htmlFor="bazaar-role-student">
+                  Student
+                </label>
+                <input type="checkbox" id="bazaar-role-ta" value="ta" onChange={(e) => handleRoleChange("bazaar", e)} />
+                <label htmlFor="bazaar-role-ta">
+                  TA
+                </label>
+                <input type="checkbox" id="bazaar-role-staff" value="staff" onChange={(e) => handleRoleChange("bazaar", e)} />
+                <label htmlFor="bazaar-role-staff">
+                  Staff
+                </label>
+                <input type="checkbox" id="bazaar-role-professor" value="professor" onChange={(e) => handleRoleChange("bazaar", e)} />
+                <label htmlFor="bazaar-role-professor">
+                  Professor
+                </label>
+              </div>
+            </div>
           </div>
         </>
       )}

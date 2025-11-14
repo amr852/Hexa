@@ -1,13 +1,14 @@
 import { Router } from "express";
 import {createConference ,getAllConferences ,getConference ,updateConference ,deleteConference} from "../controllers/ConferencesController.js";
-import { getWorkshops, getBooths, getVendorApplications, deleteEvent } from "../controllers/EventOfficeController.js";
+import { getWorkshops, getBooths, getVendorApplications, deleteEvent, archiveEvent, getArchivedEvents, exportEventRegistrations, getPendingVendorApplications } from "../controllers/EventOfficeController.js";
 import { authMiddleware, isEventsOffice } from "../middleware/auth.js";
-import { acceptApplication, rejectApplication } from "../controllers/VendorApplicationStatusController.js";
 import workshopStatusRoutes from './workshopRoutes.js'; // Import the workshop status routes
-
+import { acceptApplication, rejectApplication, } from '../controllers/VendorApplicationStatusController.js';
+ 
 
 const router = Router();
 
+router.get('/vendor-applications/pending', authMiddleware, isEventsOffice, getPendingVendorApplications);
 
 router.delete("/conference/:id", authMiddleware, isEventsOffice, deleteConference);
 router.patch("/conference/:id", authMiddleware, isEventsOffice, updateConference);
@@ -28,7 +29,13 @@ router.put('/vendor-applications/:appId/reject', authMiddleware, isEventsOffice,
 
 // Generic route for Events Office to delete any event
 router.delete('/events/:id', authMiddleware, isEventsOffice, deleteEvent);
+router.put('/events/:id/archive', authMiddleware, isEventsOffice, archiveEvent);
 
+// Route to export event registrations to XLSX
+router.get('/events/:id/registrations/export', authMiddleware, isEventsOffice, exportEventRegistrations);
+
+// Route to get all archived events
+router.get('/events/archived', authMiddleware, isEventsOffice, getArchivedEvents);
 router.get("/search", async (req, res, next) => {
   try {
     const { q, type } = req.query;

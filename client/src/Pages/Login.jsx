@@ -16,11 +16,11 @@ import { styled } from '@mui/material/styles';
 import { useState } from 'react';
 import axios from 'axios';
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
-import ColorModeSelect from '../theme/ColorModeSelect';
-import { SitemarkIcon } from './components/CustomIcons';
-import ForgotPassword from './components/ForgotPassword'; // Import the modal
+// import ColorModeSelect from '../theme/ColorModeSelect'; // <-- REMOVED
+import ForgotPassword from '../components/ForgotPassword'; 
+import { SitemarkIcon } from '../components/CustomIcons'; 
 
-/* === PAGE BACKGROUND === */
+/* === PAGE BACKGROUND (Copied from Signup.jsx) === */
 const AuthPageContainer = styled('div')(({ theme }) => ({
   display: 'flex',
   justifyContent: 'center',
@@ -33,13 +33,12 @@ const AuthPageContainer = styled('div')(({ theme }) => ({
   padding: '2rem',
 }));
 
-/* === CARD WRAPPER (FROSTED LOOK) === */
+/* === CARD WRAPPER (Copied from Signup.jsx) === */
 const AuthCardWrapper = styled(Box)(({ theme }) => ({
   display: 'flex',
   flexDirection: 'row',
   width: 'min(1200px, 95%)',
-  // Make login card a bit shorter than signup
-  height: '700px', 
+  height: '760px', 
   background: 'rgba(255, 255, 255, 0.08)',
   backdropFilter: 'blur(20px) saturate(180%)',
   WebkitBackdropFilter: 'blur(20px) saturate(180%)',
@@ -50,16 +49,13 @@ const AuthCardWrapper = styled(Box)(({ theme }) => ({
   [theme.breakpoints.down('sm')]: {
     flexDirection: 'column',
     height: 'auto',
-    // Make login card shorter on mobile too
-    minHeight: '600px', 
   },
 }));
 
-/* === LEFT SIDE (Frosted Image Section) === */
+/* === LEFT SIDE (Copied from Signup.jsx) === */
 const AuthImageSection = styled('div')(({ theme }) => ({
-  flex: 0.8, // slightly smaller
+  flex: 0.8, 
   position: 'relative',
-  // Different image for login page
   background:
     'url("https://images.unsplash.com/photo-1522199755839-a2bacb67c546?auto=format&fit=crop&w=900&q=80") center/cover no-repeat',
   '&::after': {
@@ -76,9 +72,9 @@ const AuthImageSection = styled('div')(({ theme }) => ({
   },
 }));
 
-/* === RIGHT SIDE (Form Section, Wider) === */
+/* === RIGHT SIDE (Copied from Signup.jsx) === */
 const AuthFormSection = styled('div')(({ theme }) => ({
-  flex: 1.7, // more space for the form
+  flex: 1.7, 
   backgroundColor:
     theme.palette.mode === 'dark'
       ? 'rgba(20,20,20,0.85)'
@@ -100,14 +96,14 @@ const AuthFormSection = styled('div')(({ theme }) => ({
   },
 }));
 
-/* === TEXT === */
+/* === TEXT (Copied from Signup.jsx) === */
 const StyledTitle = styled(Typography)(({ theme }) => ({
-  fontSize: '2.5rem', 
+  fontSize: '2.5rem',
   fontWeight: 600,
   textAlign: 'center',
   color: theme.palette.mode === 'dark' ? '#f9fafb' : '#0a0a0a',
   marginBottom: '0.75rem',
-  marginTop: '1.5rem', 
+  marginTop: '1.5rem',
   fontFamily: '"Poppins ExtraLight", "Poppins Light", sans-serif',
   letterSpacing: '1px',
   lineHeight: 1.1,
@@ -121,7 +117,7 @@ const StyledSubtitle = styled(Typography)(({ theme }) => ({
   fontFamily: '"Poppins Light", sans-serif',
 }));
 
-/* === INPUTS & BUTTONS === */
+/* === INPUTS & BUTTONS (Copied from Signup.jsx) === */
 const StyledInput = styled(TextField)(({ theme }) => ({
   '& .MuiOutlinedInput-root': {
     borderRadius: '12px',
@@ -152,20 +148,16 @@ const StyledButton = styled(Button)(({ theme }) => ({
   },
 }));
 
-/* === COMPONENT === */
+/* === MERGED COMPONENT === */
 function Login() {
-  // === YOUR ORIGINAL STATE ===
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const navigate = useNavigate();
-
-  // === STATE FOR FORGOT PASSWORD MODAL ===
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false); 
 
   const handleClickOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
 
-  // === YOUR ORIGINAL HANDLERS ===
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
@@ -179,25 +171,28 @@ function Login() {
 
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
+      localStorage.setItem('userId', res.data.user._id); 
       localStorage.setItem("userRole", res.data.user.role);
 
-      // Redirect based on role
-      const role = res.data?.user?.role;
-      if (role === "admin") navigate("/admin");
-      else if (role === "professor") navigate("/professor-dashboard");
-      else if (role === "vendor") navigate("/vendor-dashboard");
-      else if (role === "events_office") navigate("/eventsofficedashboard");
-      else if (role === "student") navigate("/student-dashboard");
-      else if (role === "ta") navigate("/ta-dashboard");
-      else if (role === "staff") navigate("/staff-dashboard");
-      else navigate("/"); // Fallback
+      const role = res.data.user.role;
+      let redirectPath = "/";
+
+      if (role === "admin") redirectPath = "/admin";
+      else if (role === "professor") redirectPath = "/professor/dashboard"; 
+      else if (role === "vendor") redirectPath = "/vendor-dashboard";
+      else if (role === "events_office") redirectPath = "/eventsofficedashboard";
+      else if (role === "student") redirectPath = "/student-dashboard";
+      else if (role === "ta") redirectPath = "/ta-dashboard";
+      else if (role === "staff") redirectPath = "/staff-dashboard";
+
+      window.location.href = redirectPath; 
       
     } catch (err) {
       if (err.response?.status === 403 && err.response?.data?.code === 'ACCOUNT_NOT_VERIFIED') {
         navigate('/account-not-verified', { state: { email: form.email } });
       } else {
         console.error(err);
-        setError(err.response?.data?.message || "Login failed. Please check your credentials.");
+        setError(err.response?.data?.message || "Login failed");
       }
     }
   };
@@ -206,12 +201,13 @@ function Login() {
     <>
       <CssBaseline enableColorScheme />
       <AuthPageContainer>
-        <ColorModeSelect sx={{ position: 'fixed', top: '1rem', right: '1rem' }} />
+        {/* <ColorModeSelect sx={{ position: 'fixed', top: '1rem', right: '1rem' }} /> <-- REMOVED */}
         <AuthCardWrapper>
           <AuthImageSection />
           <AuthFormSection>
             {/* <SitemarkIcon sx={{ mx: 'auto', mb: 1.5 }} /> */}
             <StyledTitle>Sign In</StyledTitle>
+            
             <StyledSubtitle>
               Don't have an account?{' '}
               <Link component={RouterLink} to="/signup" underline="hover">
@@ -271,7 +267,6 @@ function Login() {
                 </Link>
               </Box>
 
-              {/* Link to Forgot Password Modal */}
               <ForgotPassword open={open} handleClose={handleClose} />
               
               <StyledButton type="submit" variant="contained" fullWidth>

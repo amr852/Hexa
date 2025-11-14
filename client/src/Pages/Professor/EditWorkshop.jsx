@@ -30,7 +30,7 @@ export default function EditWorkshop() {
   const [professorList, setProfessorList] = useState([]);
   const faculties = ["MET", "IET", "EMS", "ARCH", "CIVIL", "PHARMA", "DENTISTRY", "MNGMNT", "BI"];
 
-  // ✅ Fetch professors list
+  // Fetch professors
   useEffect(() => {
     const fetchProfessors = async () => {
       try {
@@ -46,7 +46,7 @@ export default function EditWorkshop() {
     fetchProfessors();
   }, [token]);
 
-  // ✅ Load existing workshop details
+  // Fetch workshop details
   useEffect(() => {
     const fetchWorkshop = async () => {
       try {
@@ -83,6 +83,7 @@ export default function EditWorkshop() {
     fetchWorkshop();
   }, [id, token]);
 
+  // Form handler
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
 
@@ -107,6 +108,7 @@ export default function EditWorkshop() {
     }
   };
 
+  // Submit handler
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
@@ -122,11 +124,11 @@ export default function EditWorkshop() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      toast.success("✅ Workshop updated successfully!", { position: "top-center" });
+      toast.success("Workshop updated successfully!", { position: "top-center" });
       setTimeout(() => navigate("/professor/workshops"), 1500);
     } catch (err) {
       console.error("Error updating workshop:", err);
-      toast.error(err.response?.data?.message || "❌ Failed to update workshop", {
+      toast.error(err.response?.data?.message || "Failed to update workshop", {
         position: "top-center",
       });
     }
@@ -145,145 +147,74 @@ export default function EditWorkshop() {
         <h2 className="createworkshopdark-title">Edit Workshop</h2>
 
         <form className="createworkshopdark-form" onSubmit={handleSubmit}>
-          {/* === LEFT COLUMN === */}
+          {/* LEFT COLUMN */}
           <div className="createworkshopdark-column">
             <h3 className="createworkshopdark-sectiontitle">Workshop Info</h3>
-            <input
-              name="title"
-              placeholder="Workshop Title"
-              value={form.title}
-              onChange={handleChange}
-              required
-            />
-            <textarea
-              name="description"
-              placeholder="Short Description"
-              value={form.description}
-              onChange={handleChange}
-              required
-            />
-            <textarea
-              name="agenda"
-              placeholder="Agenda / Topics"
-              value={form.agenda}
-              onChange={handleChange}
-              required
-            />
+
+            <input name="title" placeholder="Workshop Title" value={form.title} onChange={handleChange} required />
+            <textarea name="description" placeholder="Short Description" value={form.description} onChange={handleChange} required />
+            <textarea name="agenda" placeholder="Agenda / Topics" value={form.agenda} onChange={handleChange} required />
 
             <h3 className="createworkshopdark-sectiontitle">Schedule</h3>
+
             <div className="createworkshopdark-row">
               <div>
                 <label>Start Date</label>
-                <input
-                  type="date"
-                  name="startDate"
-                  value={form.startDate}
-                  onChange={handleChange}
-                  required
-                />
+                <input type="date" name="startDate" value={form.startDate} onChange={handleChange} required />
               </div>
               <div>
                 <label>Start Time</label>
-                <input
-                  type="time"
-                  name="startTime"
-                  value={form.startTime}
-                  onChange={handleChange}
-                  required
-                />
+                <input type="time" name="startTime" value={form.startTime} onChange={handleChange} required />
               </div>
             </div>
 
             <div className="createworkshopdark-row">
               <div>
                 <label>End Date</label>
-                <input
-                  type="date"
-                  name="endDate"
-                  value={form.endDate}
-                  onChange={handleChange}
-                  required
-                />
+                <input type="date" name="endDate" value={form.endDate} onChange={handleChange} required />
               </div>
               <div>
                 <label>End Time</label>
-                <input
-                  type="time"
-                  name="endTime"
-                  value={form.endTime}
-                  onChange={handleChange}
-                  required
-                />
+                <input type="time" name="endTime" value={form.endTime} onChange={handleChange} required />
               </div>
             </div>
 
             <label>Registration Deadline</label>
-            <input
-              type="date"
-              name="registrationDeadline"
-              value={form.registrationDeadline}
-              onChange={handleChange}
-              required
-            />
+            <input type="date" name="registrationDeadline" value={form.registrationDeadline} onChange={handleChange} required />
           </div>
 
-          {/* === RIGHT COLUMN === */}
+          {/* RIGHT COLUMN */}
           <div className="createworkshopdark-column">
             <h3 className="createworkshopdark-sectiontitle">Logistics</h3>
+
             <label>Campus</label>
-            <select
-              name="location.campus"
-              value={form.location.campus}
-              onChange={handleChange}
-            >
+            <select name="location.campus" value={form.location.campus} onChange={handleChange}>
               <option value="GUC Cairo">GUC Cairo</option>
               <option value="GUC Berlin">GUC Berlin</option>
             </select>
 
             <label>Room / Hall</label>
-            <select
-              name="location.room"
-              value={form.location.room}
-              onChange={handleChange}
-              required
-            >
+            <select name="location.room" value={form.location.room} onChange={handleChange} required>
               <option value="">Select Room / Hall</option>
               {Array.from({ length: 20 }, (_, i) => (
-                <option key={i + 1} value={`H${i + 1}`}>
-                  H{i + 1}
-                </option>
+                <option key={i} value={`H${i + 1}`}>H{i + 1}</option>
               ))}
             </select>
 
-            <input
-              type="number"
-              name="capacity"
-              placeholder="Capacity"
-              value={form.capacity}
-              onChange={handleChange}
-              required
-            />
+            <input type="number" name="capacity" placeholder="Capacity" value={form.capacity} onChange={handleChange} required />
 
             <h3 className="createworkshopdark-sectiontitle">Management</h3>
 
-            {/* ✅ Faculties Checklist */}
             <label>Faculties</label>
             <div className="faculty-checkboxes">
               {faculties.map((f) => (
                 <label key={f} className="faculty-item">
-                  <input
-                    type="checkbox"
-                    name="faculty"
-                    value={f}
-                    onChange={handleChange}
-                    checked={form.faculty.includes(f)}
-                  />
+                  <input type="checkbox" name="faculty" value={f} checked={form.faculty.includes(f)} onChange={handleChange} />
                   {f}
                 </label>
               ))}
             </div>
 
-            {/* ✅ Professors Checklist */}
             <label>Professors</label>
             <div className="faculty-checkboxes">
               {professorList.length > 0 ? (
@@ -293,8 +224,8 @@ export default function EditWorkshop() {
                       type="checkbox"
                       name="professors"
                       value={prof._id}
-                      onChange={handleChange}
                       checked={form.professors.includes(prof._id)}
+                      onChange={handleChange}
                     />
                     {prof.name || `${prof.firstName} ${prof.lastName}`}
                   </label>
@@ -304,32 +235,18 @@ export default function EditWorkshop() {
               )}
             </div>
 
-            <input
-              type="number"
-              name="budget"
-              placeholder="Budget"
-              value={form.budget}
-              onChange={handleChange}
-            />
+            <input type="number" name="budget" placeholder="Budget" value={form.budget} onChange={handleChange} />
 
             <label>Funding Source</label>
-            <select
-              name="fundingSource"
-              value={form.fundingSource}
-              onChange={handleChange}
-            >
+            <select name="fundingSource" value={form.fundingSource} onChange={handleChange}>
               <option value="GUC">GUC</option>
               <option value="external">External</option>
             </select>
 
-            <textarea
-              name="resources"
-              placeholder="Resources / Equipment"
-              value={form.resources}
-              onChange={handleChange}
-            />
+            <textarea name="resources" placeholder="Resources / Equipment" value={form.resources} onChange={handleChange} />
           </div>
 
+          {/* FOOTER BUTTON */}
           <div className="createworkshopdark-footer">
             <button type="submit" className="createworkshopdark-createbtn">
               💾 Save Changes
