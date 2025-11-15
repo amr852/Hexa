@@ -1,13 +1,9 @@
 import Event from "../models/Event.js";
-
-
-// Student: View all courts and their availability
 import Court from "../models/Court.js";
 
 // Student: View all courts and their availability
 export const viewCourtsAvailability = async (req, res, next) => {
   try {
-
     const { sport, date, campus } = req.query;
 
     // Build query
@@ -105,39 +101,70 @@ export const viewCourtsAvailability = async (req, res, next) => {
     next(err);
   }
 };
+
+// Student: Reserve a court slot
 export const reserveCourtSlot = async (req, res, next) => {
   try {
-    const { courtId, slotId} = req.params;
-    const userId = req.user._id;
-
-    if(user.role !== 'student'){
-      return res.status(401).json({ message: "Unauthorized: Only students can reserve court slots" });
+    const { courtId, slotId } = req.params;
+    
+    // Validate user authentication
+    if (!req.user) {
+      return res.status(401).json({ message: "Unauthorized: User not authenticated" });
     }
 
+    const userId = req.user._id;
+
+    // Check if user is a student (fixed: was 'user.role', now 'req.user.role')
+    if (req.user.role !== 'student') {
+      return res.status(403).json({ message: "Forbidden: Only students can reserve court slots" });
+    }
+
+    // Find the court
     const court = await Court.findById(courtId);
     if (!court) {
       return res.status(404).json({ message: "Court not found" });
     } 
 
+    // Debug: Log to check what we're looking for
+    console.log('🔍 Looking for slotId:', slotId);
+    console.log('🔍 Available slot IDs:', court.timeSlots.map(s => s._id.toString()));
+
+    // Find the specific time slot
     const slot = court.timeSlots.id(slotId);  
     if (!slot) {
-      return res.status(404).json({ message: "Time slot not found" });
+      return res.status(404).json({ 
+        message: "Time slot not found",
+        debug: {
+          slotIdReceived: slotId,
+          availableSlots: court.timeSlots.map(s => s._id.toString())
+        }
+      });
     } 
 
+    // Check if slot is already booked
     if (slot.isBooked) {
       return res.status(400).json({ message: "Time slot is already booked" });
     } 
 
+    // Check if slot date is in the past
+    const now = new Date();
+    const slotDate = new Date(slot.date);
+    if (slotDate < now.setHours(0, 0, 0, 0)) {
+      return res.status(400).json({ message: "Cannot reserve slots in the past" });
+    }
+
+    // Reserve the slot
     slot.isBooked = true;
     slot.bookedBy = userId;   
     await court.save();
 
-     res.status(200).json({  
+    res.status(200).json({  
       message: "Court slot reserved successfully",
-      student: req.user.firstName + ' ' + req.user.lastName,
+      student: `${req.user.firstName} ${req.user.lastName}`,
       gucID: req.user.gucId,
       courtId: court._id,
-      courtName: court.name,  
+      courtName: court.name,
+      sport: court.sport,
       slot: {
         date: slot.date,
         startTime: slot.startTime,  

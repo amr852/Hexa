@@ -7,13 +7,16 @@ export default function ViewCourts() {
     const [courtsData, setCourtsData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [filters, setFilters] = useState({ sport: '', date: '', campus: '' });
+    const [reserving, setReserving] = useState(null); // Track which slot is being reserved
     const navigate = useNavigate();
     const token = localStorage.getItem("token");
 
     const fetchCourts = async () => {
         setLoading(true);
         try {
-            const query = new URLSearchParams(filters).toString();
+            const query = new URLSearchParams(
+                Object.fromEntries(Object.entries(filters).filter(([_, v]) => v !== ''))
+            ).toString();
             const res = await axios.get(`/api/student/courts/availability?${query}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -38,14 +41,58 @@ export default function ViewCourts() {
         setFilters(prev => ({ ...prev, [e.target.name]: e.target.value }));
     };
 
-    const renderSlots = (availableSlots) => {
+    const handleReserveSlot = async (courtId, slotId) => {
+        console.log('📤 Sending reservation request:');
+        console.log('   CourtId:', courtId);
+        console.log('   SlotId:', slotId);
+        console.log('   SlotId type:', typeof slotId);
+        
+        if (!window.confirm("Are you sure you want to reserve this slot?")) {
+            return;
+        }
+
+        setReserving(`${courtId}-${slotId}`);
+        try {
+            const res = await axios.post(
+                `/api/student/courts/${courtId}/slots/${slotId}/reserve`,
+                {},
+                {
+                    headers: { Authorization: `Bearer ${token}` }
+                }
+            );
+            
+            alert(`Success! ${res.data.message}\nStudent: ${res.data.student}\nGUC ID: ${res.data.gucID}\nCourt: ${res.data.courtName}\nDate: ${new Date(res.data.slot.date).toLocaleDateString()}\nTime: ${res.data.slot.startTime} - ${res.data.slot.endTime}`);
+            
+            // Refresh courts data to show updated availability
+            fetchCourts();
+        } catch (err) {
+            console.error("Error reserving slot:", err.response?.data || err.message);
+            alert(err.response?.data?.message || "Failed to reserve slot. Please try again.");
+        } finally {
+            setReserving(null);
+        }
+    };
+
+    const renderSlots = (courtId, availableSlots) => {
         if (Array.isArray(availableSlots)) {
             return availableSlots.length > 0 
-                ? availableSlots.map(slot => (
-                    <span key={slot.slotId} className="slot-tag available">
-                        {slot.startTime} - {slot.endTime}
-                    </span>
-                ))
+                ? availableSlots.map(slot => {
+                    // Debug: log the slot data
+                    console.log('Slot data:', slot);
+                    return (
+                        <button
+                            key={slot.slotId || slot._id}
+                            className="slot-tag available clickable"
+                            onClick={() => handleReserveSlot(courtId, slot.slotId || slot._id)}
+                            disabled={reserving === `${courtId}-${slot.slotId || slot._id}`}
+                        >
+                            {reserving === `${courtId}-${slot.slotId || slot._id}` 
+                                ? "Reserving..." 
+                                : `${slot.startTime} - ${slot.endTime}`
+                            }
+                        </button>
+                    );
+                })
                 : <span className="slot-tag booked">Fully Booked on this date.</span>;
         } else if (typeof availableSlots === 'object' && availableSlots !== null) {
             const dates = Object.keys(availableSlots).sort();
@@ -55,9 +102,17 @@ export default function ViewCourts() {
                         <strong className="date-label">{dateStr}</strong>
                         {availableSlots[dateStr].available.length > 0 
                             ? availableSlots[dateStr].available.map(slot => (
-                                <span key={slot.slotId} className="slot-tag available">
-                                    {slot.startTime} - {slot.endTime}
-                                </span>
+                                <button
+                                    key={slot.slotId || slot._id}
+                                    className="slot-tag available clickable"
+                                    onClick={() => handleReserveSlot(courtId, slot.slotId || slot._id)}
+                                    disabled={reserving === `${courtId}-${slot.slotId || slot._id}`}
+                                >
+                                    {reserving === `${courtId}-${slot.slotId || slot._id}` 
+                                        ? "Reserving..." 
+                                        : `${slot.startTime} - ${slot.endTime}`
+                                    }
+                                </button>
                             ))
                             : <span className="slot-tag no-slots">No slots available.</span>
                         }
@@ -117,9 +172,9 @@ export default function ViewCourts() {
                                 </div>
                             </div>
                             <div className="court-slots">
-                                <span className="slots-label">Available Slots:</span>
+                                <span className="slots-label">Available Slots (Click to Reserve):</span>
                                 <div className="slots-container">
-                                    {renderSlots(court.availableSlots)}
+                                    {renderSlots(court.courtId, court.availableSlots)}
                                 </div>
                             </div>
                         </div>
