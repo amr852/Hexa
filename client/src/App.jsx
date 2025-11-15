@@ -77,7 +77,7 @@ const StudentRoute = ({ children }) => ProtectedRole(["student"], children);
 const VendorRoute = ({ children }) => ProtectedRole(["vendor"], children);
 const TARoute = ({ children }) => ProtectedRole(["ta"], children);
 const StaffRoute = ({ children }) => ProtectedRole(["staff"], children);
-const EventsOfficeRoute = ({ children }) => ProtectedRole(["events_office"], children);
+const EventsOfficeRoute = ({ children }) => ProtectedRole(["events_office", "admin"], children);
 const GucMemberRoute = ({ children }) =>
   ProtectedRole(["student","staff","ta","professor","admin","events_office","vendor"], children);
 

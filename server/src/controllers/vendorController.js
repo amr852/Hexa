@@ -2,6 +2,8 @@ import Event from "../models/Event.js";
 import VendorApplication from "../models/vendorApplication.js";
 import Document from "../models/Document.js"; // Ensure Document model is imported
 import asyncHandler from 'express-async-handler';
+import Notification from "../models/Notification.js";
+
 
 /**
  * Get all upcoming/published bazaars
@@ -51,42 +53,59 @@ export const applyToBazaar = async (req, res, next) => {
   try {
     const { bazaarId, attendees, boothSize } = req.body;
 
-    // Validation
     if (!bazaarId) return res.status(400).json({ message: "Bazaar ID is required" });
     if (!boothSize) return res.status(400).json({ message: "Booth size is required" });
     if (!attendees || !Array.isArray(attendees) || attendees.length < 1 || attendees.length > 5)
       return res.status(400).json({ message: "Attendees must be between 1 and 5" });
 
-    // Check if bazaar exists
     const bazaar = await Event.findById(bazaarId);
-    if (!bazaar || bazaar.type !== 'bazaar') return res.status(404).json({ message: "Bazaar not found" });
+    if (!bazaar || bazaar.type !== "bazaar")
+      return res.status(404).json({ message: "Bazaar not found" });
 
-    // Check if vendor already applied or is in a poll
     const existingApplication = await VendorApplication.findOne({
       vendor: req.user.id,
       bazaar: bazaarId,
-      applicationType: 'bazaar',
-      status: { $in: ['pending', 'accepted', 'in_poll'] } // ✅ include in_poll
+      applicationType: "bazaar",
+      status: { $in: ["pending", "accepted", "in_poll"] }
     });
 
     if (existingApplication) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         message: "You have already applied to this bazaar",
         status: existingApplication.status
       });
     }
 
-    // Create application
     const application = new VendorApplication({
       vendor: req.user.id,
-      applicationType: 'bazaar',
+      applicationType: "bazaar",
       bazaar: bazaarId,
       boothSize,
       attendees,
-      status: 'pending'
+      status: "pending"
     });
 
     await application.save();
+
+    // Vendor name
+    const vendorName =
+      req.user.vendorProfile?.companyName ||
+      req.user.name ||
+      "Vendor";
+
+    // 📢 Broadcast notification for pending vendor request
+    await Notification.create({
+      isBroadcast: true,
+      targetRoles: ["admin", "events_office"],
+      type: "vendor_request",
+      title: "New Bazaar Vendor Application",
+      message: `${vendorName} has applied to join the bazaar "${bazaar.title}".`,
+      data: {
+        applicationId: application._id,
+        bazaarId: bazaar._id,
+        vendorId: req.user.id
+      }
+    });
 
     res.status(201).json({
       message: "✅ Bazaar application submitted successfully",
@@ -103,6 +122,7 @@ export const applyToBazaar = async (req, res, next) => {
   }
 };
 
+
 /**
  * Apply for a standalone booth
  * POST /api/vendor/apply-booth
@@ -111,40 +131,58 @@ export const applyForBooth = async (req, res, next) => {
   try {
     const { location, attendees, duration, boothSize } = req.body;
 
-    // Validation
     if (!location) return res.status(400).json({ message: "Location is required" });
     if (!duration) return res.status(400).json({ message: "Duration is required" });
     if (!boothSize) return res.status(400).json({ message: "Booth size is required" });
     if (!attendees || !Array.isArray(attendees) || attendees.length < 1 || attendees.length > 5)
       return res.status(400).json({ message: "Attendees must be between 1 and 5" });
 
-    // Check if vendor already applied or is in a poll
     const existingApplication = await VendorApplication.findOne({
       vendor: req.user.id,
-      applicationType: 'booth',
+      applicationType: "booth",
       location,
-      status: { $in: ['pending', 'accepted', 'in_poll'] } // ✅ include in_poll
+      status: { $in: ["pending", "accepted", "in_poll"] }
     });
 
     if (existingApplication) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         message: "You have already applied for a booth at this location",
         status: existingApplication.status
       });
     }
 
-    // Create application
     const application = new VendorApplication({
       vendor: req.user.id,
-      applicationType: 'booth',
+      applicationType: "booth",
       location,
       duration,
       boothSize,
       attendees,
-      status: 'pending'
+      status: "pending"
     });
 
     await application.save();
+
+    // Vendor name
+    const vendorName =
+      req.user.vendorProfile?.companyName ||
+      req.user.name ||
+      "Vendor";
+
+    // 📢 Broadcast notification for pending booth vendor request
+    await Notification.create({
+      isBroadcast: true,
+      targetRoles: ["admin", "events_office"],
+      type: "vendor_request",
+      title: "New Booth Application",
+      message: `${vendorName} submitted a booth request at location "${location}".`,
+      data: {
+        applicationId: application._id,
+        vendorId: req.user.id,
+        location,
+        duration
+      }
+    });
 
     res.status(201).json({
       message: "✅ Booth application submitted successfully",
@@ -160,6 +198,7 @@ export const applyForBooth = async (req, res, next) => {
     next(err);
   }
 };
+
 
 /**
  * Get vendor's applications (pending/rejected/in_poll for "My Requests" tab)
