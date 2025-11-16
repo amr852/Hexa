@@ -125,11 +125,11 @@ const MyRegistrations = () => {
   };
 
   return (
-    <div className="my-registrations-page">
+    <div className="myregistrationsdark-container">
       <Header />
-      <div className="my-registrations-content">
+      <div className="myregistrationsdark-card">
         <button
-          className="registrations-back-btn"
+          className="myregistrationsdark-backbtn"
           onClick={() => navigate(-1)}
         >
           ← Back
@@ -141,90 +141,92 @@ const MyRegistrations = () => {
         {error && <div className="myregistrationsdark-error">{error}</div>}
 
         {!loading && !error && (
-          <table className="registrations-table">
-            <thead>
-              <tr>
-                <th>Event Title</th>
-                <th>Type</th>
-                <th>Start Date</th>
-                <th>Event Status</th>
-                <th>Registration Status</th>
-                <th>Rating</th>
-                <th>Comments</th>
-              </tr>
-            </thead>
-            <tbody>
-              {registrations.length > 0 ? (
-                registrations.map((reg) => (
-                  <tr key={reg._id}>
-                    <td>{reg.event?.title || "N/A"}</td>
-                    <td>{formatStatus(reg.event?.type)}</td>
-                    <td>
-                      {reg.event
-                        ? new Date(reg.event.startDate).toLocaleString()
-                        : "N/A"}
-                    </td>
-                    <td>
-                      <span
-                        className={`event-status-badge ${getEventStatus(
-                          reg.event?.startDate,
-                          reg.event?.endDate
-                        ).toLowerCase()}`}
-                      >
-                        {getEventStatus(
-                          reg.event?.startDate,
-                          reg.event?.endDate
+          <div className="myregistrationsdark-tablewrapper">
+            <table className="myregistrationsdark-table">
+              <thead>
+                <tr>
+                  <th>Event Title</th>
+                  <th>Type</th>
+                  <th>Start Date</th>
+                  <th>Event Status</th>
+                  <th>Registration Status</th>
+                  <th>Rating</th>
+                  <th>Comments</th>
+                </tr>
+              </thead>
+              <tbody>
+                {registrations.length > 0 ? (
+                  registrations.map((reg) => (
+                    <tr key={reg._id}>
+                      <td>{reg.event?.title || "N/A"}</td>
+                      <td>{formatStatus(reg.event?.type)}</td>
+                      <td>
+                        {reg.event
+                          ? new Date(reg.event.startDate).toLocaleString()
+                          : "N/A"}
+                      </td>
+                      <td>
+                        <span
+                          className={`myregistrationsdark-eventstatus ${getEventStatus(
+                            reg.event?.startDate,
+                            reg.event?.endDate
+                          ).toLowerCase()}`}
+                        >
+                          {getEventStatus(
+                            reg.event?.startDate,
+                            reg.event?.endDate
+                          )}
+                        </span>
+                      </td>
+                      <td>
+                        <span
+                          className={`myregistrationsdark-regstatus status-${reg.status}`}
+                        >
+                          {formatStatus(reg.status)}
+                        </span>
+                      </td>
+                      <td>
+                        {reg.rating ? (
+                          <StarRating score={reg.rating.score} />
+                        ) : (
+                          getEventStatus(
+                            reg.event?.startDate,
+                            reg.event?.endDate
+                          ) === "Passed" && (
+                            <button
+                              className="pd-button-accent"
+                              onClick={() => handleOpenRatingModal(reg.event._id)}
+                            >
+                              Rate
+                            </button>
+                          )
                         )}
-                      </span>
-                    </td>
-                    <td>
-                      <span
-                        className={`registration-status-badge status-${reg.status}`}
-                      >
-                        {formatStatus(reg.status)}
-                      </span>
-                    </td>
-                    <td>
-                      {reg.rating ? (
-                        <StarRating score={reg.rating.score} />
-                      ) : (
-                        getEventStatus(
+                      </td>
+                      <td>
+                        {getEventStatus(
                           reg.event?.startDate,
                           reg.event?.endDate
                         ) === "Passed" && (
                           <button
-                            className="rate-event-btn"
-                            onClick={() => handleOpenRatingModal(reg.event._id)}
+                            className="pd-button-accent"
+                            onClick={() => handleOpenCommentModal(reg.event._id, reg.comment)}
                           >
-                            Rate
+                            {reg.comment ? "Edit Comment" : "Add Comment"}
                           </button>
-                        )
-                      )}
-                    </td>
-                    <td>
-                      {getEventStatus(
-                        reg.event?.startDate,
-                        reg.event?.endDate
-                      ) === "Passed" && (
-                        <button
-                          className="rate-event-btn"
-                          onClick={() => handleOpenCommentModal(reg.event._id, reg.comment)}
-                        >
-                          {reg.comment ? "Edit Comment" : "Add Comment"}
-                        </button>
-                      )}
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="7" className="myregistrationsdark-empty">
+                      You have not registered for any events yet.
                     </td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="7" className="myregistrationsdark-empty">
-                    You have not registered for any events yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                )}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

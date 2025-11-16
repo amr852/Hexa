@@ -28,7 +28,7 @@ import VendorDashboard from "./Pages/Vendor/vendor-dashboard";
 import EventsOfficeDashboard from "./Pages/Event/EventsOfficeDashboard.jsx";
 
 // --- NEW PROFESSOR IMPORTS (FROM YOUR BRANCH) ---
-import ProfessorLayout from "./Pages/Professor/ProfessorLayout.jsx";
+// 1. DELETED: import ProfessorLayout from "./Pages/Professor/ProfessorLayout.jsx";
 import ProfessorDashboard from "./Pages/Professor/ProfessorDashboard.jsx"; // This is your new dashboard
 // --- END NEW IMPORTS ---
 
@@ -107,29 +107,22 @@ function App() {
         <Route path="/admindashboard" element={<AdminRoute><Header /><AdminDashboard /></AdminRoute>} />
 
         
-        {/* === NEW PROFESSOR LAYOUT (REPLACES OLD ROUTES) === */}
-        <Route 
-          path="/professor" 
-          element={
-            <ProfessorRoute>
-              <ProfessorLayout />
-            </ProfessorRoute>
-          }
-        >
-          {/* This makes /professor redirect to /professor/dashboard */}
-          <Route index element={<Navigate to="dashboard" replace />} /> 
-          <Route path="dashboard" element={<ProfessorDashboard />} />
-          
-          {/* Other pages linked from the sidebar */}
-          <Route path="workshops" element={<MyWorkshops />} />
-          <Route path="workshops/new" element={<CreateWorkshop />} />
-          <Route path="workshops/edit/:id" element={<EditWorkshop />} />
-          {/* This route was in 'main' - we'll keep it inside the layout */}
-          <Route path="workshops/:workshopId/participants" element={<ViewParticipants/>} /> 
-        </Route>
+        {/* === PROFESSOR ROUTES (NOW STANDALONE) === */}
+        {/* Route for /professor redirecting to /professor/dashboard */}
+        <Route path="/professor" element={<ProfessorRoute><Navigate to="/professor/dashboard" replace /></ProfessorRoute>} />
+        
+        {/* Professor Dashboard (uses its own Header) */}
+        <Route path="/professor/dashboard" element={<ProfessorRoute><ProfessorDashboard /></ProfessorRoute>} />
+        
+        {/* Other pages linked from the dashboard */}
+        <Route path="/professor/workshops" element={<ProfessorRoute><MyWorkshops /></ProfessorRoute>} />
+        <Route path="/professor/workshops/new" element={<ProfessorRoute><CreateWorkshop /></ProfessorRoute>} />
+        <Route path="/professor/workshops/edit/:id" element={<ProfessorRoute><EditWorkshop /></ProfessorRoute>} />
+        <Route path="/professor/workshops/:workshopId/participants" element={<ProfessorRoute><ViewParticipants/></ProfessorRoute>} /> 
+        
         {/* This redirects the OLD link from 'main' to the NEW one */}
         <Route path="/professor-dashboard" element={<Navigate to="/professor/dashboard" replace />} />
-        {/* --- End of New Professor Layout --- */}
+        {/* --- End of Professor Routes --- */}
 
 
         {/* Student Routes */}
@@ -182,7 +175,6 @@ function App() {
 
         {/* Gym Routes */}
         <Route path="/gymsessions" element={<GucMemberRoute><GymSessionView /></GucMemberRoute>} />
-        {/* <Route path="/gymsessionsview" ... /> This was a duplicate in main */ }
 
         {/* Poll Routes */}
         <Route path="/polls/event/:eventId" element={<GucMemberRoute><PollView /></GucMemberRoute>} />
@@ -192,7 +184,7 @@ function App() {
 
         {/* Access Denied */}
         <Route path="/access-denied" element={<AccessDenied />} />
-   
+    
       </Routes>
     </>
   );

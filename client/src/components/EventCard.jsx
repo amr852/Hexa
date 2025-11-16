@@ -215,11 +215,11 @@ const EventCard = ({
       const response =
         type === "bazaar" || type === "workshop"
           ? await axios.put(url, updatedData, {
-              headers: { Authorization: `Bearer ${token}` },
-            })
+            headers: { Authorization: `Bearer ${token}` },
+          })
           : await axios.patch(url, updatedData, {
-              headers: { Authorization: `Bearer ${token}` },
-            });
+            headers: { Authorization: `Bearer ${token}` },
+          });
 
       onUpdate(response.data.data);
       setIsEditModalOpen(false);
@@ -268,6 +268,7 @@ const EventCard = ({
       toast.success(res.data.message || "Registration successful!");
       setIsRegisterModalOpen(false);
       window.dispatchEvent(new CustomEvent("walletUpdate"));
+      onUpdate(); // Refresh the event list
     } catch (err) {
       toast.error(err.response?.data?.message || "Registration failed.");
     }
@@ -443,9 +444,8 @@ const EventCard = ({
 
           {["student", "staff", "ta", "professor"].includes(userRole) && (
             <button
-              className={`event-favorite-btn ${
-                isFavorite ? "favorited" : ""
-              }`}
+              className={`event-favorite-btn ${isFavorite ? "favorited" : ""
+                }`}
               onClick={handleToggleFavorite}
             >
               {isFavorite ? "★ Favorited" : "☆ Favorite"}
@@ -466,9 +466,16 @@ const EventCard = ({
       {isRegisterModalOpen && (
         <RegistrationModal
           event={event}
+          isOpen={isRegisterModalOpen} 
           onClose={() => setIsRegisterModalOpen(false)}
           onSubmit={handleRegisterSubmit}
-        />
+        >
+          <EventRegistration
+            eventId={event._id}
+            price={event.price}
+            user={user}
+          />
+        </RegistrationModal>
       )}
 
       {showCommentsModal && (

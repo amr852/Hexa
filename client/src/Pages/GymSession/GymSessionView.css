@@ -1,60 +1,95 @@
-/* === Root Theme Variables === */
-:root {
-  --eo-bg: #f6f9fc;
-  --eo-text: #0a2540;
-  --eo-muted: #555;
-  --eo-card-bg: #ffffff;
-  --eo-border: #cfd9e6;
-  --eo-accent: #0077ff;
-  --eo-primary: #0a2540;
-  --eo-primary-hover: #081d33;
-  --eo-success-bg: #e6f9f0;
-  --eo-success-border: #34c759;
-  --eo-error-bg: #fde2e2;
-  --eo-error-border: #ff4c4c;
-  --eo-shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.05);
-  --eo-shadow-lg: 0 10px 24px rgba(0, 0, 0, 0.10);
+/* === Page Container === */
+.gs-view-container {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #020617 0%, #0a1744 100%);
+  color: #e6f1ff;
+  font-family: "Poppins", sans-serif;
+  padding-bottom: 3rem;
+  padding-top: 8rem; /* Space for fixed Header */
 }
 
-/* === Container === */
-.session-dashboard {
-  background-color: var(--eo-bg);
-  min-height: 100vh;
-  color: var(--eo-text);
-  font-family: "Poppins", sans-serif;
-  padding: 2rem 1rem;
+/* === Page Content Wrapper === */
+.gs-view-content {
   max-width: 1100px;
   margin: 0 auto;
+  padding: 0 2rem;
   animation: fadeIn 0.5s ease-in-out;
 }
 
 /* === Header === */
-.session-dashboard h1 {
+.gs-view-title {
   font-size: 2.25rem;
-  font-weight: 600;
+  font-weight: 700;
   margin-bottom: 1.5rem;
-  color: var(--eo-primary);
+  color: #64ffda;
+  text-align: center;
+  text-shadow: 0 0 10px rgba(100, 255, 218, 0.4);
 }
+
+/* === Back Button === */
+.gs-view-backbtn {
+  display: inline-block;
+  background: rgba(100, 255, 218, 0.1); 
+  color: #64ffda; 
+  border: 1px solid rgba(100, 255, 218, 0.2); 
+  border-radius: 8px;
+  padding: 0.7rem 1.4rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 1.5rem;
+  transition: all 0.3s ease;
+}
+.gs-view-backbtn:hover {
+  background: #64ffda;
+  color: #0a192f;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(100, 255, 218, 0.2); 
+}
+/* This is a fallback, you should use the new gs-view-backbtn class */
+.events-back-button {
+  display: inline-block;
+  background: rgba(100, 255, 218, 0.1); 
+  color: #64ffda; 
+  border: 1px solid rgba(100, 255, 218, 0.2); 
+  border-radius: 8px;
+  padding: 0.7rem 1.4rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 1.5rem;
+  transition: all 0.3s ease;
+}
+.events-back-button:hover {
+  background: #64ffda;
+  color: #0a192f;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(100, 255, 218, 0.2); 
+}
+
 
 /* === Messages === */
-.message-success {
-  background: var(--eo-success-bg);
-  border: 1px solid var(--eo-success-border);
-  color: var(--eo-success-border);
-  padding: 0.75rem 1rem;
+.gs-view-success,
+.gs-view-error,
+.gs-view-messagebox {
+  padding: 1rem;
   border-radius: 12px;
-  margin-bottom: 1rem;
+  margin-bottom: 1.5rem;
   font-weight: 500;
+  text-align: center;
 }
-
-.message-error {
-  background: var(--eo-error-bg);
-  border: 1px solid var(--eo-error-border);
-  color: var(--eo-error-border);
-  padding: 0.75rem 1rem;
-  border-radius: 12px;
-  margin-bottom: 1rem;
-  font-weight: 500;
+.gs-view-success {
+  background: rgba(100, 255, 218, 0.1); 
+  border: 1px solid rgba(100, 255, 218, 0.2);
+  color: #64ffda; 
+}
+.gs-view-error {
+  background: rgba(239, 68, 68, 0.1); 
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  color: #fca5a5; 
+}
+.gs-view-messagebox {
+  background: rgba(17, 34, 64, 0.9);
+  border: 1px solid rgba(100, 255, 218, 0.1);
+  color: #a8b2d1;
 }
 
 /* === Loader === */
@@ -65,62 +100,71 @@
   justify-content: center;
   padding: 6rem 0;
 }
-
 .loader-spinner {
   width: 3rem;
   height: 3rem;
-  border: 4px solid var(--eo-accent);
+  border: 4px solid #64ffda;
   border-bottom-color: transparent;
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
-
 .loader-text {
   margin-top: 1rem;
-  color: var(--eo-muted);
+  color: #a8b2d1;
+  font-size: 1.1rem;
+}
+
+/* === Sessions List === */
+.gs-view-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.5rem;
 }
 
 /* === Session Card === */
-.session-card {
-  background: var(--eo-card-bg);
-  border: 1px solid var(--eo-border);
+.gs-view-card {
+  background: rgba(17, 34, 64, 0.9);
+  border: 1px solid rgba(100, 255, 218, 0.1);
   border-radius: 14px;
   padding: 1.5rem;
-  box-shadow: var(--eo-shadow-sm);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
-
-.session-card:hover {
+.gs-view-card:hover {
   transform: translateY(-3px);
-  box-shadow: var(--eo-shadow-lg);
-  border-color: var(--eo-accent);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  border-color: rgba(100, 255, 218, 0.3);
+}
+.gs-view-card.registered {
+  background: rgba(17, 34, 64, 1);
+  border-color: #64ffda;
+  box-shadow: 0 0 20px rgba(100, 255, 218, 0.2);
 }
 
-.session-card.registered {
-  background-color: #e6f7ff;
-  border-color: #34a1ff;
-}
-
-.session-card-header {
+.gs-view-card-header {
   display: flex;
   justify-content: space-between;
-  align-items: start;
+  align-items: flex-start;
   margin-bottom: 1rem;
 }
-
-.session-card-header h3 {
+.gs-view-card-header h3 {
   font-size: 1.5rem;
   font-weight: 600;
   text-transform: capitalize;
-  color: var(--eo-primary);
+  color: #f8fafc;
 }
-
-.session-card-info p {
-  color: var(--eo-muted);
+.gs-view-card-info p {
+  color: #a8b2d1;
   margin: 0.2rem 0;
+  font-size: 0.9rem;
 }
-
-.session-card-participants {
+.gs-view-header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+.gs-view-participants {
   text-align: right;
   font-weight: 600;
   font-size: 0.875rem;
@@ -128,51 +172,59 @@
   border-radius: 999px;
   display: inline-block;
 }
-
-.session-card-participants.full {
-  background-color: #fde2e2;
-  color: #ff4c4c;
+.gs-view-participants.full {
+  background-color: rgba(239, 68, 68, 0.1);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.2);
 }
-
-.session-card-participants.available {
-  background-color: #e7f1ff;
-  color: var(--eo-accent);
+.gs-view-participants.available {
+  background-color: rgba(100, 255, 218, 0.1);
+  color: #64ffda;
+  border: 1px solid rgba(100, 255, 218, 0.2);
+}
+.gs-view-registered-text {
+  color: #64ffda;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.gs-view-card-footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(100, 255, 218, 0.1);
 }
 
 /* === Action Buttons === */
 .session-btn {
-  font-weight: 600;
+  font-weight: 700;
   padding: 0.6rem 1.25rem;
   border-radius: 12px;
   border: none;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 6px 12px rgba(10, 37, 64, 0.12);
+  width: 100%;
+  font-family: "Poppins", sans-serif;
+  font-size: 0.95rem;
 }
-
 .session-btn.register {
-  background-color: var(--eo-accent);
-  color: #fff;
+  background-color: #64ffda;
+  color: #0a192f;
+  box-shadow: 0 4px 15px rgba(100, 255, 218, 0.2);
 }
-
 .session-btn.register:hover {
-  background-color: #005fcc;
+  background-color: #7affea;
   transform: translateY(-2px);
 }
-
 .session-btn.cancel {
-  background-color: #ff4c4c;
+  background-color: #ef4444;
   color: #fff;
 }
-
 .session-btn.cancel:hover {
-  background-color: #e03a3a;
+  background-color: #f87171;
   transform: translateY(-2px);
 }
-
 .session-btn.disabled {
-  background-color: #ccc;
-  color: #666;
+  background-color: #374151;
+  color: #9ca3b0;
   cursor: not-allowed;
   box-shadow: none;
 }
@@ -187,15 +239,3 @@
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }
-
-/* === No sessions / Auth message === */
-.message-box {
-  background-color: #fff8e1;
-  border: 1px solid #ffe58f;
-  padding: 2rem;
-  border-radius: 14px;
-  text-align: center;
-  color: #ad6800;
-  font-weight: 500;
-}
-

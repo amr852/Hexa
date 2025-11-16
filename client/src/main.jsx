@@ -1,4 +1,4 @@
-import React, { useMemo, createContext } from 'react'; // Removed useState
+import React, { useMemo, createContext } from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
@@ -38,6 +38,20 @@ const fontStyles = (
   />
 );
 
+// --- 1. ADD THIS STYLES OBJECT FOR THE BODY ---
+const globalBodyStyles = (
+  <GlobalStyles
+    styles={{
+      body: {
+        backgroundColor: '#020617', // Your theme's darkest color
+        color: '#e6f1ff',          // A sensible default text color
+      },
+    }}
+  />
+);
+// ---------------------------------------------
+
+
 // --- Color Mode Context (This is still needed, but doesn't do anything) ---
 export const ColorModeContext = createContext({ toggleColorMode: () => {} });
 
@@ -56,6 +70,7 @@ function Main() {
         <ThemeProvider theme={theme}>
           <CssBaseline />
           {fontStyles} 
+          {globalBodyStyles} {/* <--- 2. ADD THIS LINE HERE */}
           <BrowserRouter>
             <Elements stripe={stripePromise}> 
               <App />

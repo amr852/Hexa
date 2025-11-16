@@ -1,22 +1,45 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-
-// Kept Users and CalendarCheck just in case, though they aren't used
-import { CalendarCheck, Users } from "phosphor-react";
-
+// --- MERGED ICONS ---
+import { 
+  List, 
+  X, 
+  CalendarCheck, 
+  Users, 
+  SignOut, 
+  Storefront, 
+  Activity,
+  Bell, // NEW
+  Wallet // NEW
+} from "phosphor-react";
 import "./ProfessorDashboard.css"; // We keep the CSS file for styling
+import WalletModal from "../../components/WalletModal"; // Import the wallet modal
 
-
-// --- HELPER FUNCTION (from EventCard) ---
+// --- HELPER FUNCTION ---
 const capitalize = (str) => (str ? str.charAt(0).toUpperCase() + str.slice(1) : "");
-
 
 function ProfessorDashboard() {
   const navigate = useNavigate();
-  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [showSidebar, setShowSidebar] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState(null); 
   
+  // --- STATE FOR PROFILE & HEADER (MERGED) ---
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [balance, setBalance] = useState(null);
+  
+  // --- THIS WAS THE MISSING STATE ---
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false); 
+
+  // --- REFS FOR CLICK-AWAY ---
+  const profileMenuRef = useRef(null);
+  const avatarRef = useRef(null);
+  const notificationRef = useRef(null); // Ref for notification dropdown
+
   const [allEvents, setAllEvents] = useState([]);
   const [registrations, setRegistrations] = useState([]);
   const [loadingEvents, setLoadingEvents] = useState(true);
@@ -25,9 +48,76 @@ function ProfessorDashboard() {
   const [errorRegs, setErrorRegs] = useState(null);
 
   const token = localStorage.getItem("token");
+  const user = JSON.parse(localStorage.getItem("user"));
+  
+  const ALLOWED_ROLES_FOR_WALLET = ["student", "staff", "ta", "professor", "vendor"];
+  const canHaveWallet = user && ALLOWED_ROLES_FOR_WALLET.includes(user.role);
 
+  // --- FEATURE HANDLERS ---
+  const fetchBalance = useCallback(async () => {
+    if (!canHaveWallet || !token) return;
+    try {
+        const { data } = await axios.get("http://localhost:3000/api/wallet", {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        setBalance(data.balance);
+    } catch (error) {
+        console.error("Failed to fetch wallet balance:", error);
+        setBalance(0); // Set to 0 or some default on error
+    }
+  }, [token, canHaveWallet]);
 
-  // --- Data Fetching Callbacks (No Changes) ---
+  const fetchNotifications = useCallback(async () => {
+    if (!token) return;
+    try {
+        const res = await axios.get("http://localhost:3000/api/notifications", {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        setNotifications(res.data.notifications || []);
+        setUnreadCount(res.data.unreadCount || 0);
+    } catch (error) {
+        console.error("Failed to fetch notifications:", error);
+    }
+  }, [token]);
+  
+  const handleNotificationClick = async (notification) => {
+    if (notification.data?.link) navigate(notification.data.link);
+    if (!notification.read) {
+      try {
+        await axios.put(
+          `http://localhost:3000/api/notifications/${notification._id}/read`,
+          {},
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        fetchNotifications(); // Refresh list
+      } catch (error) {
+        console.error("Failed to mark notification read:", error);
+      }
+    }
+    setIsDropdownOpen(false);
+  };
+
+  const handleMarkAllAsRead = async () => {
+    try {
+      await axios.put(
+        "http://localhost:3000/api/notifications/read-all",
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      fetchNotifications();
+    } catch (error) {
+      console.error("Failed to mark all read:", error);
+    }
+  };
+  
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    localStorage.removeItem("userRole"); 
+    navigate("/login");
+  };
+
+  // --- DATA FETCHING (MERGED) ---
   const fetchAllEvents = useCallback(async () => {
     setLoadingEvents(true);
     setErrorEvents(null);
@@ -84,13 +174,23 @@ function ProfessorDashboard() {
     }
     fetchAllEvents();
     fetchRegistrations();
-  }, [fetchAllEvents, fetchRegistrations, token, navigate]);
+    fetchNotifications();
+    if(canHaveWallet) fetchBalance();
+    
+    const interval = setInterval(fetchNotifications, 60000);
+    return () => clearInterval(interval);
+  }, [fetchAllEvents, fetchRegistrations, token, navigate, fetchNotifications, fetchBalance, canHaveWallet]);
 
-
-  // --- MODAL SCROLL LOCK (SIMPLIFIED) ---
+  // --- HEADER LOGIC (Listen for wallet updates) ---
   useEffect(() => {
-    // Lock scroll if the event modal is open
-    if (selectedEvent) {
+    const handleWalletUpdateEvent = () => fetchBalance();
+    window.addEventListener("walletUpdate", handleWalletUpdateEvent);
+    return () => window.removeEventListener("walletUpdate", handleWalletUpdateEvent);
+  }, [fetchBalance]);
+
+  // --- MODAL SCROLL LOCK & CLICK AWAY (UPDATED) ---
+  useEffect(() => {
+    if (selectedEvent || isProfileMenuOpen || isDropdownOpen || isWalletModalOpen) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "auto";
@@ -98,8 +198,31 @@ function ProfessorDashboard() {
     return () => {
       document.body.style.overflow = "auto";
     };
-  }, [selectedEvent]); // Only depends on selectedEvent
+  }, [selectedEvent, isProfileMenuOpen, isDropdownOpen, isWalletModalOpen]); 
 
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (
+        profileMenuRef.current && 
+        !profileMenuRef.current.contains(event.target) &&
+        avatarRef.current && 
+        !avatarRef.current.contains(event.target)
+      ) {
+        setIsProfileMenuOpen(false);
+      }
+      // Added check for notification dropdown
+      if (
+        notificationRef.current && 
+        !notificationRef.current.contains(event.target)
+      ) {
+        setIsDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [profileMenuRef, avatarRef, notificationRef]); 
 
   // --- Derived Stats (No Changes) ---
   const upcomingRegistered = registrations.filter((r) => {
@@ -118,7 +241,7 @@ function ProfessorDashboard() {
       return dateStr;
     }
   }
-  
+
   // --- MODAL DETAILS LOGIC (No Changes) ---
   const getModalDetails = () => {
     if (!selectedEvent) return [];
@@ -156,21 +279,149 @@ function ProfessorDashboard() {
   const modalDetails = getModalDetails(); 
 
   return (
-    // Changed root class from .pd-root
-    <div className="pd-dashboard-container">
-      {/* --- Main Content --- */}
-      <main className="pd-main">
+    <div className="pd-root">
+      {/* Sidebar Overlay */}
+      <div
+        className={`pd-sidebar-overlay ${showSidebar ? "open" : ""}`}
+        onClick={() => setShowSidebar(false)}
+      />
+      {/* Sidebar */}
+      <aside className={`pd-sidebar ${showSidebar ? "open" : ""}`} aria-hidden={!showSidebar}>
+        <div className="pd-sidebar-header">
+          <div className="pd-sidebar-title">
+            <Users size={20} weight="duotone" />
+            <span>Professor</span>
+          </div>
+          <button className="pd-iconbtn" onClick={() => setShowSidebar(false)} aria-label="Close menu">
+            <X size={22} weight="bold" />
+          </button>
+        </div>
+        
+        {/* === MERGED SIDEBAR NAV === */}
+        {/* === MERGED SIDEBAR NAV === */}
+      <nav className="pd-sidebar-nav">
+        <button
+          className="pd-sideitem"
+          onClick={() => { navigate("/professor/workshops"); setShowSidebar(false); }}
+        >
+          <CalendarCheck size={18} /> Manage Workshops
+        </button>
+        
+        <button
+          className="pd-sideitem"
+          onClick={() => { navigate("/gymsessions"); setShowSidebar(false); }}
+        >
+          <List size={18} /> Gym Schedule
+        </button>
+        
+        <hr className="pd-sidebar-separator" />  
+        
+        {/* --- Links from 'main' branch --- */}
+        {/* 'View All' buttons removed as they are redundant */}
+        
+        <button
+          className="pd-sideitem muted"
+          onClick={() => { navigate("/polls"); setShowSidebar(false); }}
+        >
+          <Storefront size={18} /> Vendor Polls
+        </button>
+        <button
+          className="pd-sideitem muted"
+          onClick={() => { navigate("/my-favorites"); setShowSidebar(false); }}
+        >
+          <Activity size={18} /> My Favorites
+        </button>
+      </nav>
+      </aside>
 
-        {/* === HERO / BANNER (No Changes) === */}
+      {/* --- TOPBAR (MERGED) --- */}
+      <header className="pd-topbar">
+        <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
+          <List size={22} weight="bold" />
+        </button>
+        <div className="pd-topbar-right">
+          
+          {/* --- Notifications Button (from Header.jsx) --- */}
+          <div className="notification-container" ref={notificationRef}>
+            <button
+              className="notification-bell"
+              aria-label="Notifications"
+              onClick={() => setIsDropdownOpen((s) => !s)}
+            >
+              <Bell size={20} />
+              {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+            </button>
+
+            {isDropdownOpen && (
+              <div className="notification-dropdown">
+                <div className="dropdown-header">
+                  <h3>Notifications</h3>
+                  {unreadCount > 0 && (
+                    <button className="mark-all-read" onClick={handleMarkAllAsRead}>
+                      Mark all read
+                    </button>
+                  )}
+                </div>
+                <div className="dropdown-body">
+                  {notifications.length > 0 ? (
+                    notifications.map((notif) => (
+                      <div
+                        key={notif._id}
+                        className={`notification-item ${notif.read ? "read" : "unread"}`}
+                        onClick={() => handleNotificationClick(notif)}
+                      >
+                        <p className="notification-title">{notif.title}</p>
+                        <p className="notification-message">{notif.message}</p>
+                        <span className="notification-time">
+                          {new Date(notif.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="no-notifications">No notifications yet.</p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+          
+          {/* --- Wallet Display (from Header.jsx) --- */}
+          {canHaveWallet && (
+            <button className="wallet-display" onClick={() => setIsWalletModalOpen(true)}>
+              <Wallet size={18} weight="duotone" />
+              <span>{balance !== null ? `EGP ${balance.toFixed(2)}` : "Loading..."}</span>
+            </button>
+          )}
+
+          {/* Profile Menu Avatar */}
+          <button 
+            className="pd-avatar" 
+            aria-label="Open profile menu"
+            ref={avatarRef} 
+            onClick={() => setIsProfileMenuOpen((p) => !p)}
+          >
+            P
+          </button>
+          {isProfileMenuOpen && (
+            <div className="pd-profile-menu" ref={profileMenuRef}>
+              <button className="pd-logout-btn" onClick={handleLogout}>
+                Log Out
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* --- Main Content (No Changes) --- */}
+      <main className="pd-main">
         <section className="pd-hero">
           <div className="pd-hero-bg"></div>
           <div className="pd-hero-content">
-            
             <div className="pd-hero-left" style={{ textAlign: 'left' }}>
               <h1 className="pd-hero-title" style={{ fontSize: '3.8rem', lineHeight: 1.1 }}>
                 Professor
                 <br />
-                <span style={{ fontSize: '2.8rem', fontWeight: 700 }}>
+                <span style={{ fontSize: '3.8rem', fontWeight: 650 }}>
                   Dashboard
                 </span>
               </h1>
@@ -180,11 +431,12 @@ function ProfessorDashboard() {
                 and stay on top of registrations.
               </p>
             </div>
-
+            {/* FIX: Removed inline style "alignItems: 'center'" 
+              This will let the stat boxes stretch to the same height.
+            */}
             <div 
               className="pd-hero-stats" 
               style={{ 
-                alignItems: 'center',     
                 gap: '1.5rem',         
                 justifySelf: 'end' 
               }}
@@ -205,9 +457,7 @@ function ProfessorDashboard() {
           </div>
         </section>
 
-        {/* Content Columns */}
         <section className="pd-columns">
-
           {/* Registered Events */}
           <div className="pd-column">
             <div className="pd-section-header">
@@ -269,7 +519,7 @@ function ProfessorDashboard() {
                         <span className="pd-date">{formatDate(ev.startDate || ev.createdAt)}</span>
                       </div>
                     </div>
-                    <div className="pd-event-actions">
+                    <div className="pd-event-actions"> 
                       <button onClick={() => setSelectedEvent(ev)}>Open</button>
                     </div>
                   </article>
@@ -294,7 +544,6 @@ function ProfessorDashboard() {
                 &times;
               </button>
             </div>
-
             <div className="event-modal-body">
               {modalDetails.map((d) => (
                 <div key={d.label} className="event-detail">
@@ -302,7 +551,6 @@ function ProfessorDashboard() {
                   <span className="event-detail-value">{d.value}</span>
                 </div>
               ))}
-
               {selectedEvent.description && (
                 <div className="event-description" style={{ marginTop: '1rem' }}>
                   <span className="event-detail-label">Description:</span>
@@ -312,18 +560,50 @@ function ProfessorDashboard() {
                 </div>
               )}
             </div>
-
             <div className="event-modal-footer">
-              <button className="event-cancel-btn" onClick={() => setSelectedEvent(null)}>
-                Close
-              </button>
+              <button className="event-cancel-btn" onClick={() => setSelectedEvent(null)}>Close</button>
             </div>
           </div>
         </div>,
         document.body
       )}
+      
+      {/* --- Wallet Modal (from Header.jsx) --- */}
+      {canHaveWallet && (
+        <WalletModal
+          isOpen={isWalletModalOpen}
+          onClose={() => setIsWalletModalOpen(false)}
+          onWalletUpdate={() => fetchBalance()} // Use direct fetch on update
+        />
+      )}
     </div>
   );
 }
+
+// Simple placeholder for WalletModal if it's not imported
+// In a real app, you would import this from `../../components/WalletModal`
+// const PlaceholderWalletModal = ({ isOpen, onClose }) => {
+//   if (!isOpen) return null;
+//   return createPortal(
+//     <div className="event-modal-overlay" onClick={onClose} style={{ zIndex: 1000 }}>
+//       <div className="event-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 400 }}>
+//         <div className="event-modal-header">
+//           <h3 className="event-modal-title">Wallet</h3>
+//           <button className="event-modal-close-btn" onClick={onClose}>&times;</button>
+//         </div>
+//         <div className="event-modal-body">
+//           <p>Wallet modal functionality would go here.</p>
+//         </div>
+//         <div className="event-modal-footer">
+//           <button className="event-cancel-btn" onClick={onClose}>Close</button>
+//         </div>
+//       </div>
+//     </div>,
+//     document.body
+//   );
+// };
+// Use PlaceholderWalletModal if the real one isn't available
+// const WalletModalComponent = WalletModal || PlaceholderWalletModal;
+
 
 export default ProfessorDashboard;

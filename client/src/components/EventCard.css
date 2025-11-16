@@ -141,7 +141,10 @@
 .event-register-btn,
 .event-expand-btn,
 .event-comments-btn,
-.event-ratings-btn {
+.event-ratings-btn,
+.event-archive-btn,
+.event-export-btn,
+.event-favorite-btn {
   background-color: transparent;
   border: none;
   border-radius: 10px;
@@ -150,6 +153,7 @@
   cursor: pointer;
   transition: all 0.3s ease;
   font-size: 0.9rem;
+  font-family: 'Poppins', sans-serif;
 }
 
 /* Edit */
@@ -157,6 +161,7 @@
   background: #1f2a2e;
   color: #64ffda;
 }
+
 .event-edit-btn:hover {
   background: #64ffda;
   color: #0a192f;
@@ -167,6 +172,7 @@
   background: rgba(231, 76, 60, 0.15);
   color: #e74c3c;
 }
+
 .event-delete-btn:hover {
   background: #e74c3c;
   color: #fff;
@@ -177,6 +183,7 @@
   background: rgba(39, 174, 96, 0.15);
   color: #27ae60;
 }
+
 .event-register-btn:hover {
   background: #27ae60;
   color: #fff;
@@ -187,18 +194,35 @@
   background: rgba(100, 255, 218, 0.15);
   color: #64ffda;
 }
+
 .event-expand-btn:hover {
   background: #64ffda;
   color: #0a192f;
 }
 
+/* Archive / Export (newly cleaned) */
+.event-archive-btn,
+.event-export-btn {
+  background: #1f2a2e;
+  color: #a8b2d1;
+}
+
+.event-archive-btn:hover,
+.event-export-btn:hover {
+  background: #a8b2d1;
+  color: #0a192f;
+}
+
+
 /* Comments */
 .event-comments-btn {
   color: #6c757d;
 }
+
 .event-comments-btn:hover:not(:disabled) {
   color: #495057;
 }
+
 .event-comments-btn:disabled {
   color: #bdc3c7;
   cursor: not-allowed;
@@ -208,16 +232,35 @@
 .event-ratings-btn {
   color: #8e44ad;
 }
+
 .event-ratings-btn:hover:not(:disabled) {
   color: #6a1b9a;
 }
+
 .event-ratings-btn:disabled {
   color: #bdc3c7;
   cursor: not-allowed;
 }
 
+/* Favorite */
+.event-favorite-btn {
+  background: rgba(255, 255, 255, 0.05);
+  color: #a8b2d1;
+}
+.event-favorite-btn.favorited {
+  background: rgba(253, 216, 53, 0.15);
+  color: #fdd835;
+}
+.event-favorite-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.event-favorite-btn.favorited:hover {
+  background: rgba(253, 216, 53, 0.3);
+}
+
+
 /* ===================================================== */
-/*                MODAL: VIEWPORT CENTERED               */
+/* MODAL: VIEWPORT CENTERED */
 /* ===================================================== */
 .event-modal-overlay {
   position: fixed !important;
@@ -334,6 +377,7 @@
     opacity: 0;
     transform: scale(0.96);
   }
+
   to {
     opacity: 1;
     transform: scale(1);
