@@ -40,7 +40,7 @@ const LoyaltyProgramApplicationSchema = new Schema({
   },
   status: {
     type: String,
-    enum: ['pending', 'approved', 'rejected'],
+    enum: ['pending', 'approved', 'rejected', 'cancelled'],
     default: 'pending'
   },
   appliedAt: {
@@ -58,6 +58,9 @@ const LoyaltyProgramApplicationSchema = new Schema({
     type: String
   },
   approvedAt: {
+    type: Date
+  },
+  cancelledAt: {
     type: Date
   }
 });

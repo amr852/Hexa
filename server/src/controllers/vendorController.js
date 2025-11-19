@@ -525,7 +525,78 @@ export const getLoyaltyProgramStatus = async (req, res, next) => {
           name: `${application.reviewedBy.firstName || ''} ${application.reviewedBy.lastName || ''}`.trim()
         } : null,
         rejectionReason: application.rejectionReason,
-        approvedAt: application.approvedAt
+        approvedAt: application.approvedAt,
+        cancelledAt: application.cancelledAt
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Cancel vendor's loyalty program participation
+ * DELETE /api/vendor/cancel-loyalty-program
+ */
+export const cancelLoyaltyProgram = async (req, res, next) => {
+  try {
+    const vendorId = req.user.id;
+
+    // Find the application (pending or approved status)
+    const application = await LoyaltyProgramApplication.findOne({
+      vendor: vendorId,
+      status: { $in: ['pending', 'approved'] }
+    });
+
+    if (!application) {
+      return res.status(404).json({ 
+        message: "You do not have an active loyalty program application to cancel" 
+      });
+    }
+
+    // Store original status before updating
+    const originalStatus = application.status;
+
+    // Update application status to cancelled
+    application.status = 'cancelled';
+    application.cancelledAt = new Date();
+    await application.save();
+
+    // Vendor name
+    const vendorName =
+      req.user.vendorProfile?.companyName ||
+      req.user.name ||
+      "Vendor";
+
+    // 📢 Broadcast notification for loyalty program cancellation
+    const statusMessage = originalStatus === 'pending' 
+      ? `has cancelled their loyalty program application`
+      : `has cancelled their participation in the GUC Loyalty Program`;
+    
+    await Notification.create({
+      isBroadcast: true,
+      targetRoles: ["admin", "events_office"],
+      type: "loyalty_program_cancellation",
+      title: "Loyalty Program Application Cancelled",
+      message: `${vendorName} ${statusMessage}. Promo code: "${application.promoCode}"`,
+      data: {
+        applicationId: application._id,
+        vendorId: vendorId,
+        promoCode: application.promoCode,
+        discountRate: application.discountRate
+      }
+    });
+
+    const successMessage = originalStatus === 'pending'
+      ? "Loyalty program application cancelled successfully"
+      : "Loyalty program participation cancelled successfully";
+
+    res.status(200).json({
+      message: successMessage,
+      application: {
+        id: application._id,
+        status: application.status,
+        cancelledAt: application.cancelledAt
       }
     });
   } catch (err) {

@@ -9,7 +9,8 @@ import {
   getVendorUploads, // Import the new controller function
   cancelParticipationRequest,
   applyToLoyaltyProgram,
-  getLoyaltyProgramStatus
+  getLoyaltyProgramStatus,
+  cancelLoyaltyProgram
 } from '../controllers/vendorController.js';
 
 
@@ -45,6 +46,9 @@ router.post('/apply-loyalty-program', applyToLoyaltyProgram);
 
 // GET /api/vendor/loyalty-program-status - Get vendor's loyalty program application status
 router.get('/loyalty-program-status', getLoyaltyProgramStatus);
+
+// DELETE /api/vendor/cancel-loyalty-program - Cancel vendor's loyalty program participation
+router.delete('/cancel-loyalty-program', cancelLoyaltyProgram);
 
 
 
