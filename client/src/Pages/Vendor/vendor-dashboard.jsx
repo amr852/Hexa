@@ -13,6 +13,7 @@ function VendorDashboard() {
   const [uploads, setUploads] = useState([]);
   const [requests, setRequests] = useState([]);
   const [cancellingId, setCancellingId] = useState(null);
+  const [loyaltyProgramStatus, setLoyaltyProgramStatus] = useState(null);
   const [bazaarForm, setBazaarForm] = useState({
     bazaarId: "",
     attendees: [{ name: "", email: "" }],
@@ -23,6 +24,11 @@ function VendorDashboard() {
     attendees: [{ name: "", email: "" }],
     duration: "",
     boothSize: "",
+  });
+  const [loyaltyProgramForm, setLoyaltyProgramForm] = useState({
+    discountRate: "",
+    promoCode: "",
+    termsAndConditions: "",
   });
 
   const navigate = useNavigate();
@@ -90,6 +96,21 @@ function VendorDashboard() {
       setUploads([]);
     }
   };
+
+  const fetchLoyaltyProgramStatus = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const response = await fetch("/api/vendor/loyalty-program-status", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to fetch loyalty program status");
+      setLoyaltyProgramStatus(data.hasApplication ? data.application : null);
+    } catch (err) {
+      console.error("Error fetching loyalty program status:", err.message);
+      setLoyaltyProgramStatus(null);
+    }
+  };
   
 
   useEffect(() => {
@@ -97,6 +118,7 @@ function VendorDashboard() {
     fetchRequests();
     fetchAccepted();
     fetchUploads();
+    fetchLoyaltyProgramStatus();
     setBooths([]);
   }, []);
 
@@ -210,6 +232,35 @@ function VendorDashboard() {
     }
   };
 
+  const handleLoyaltyProgramSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const token = localStorage.getItem("token");
+      const response = await fetch("/api/vendor/apply-loyalty-program", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(loyaltyProgramForm),
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to submit loyalty program application");
+
+      alert(data.message || "Loyalty program application submitted successfully!");
+      setLoyaltyProgramForm({
+        discountRate: "",
+        promoCode: "",
+        termsAndConditions: "",
+      });
+
+      await fetchLoyaltyProgramStatus(); // Refresh status
+    } catch (err) {
+      alert(err.message || "Submission failed");
+    }
+  };
+
   // -------------------------------
   // Render
   // -------------------------------
@@ -233,6 +284,7 @@ function VendorDashboard() {
             { id: "viewAccepted", label: "Upcoming Participations" },
             { id: "viewUploads", label: "My Uploads" },
             { id: "viewRequests", label: "My Requests" },
+            { id: "loyaltyProgram", label: "Loyalty Program" },
           ].map((t) => (
             <button
               key={t.id}
@@ -632,6 +684,147 @@ function VendorDashboard() {
                 <p>No uploads found.</p>
               )}
             </div>
+          </div>
+        )}
+
+        {/* Loyalty Program */}
+        {tab === "loyaltyProgram" && (
+          <div className="vendor-card">
+            <h3>GUC Loyalty Program</h3>
+            <p style={{ marginBottom: "20px", color: "#6b7280" }}>
+              Apply to participate in the GUC Loyalty Program. Provide your discount rate, promo code, and terms and conditions.
+            </p>
+
+            {loyaltyProgramStatus ? (
+              <div className="loyalty-status-card" style={{
+                padding: "20px",
+                background: "#f9fafb",
+                borderRadius: "12px",
+                border: "1px solid #e5e7eb"
+              }}>
+                <h4>Application Status</h4>
+                <div style={{ marginTop: "16px" }}>
+                  <div style={{ marginBottom: "12px" }}>
+                    <strong>Status:</strong>{" "}
+                    <span className={`badge ${loyaltyProgramStatus.status.toLowerCase()}`}>
+                      {loyaltyProgramStatus.status.charAt(0).toUpperCase() + loyaltyProgramStatus.status.slice(1)}
+                    </span>
+                  </div>
+                  <div style={{ marginBottom: "12px" }}>
+                    <strong>Discount Rate:</strong> {loyaltyProgramStatus.discountRate}%
+                  </div>
+                  <div style={{ marginBottom: "12px" }}>
+                    <strong>Promo Code:</strong> {loyaltyProgramStatus.promoCode}
+                  </div>
+                  <div style={{ marginBottom: "12px" }}>
+                    <strong>Applied At:</strong> {new Date(loyaltyProgramStatus.appliedAt).toLocaleString()}
+                  </div>
+                  {loyaltyProgramStatus.termsAndConditions && (
+                    <div style={{ marginBottom: "12px" }}>
+                      <strong>Terms and Conditions:</strong>
+                      <p style={{ marginTop: "8px", padding: "12px", background: "#fff", borderRadius: "8px", whiteSpace: "pre-wrap", border: "1px solid #e5e7eb" }}>
+                        {loyaltyProgramStatus.termsAndConditions}
+                      </p>
+                    </div>
+                  )}
+                  {loyaltyProgramStatus.rejectionReason && (
+                    <div style={{ marginBottom: "12px", color: "#ef4444" }}>
+                      <strong>Rejection Reason:</strong> {loyaltyProgramStatus.rejectionReason}
+                    </div>
+                  )}
+                  {loyaltyProgramStatus.status === "pending" && (
+                    <p style={{ color: "#f59e0b", marginTop: "16px" }}>
+                      Your application is pending review. You will be notified once it's reviewed.
+                    </p>
+                  )}
+                  {loyaltyProgramStatus.status === "approved" && (
+                    <p style={{ color: "#10b981", marginTop: "16px" }}>
+                      ✅ You are enrolled in the GUC Loyalty Program!
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleLoyaltyProgramSubmit}>
+                <div className="form-grid">
+                  <div className="form-field">
+                    <label>Discount Rate (%)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.1"
+                      value={loyaltyProgramForm.discountRate}
+                      onChange={(e) =>
+                        setLoyaltyProgramForm({
+                          ...loyaltyProgramForm,
+                          discountRate: e.target.value,
+                        })
+                      }
+                      placeholder="e.g., 10"
+                      required
+                    />
+                    <small style={{ color: "#6b7280", marginTop: "4px", display: "block" }}>
+                      Enter a discount rate between 0 and 100
+                    </small>
+                  </div>
+
+                  <div className="form-field">
+                    <label>Promo Code</label>
+                    <input
+                      type="text"
+                      value={loyaltyProgramForm.promoCode}
+                      onChange={(e) =>
+                        setLoyaltyProgramForm({
+                          ...loyaltyProgramForm,
+                          promoCode: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""),
+                        })
+                      }
+                      placeholder="e.g., GUC10"
+                      maxLength="20"
+                      required
+                    />
+                    <small style={{ color: "#6b7280", marginTop: "4px", display: "block" }}>
+                      3-20 alphanumeric characters (uppercase)
+                    </small>
+                  </div>
+                </div>
+
+                <div className="form-field" style={{ marginTop: "16px" }}>
+                  <label>Terms and Conditions</label>
+                  <textarea
+                    value={loyaltyProgramForm.termsAndConditions}
+                    onChange={(e) =>
+                      setLoyaltyProgramForm({
+                        ...loyaltyProgramForm,
+                        termsAndConditions: e.target.value,
+                      })
+                    }
+                    placeholder="Enter the terms and conditions for your discount offer..."
+                    rows="6"
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      border: "1px solid #e5e7eb",
+                      borderRadius: "10px",
+                      outline: "none",
+                      fontFamily: "inherit",
+                      resize: "vertical",
+                    }}
+                  />
+                  <small style={{ color: "#6b7280", marginTop: "4px", display: "block" }}>
+                    Minimum 10 characters required
+                  </small>
+                </div>
+
+                <div className="form-actions" style={{ marginTop: "20px" }}>
+                  <button type="submit" className="primary-btn">
+                    Submit Application
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         )}
       </div>

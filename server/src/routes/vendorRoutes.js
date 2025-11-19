@@ -7,7 +7,9 @@ import {
   getMyApplications,
   getMyAcceptedParticipations,
   getVendorUploads, // Import the new controller function
-  cancelParticipationRequest
+  cancelParticipationRequest,
+  applyToLoyaltyProgram,
+  getLoyaltyProgramStatus
 } from '../controllers/vendorController.js';
 
 
@@ -37,6 +39,12 @@ router.get('/uploads', getVendorUploads);
 
 // DELETE /api/vendor/cancel-request/:applicationId - Cancel vendor participation request
 router.delete('/cancel-request/:applicationId', cancelParticipationRequest);
+
+// POST /api/vendor/apply-loyalty-program - Apply for GUC Loyalty Program
+router.post('/apply-loyalty-program', applyToLoyaltyProgram);
+
+// GET /api/vendor/loyalty-program-status - Get vendor's loyalty program application status
+router.get('/loyalty-program-status', getLoyaltyProgramStatus);
 
 
 

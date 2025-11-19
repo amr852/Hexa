@@ -3,6 +3,7 @@ import VendorApplication from "../models/vendorApplication.js";
 import Document from "../models/Document.js"; // Ensure Document model is imported
 import asyncHandler from 'express-async-handler';
 import Notification from "../models/Notification.js";
+import LoyaltyProgramApplication from "../models/LoyaltyProgramApplication.js";
 
 
 /**
@@ -364,6 +365,167 @@ export const cancelParticipationRequest = async (req, res, next) => {
         id: application._id,
         status: application.status,
         cancelledAt: application.reviewedAt
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Apply for GUC Loyalty Program
+ * POST /api/vendor/apply-loyalty-program
+ */
+export const applyToLoyaltyProgram = async (req, res, next) => {
+  try {
+    const { discountRate, promoCode, termsAndConditions } = req.body;
+
+    // Validation
+    if (!discountRate && discountRate !== 0) {
+      return res.status(400).json({ message: "Discount rate is required" });
+    }
+
+    const discountRateNum = Number(discountRate);
+    if (isNaN(discountRateNum) || discountRateNum < 0 || discountRateNum > 100) {
+      return res.status(400).json({ 
+        message: "Discount rate must be a number between 0 and 100" 
+      });
+    }
+
+    if (!promoCode || typeof promoCode !== 'string') {
+      return res.status(400).json({ message: "Promo code is required" });
+    }
+
+    const promoCodeUpper = promoCode.trim().toUpperCase();
+    if (!/^[A-Z0-9]{3,20}$/.test(promoCodeUpper)) {
+      return res.status(400).json({ 
+        message: "Promo code must be 3-20 alphanumeric characters" 
+      });
+    }
+
+    if (!termsAndConditions || typeof termsAndConditions !== 'string' || termsAndConditions.trim().length < 10) {
+      return res.status(400).json({ 
+        message: "Terms and conditions must be at least 10 characters" 
+      });
+    }
+
+    // Check if vendor already has a pending or approved application
+    const existingApplication = await LoyaltyProgramApplication.findOne({
+      vendor: req.user.id,
+      status: { $in: ['pending', 'approved'] }
+    });
+
+    if (existingApplication) {
+      if (existingApplication.status === 'pending') {
+        return res.status(400).json({
+          message: "You already have a pending loyalty program application",
+          applicationId: existingApplication._id,
+          status: existingApplication.status
+        });
+      } else if (existingApplication.status === 'approved') {
+        return res.status(400).json({
+          message: "You are already enrolled in the loyalty program",
+          applicationId: existingApplication._id,
+          status: existingApplication.status
+        });
+      }
+    }
+
+    // Check if promo code is already in use by another vendor
+    const promoCodeInUse = await LoyaltyProgramApplication.findOne({
+      promoCode: promoCodeUpper,
+      status: { $in: ['pending', 'approved'] },
+      vendor: { $ne: req.user.id }
+    });
+
+    if (promoCodeInUse) {
+      return res.status(400).json({
+        message: "This promo code is already in use by another vendor"
+      });
+    }
+
+    // Create new application
+    const application = new LoyaltyProgramApplication({
+      vendor: req.user.id,
+      discountRate: discountRateNum,
+      promoCode: promoCodeUpper,
+      termsAndConditions: termsAndConditions.trim(),
+      status: 'pending'
+    });
+
+    await application.save();
+
+    // Vendor name
+    const vendorName =
+      req.user.vendorProfile?.companyName ||
+      req.user.name ||
+      "Vendor";
+
+    // 📢 Broadcast notification for pending loyalty program request
+    await Notification.create({
+      isBroadcast: true,
+      targetRoles: ["admin", "events_office"],
+      type: "loyalty_program_request",
+      title: "New Loyalty Program Application",
+      message: `${vendorName} has applied to join the GUC Loyalty Program with promo code "${promoCodeUpper}" and ${discountRateNum}% discount.`,
+      data: {
+        applicationId: application._id,
+        vendorId: req.user.id,
+        discountRate: discountRateNum,
+        promoCode: promoCodeUpper
+      }
+    });
+
+    res.status(201).json({
+      message: "✅ Loyalty program application submitted successfully",
+      application: {
+        id: application._id,
+        discountRate: application.discountRate,
+        promoCode: application.promoCode,
+        status: application.status,
+        appliedAt: application.appliedAt
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Get vendor's loyalty program application status
+ * GET /api/vendor/loyalty-program-status
+ */
+export const getLoyaltyProgramStatus = async (req, res, next) => {
+  try {
+    const application = await LoyaltyProgramApplication.findOne({
+      vendor: req.user.id
+    })
+    .populate('reviewedBy', 'firstName lastName')
+    .sort({ appliedAt: -1 });
+
+    if (!application) {
+      return res.json({
+        message: "No loyalty program application found",
+        hasApplication: false
+      });
+    }
+
+    res.json({
+      message: "Loyalty program application retrieved successfully",
+      hasApplication: true,
+      application: {
+        id: application._id,
+        discountRate: application.discountRate,
+        promoCode: application.promoCode,
+        termsAndConditions: application.termsAndConditions,
+        status: application.status,
+        appliedAt: application.appliedAt,
+        reviewedAt: application.reviewedAt,
+        reviewedBy: application.reviewedBy ? {
+          name: `${application.reviewedBy.firstName || ''} ${application.reviewedBy.lastName || ''}`.trim()
+        } : null,
+        rejectionReason: application.rejectionReason,
+        approvedAt: application.approvedAt
       }
     });
   } catch (err) {
