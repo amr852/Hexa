@@ -6,7 +6,8 @@ import {
   applyForBooth,
   getMyApplications,
   getMyAcceptedParticipations,
-  getVendorUploads // Import the new controller function
+  getVendorUploads, // Import the new controller function
+  cancelParticipationRequest
 } from '../controllers/vendorController.js';
 
 
@@ -33,6 +34,9 @@ router.get('/accepted', getMyAcceptedParticipations);
 
 // GET /api/vendor/uploads - Get all documents uploaded by the vendor
 router.get('/uploads', getVendorUploads);
+
+// DELETE /api/vendor/cancel-request/:applicationId - Cancel vendor participation request
+router.delete('/cancel-request/:applicationId', cancelParticipationRequest);
 
 
 

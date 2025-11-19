@@ -220,7 +220,10 @@ export const getMyApplications = async (req, res, next) => {
       location: app.applicationType === 'booth' ? app.location : undefined,
       status: app.status.charAt(0).toUpperCase() + app.status.slice(1),
       appliedAt: app.appliedAt,
-      rejectionReason: app.rejectionReason
+      rejectionReason: app.rejectionReason,
+      payment: {
+        paid: app.payment?.paid || false
+      }
     }));
 
     res.json({
@@ -287,3 +290,83 @@ export const getVendorUploads = asyncHandler(async (req, res) => {
 
   res.status(200).json({ documents });
 });
+
+/**
+ * Cancel vendor participation request
+ * DELETE /api/vendor/cancel-request/:applicationId
+ */
+export const cancelParticipationRequest = async (req, res, next) => {
+  try {
+    const { applicationId } = req.params;
+    const vendorId = req.user.id;
+
+    // Find the application and verify ownership
+    const application = await VendorApplication.findById(applicationId)
+      .populate('bazaar', 'title');
+
+    if (!application) {
+      return res.status(404).json({ message: "Application not found" });
+    }
+
+    // Verify that the application belongs to the requesting vendor
+    if (String(application.vendor) !== String(vendorId)) {
+      return res.status(403).json({ 
+        message: "You are not authorized to cancel this application" 
+      });
+    }
+
+    // Check if payment has been made
+    if (application.payment && application.payment.paid === true) {
+      return res.status(400).json({ 
+        message: "Cannot cancel participation request. Payment has already been made." 
+      });
+    }
+
+    // Check if application is already cancelled/rejected
+    if (application.status === 'rejected') {
+      return res.status(400).json({ 
+        message: "This application has already been rejected" 
+      });
+    }
+
+    // Update application status to rejected (or we could add a 'cancelled' status)
+    application.status = 'rejected';
+    application.rejectionReason = 'Cancelled by vendor';
+    application.reviewedAt = new Date();
+
+    await application.save();
+
+    // Optionally send notification to admins about the cancellation
+    const vendorName = req.user.vendorProfile?.companyName || req.user.name || "Vendor";
+    const applicationType = application.applicationType === 'bazaar' ? 'bazaar' : 'booth';
+    const eventName = application.applicationType === 'bazaar' 
+      ? application.bazaar?.title 
+      : application.location;
+
+    await Notification.create({
+      isBroadcast: true,
+      targetRoles: ["admin", "events_office"],
+      type: "vendor_request",
+      title: "Vendor Participation Request Cancelled",
+      message: `${vendorName} has cancelled their ${applicationType} participation request${applicationType === 'bazaar' ? ` for "${eventName}"` : ` at "${eventName}"`}.`,
+      data: {
+        applicationId: application._id,
+        vendorId: vendorId,
+        applicationType: application.applicationType,
+        bazaarId: application.bazaar?._id,
+        location: application.location
+      }
+    });
+
+    res.status(200).json({
+      message: "Participation request cancelled successfully",
+      application: {
+        id: application._id,
+        status: application.status,
+        cancelledAt: application.reviewedAt
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};

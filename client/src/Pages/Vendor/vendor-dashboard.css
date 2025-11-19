@@ -168,6 +168,34 @@ th {
   color: #fff;
 }
 
+.badge.in_poll {
+  background: #8b5cf6;
+  color: #fff;
+}
+
+.cancel-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #ef4444;
+  border: 1px solid #ef4444;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 13px;
+  transition: all 150ms ease-in-out;
+}
+
+.cancel-btn:hover:not(:disabled) {
+  background: #dc2626;
+  border-color: #dc2626;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.25);
+}
+
+.cancel-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .uploaded-files {
   display: flex;
   gap: 20px;

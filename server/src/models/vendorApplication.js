@@ -67,7 +67,13 @@ const VendorApplicationSchema = new Schema({
   type: mongoose.Schema.Types.ObjectId,
   ref: 'Poll',
   default: null
-}
+},
+  payment: {
+    paid: { type: Boolean, default: false },
+    amount: { type: Number },
+    method: { type: String },
+    ref: { type: String }
+  }
 });
 
 // Validate that bazaar applications have a bazaar reference

@@ -12,6 +12,7 @@ function VendorDashboard() {
   const [accepted, setAccepted] = useState([]);
   const [uploads, setUploads] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [cancellingId, setCancellingId] = useState(null);
   const [bazaarForm, setBazaarForm] = useState({
     bazaarId: "",
     attendees: [{ name: "", email: "" }],
@@ -179,6 +180,33 @@ function VendorDashboard() {
       setTab("viewRequests"); // ✅ switch to My Requests tab
     } catch (err) {
       alert(err.message || "Submission failed");
+    }
+  };
+
+  const handleCancelRequest = async (applicationId) => {
+    if (!window.confirm("Are you sure you want to cancel this participation request?")) {
+      return;
+    }
+
+    try {
+      setCancellingId(applicationId);
+      const token = localStorage.getItem("token");
+      const response = await fetch(`/api/vendor/cancel-request/${applicationId}`, {
+        method: "DELETE",
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to cancel request");
+
+      alert(data.message || "Participation request cancelled successfully");
+      await fetchRequests(); // Refresh requests
+    } catch (err) {
+      alert(err.message || "Failed to cancel request");
+    } finally {
+      setCancellingId(null);
     }
   };
 
@@ -531,24 +559,48 @@ function VendorDashboard() {
                     <th>Type</th>
                     <th>Name/Location</th>
                     <th>Status</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {requests.length > 0 ? (
-                    requests.map((item, idx) => (
-                      <tr key={idx}>
-                        <td>{item.type}</td>
-                        <td>{item.name || item.location}</td>
-                        <td>
-                          <span className={`badge ${item.status.toLowerCase()}`}>
-                            {item.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))
+                    requests.map((item, idx) => {
+                      // Can cancel if: not paid, not already rejected, and status is pending or in_poll
+                      const canCancel = 
+                        !item.payment?.paid && 
+                        item.status.toLowerCase() !== 'rejected' &&
+                        (item.status.toLowerCase() === 'pending' || item.status.toLowerCase() === 'in_poll');
+
+                      return (
+                        <tr key={idx}>
+                          <td>{item.type}</td>
+                          <td>{item.name || item.location}</td>
+                          <td>
+                            <span className={`badge ${item.status.toLowerCase()}`}>
+                              {item.status}
+                            </span>
+                          </td>
+                          <td>
+                            {canCancel ? (
+                              <button
+                                className="cancel-btn"
+                                onClick={() => handleCancelRequest(item.id)}
+                                disabled={cancellingId === item.id}
+                              >
+                                {cancellingId === item.id ? "Cancelling..." : "Cancel"}
+                              </button>
+                            ) : (
+                              <span style={{ color: "#9ca3af", fontSize: "0.875rem" }}>
+                                {item.payment?.paid ? "Paid" : item.status.toLowerCase() === 'rejected' ? "Already cancelled" : "-"}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
                   ) : (
                     <tr>
-                      <td colSpan="3" style={{ textAlign: "center", padding: "20px", color: "#6b7280" }}>
+                      <td colSpan="4" style={{ textAlign: "center", padding: "20px", color: "#6b7280" }}>
                         No pending or rejected requests
                       </td>
                     </tr>
