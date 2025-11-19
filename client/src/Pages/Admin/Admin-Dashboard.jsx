@@ -10,6 +10,7 @@ import {
   ChalkboardTeacher,
   Buildings,
   Activity,
+  Gift,
 } from "phosphor-react";
 
 function EventsOfficeDashboard() {
@@ -49,6 +50,13 @@ function EventsOfficeDashboard() {
       icon: <Storefront size={28} weight="duotone" />,
       actionText: "Sales Report",
       onClick: () => navigate("/sales-report"),
+    },
+    {
+      title: "Loyalty Program Applications",
+      desc: "Review and manage loyalty program applications from vendors.",
+      icon: <Gift size={28} weight="duotone" />,
+      actionText: "Manage Applications",
+      onClick: () => navigate("/admin/loyalty-program"),
     },
     
   ];

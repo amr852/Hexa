@@ -1,0 +1,155 @@
+.loyalty-apps-container {
+  max-width: 1200px;
+  margin: 2rem auto;
+  padding: 2rem;
+  background-color: #f9fafb;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.loyalty-apps-container h1 {
+  font-size: 2rem;
+  color: #111827;
+  margin-bottom: 0.5rem;
+  border-bottom: 2px solid #e5e7eb;
+  padding-bottom: 0.5rem;
+}
+
+.loyalty-apps-container p {
+  color: #6b7280;
+  margin-bottom: 1.5rem;
+}
+
+.status-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+}
+
+.status-filters label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 500;
+  color: #374151;
+}
+
+.loyalty-apps-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.loyalty-apps-table th,
+.loyalty-apps-table td {
+  padding: 12px 15px;
+  text-align: left;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.loyalty-apps-table th {
+  background-color: #f3f4f6;
+  color: #374151;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+}
+
+.promo-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: #dbeafe;
+  color: #1d4ed8;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.status-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  text-transform: capitalize;
+  font-weight: 600;
+}
+
+.status-badge.pending {
+  background: #fef9c3;
+  color: #a16207;
+}
+.status-badge.approved {
+  background: #dcfce7;
+  color: #166534;
+}
+.status-badge.rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.status-badge.cancelled {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.action-buttons button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 5px;
+  color: white;
+  cursor: pointer;
+  font-weight: 500;
+  transition: opacity 0.2s;
+  margin-right: 8px;
+}
+
+.action-buttons button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.action-buttons .approve {
+  background-color: #16a34a;
+}
+
+.action-buttons .reject {
+  background-color: #dc2626;
+}
+
+.loyalty-apps-container .back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  margin-bottom: 1.5rem;
+  background-color: #fff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.loyalty-apps-container .back-btn:hover {
+  background-color: #f3f4f6;
+}
+
+.no-requests {
+  text-align: center;
+  padding: 3rem;
+  color: #6b7280;
+}
+
+.no-requests h3 {
+  color: #9ca3af;
+  font-weight: 500;
+}
+
+

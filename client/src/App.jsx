@@ -37,6 +37,7 @@ import ViewCourts from "./Pages/Student/ViewCourts.jsx";
 
 // Admin
 import AllUsers from "./Pages/Admin/AllUsers.jsx";
+import AdminLoyaltyProgramApplications from "./Pages/Admin/AdminLoyaltyProgramApplications.jsx";
 
 // Events
 import Events from "./Pages/Event/Events.jsx";
@@ -44,6 +45,7 @@ import CreateEventPage from "./Pages/Event/CreateEventPage.jsx";
 import ManageVendorApplications from "./Pages/Event/ManageVendorApplications.jsx";
 import ManageWorkshops from "./Pages/Event/ManageWorkshops.jsx";
 import ArchivedEvents from "./Pages/Event/ArchivedEvents.jsx";
+import LoyaltyProgramApplications from "./Pages/Event/LoyaltyProgramApplications.jsx";
 import MyRegistrations from "./Pages/Event/MyRegistrations.jsx";
 import MyFavorites from "./Pages/Event/MyFavorites.jsx";
 import ConfDetails from "./Pages/Conferences/ConfDetails";
@@ -100,6 +102,7 @@ function App() {
         <Route path="/admin" element={<AdminRoute><Header /><AdminDashboard2 /></AdminRoute>} />
         <Route path="/admin/users" element={<AdminRoute><Header /><AllUsers /></AdminRoute>} />
         <Route path="/admindashboard" element={<AdminRoute><Header /><AdminDashboard /></AdminRoute>} />
+        <Route path="/admin/loyalty-program" element={<AdminRoute><Header /><AdminLoyaltyProgramApplications /></AdminRoute>} />
 
         {/* --------------------- PROFESSOR ROUTES --------------------- */}
         <Route path="/professor-dashboard" element={<ProfessorDashBoard />} />
@@ -159,6 +162,7 @@ function App() {
         <Route path="/create-event" element={<EventsOfficeRoute><CreateEventPage /></EventsOfficeRoute>} />
         <Route path="/events-office/workshops" element={<EventsOfficeRoute><Header /><ManageWorkshops /></EventsOfficeRoute>} />
         <Route path="/events-office/vendor-applications" element={<EventsOfficeRoute><Header /><ManageVendorApplications /></EventsOfficeRoute>} />
+        <Route path="/events-office/loyalty-program" element={<EventsOfficeRoute><Header /><LoyaltyProgramApplications /></EventsOfficeRoute>} />
         <Route path="/events-office/archived-events" element={<EventsOfficeRoute><ArchivedEvents /></EventsOfficeRoute>} />
 
         {/* Event Routes for Members */}
@@ -225,6 +229,15 @@ function App() {
             <EventsOfficeRoute> 
               <Header />
               <ManageVendorApplications /> 
+            </EventsOfficeRoute>
+          } 
+        />
+        <Route 
+          path="/events-office/loyalty-program" 
+          element={
+            <EventsOfficeRoute> 
+              <Header />
+              <LoyaltyProgramApplications /> 
             </EventsOfficeRoute>
           } 
         />

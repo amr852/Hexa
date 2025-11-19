@@ -4,11 +4,14 @@ import { getWorkshops, getBooths, getVendorApplications, deleteEvent, archiveEve
 import { authMiddleware, isEventsOffice } from "../middleware/auth.js";
 import workshopStatusRoutes from './workshopRoutes.js'; // Import the workshop status routes
 import { acceptApplication, rejectApplication, } from '../controllers/VendorApplicationStatusController.js';
+import { getLoyaltyProgramApplications, reviewLoyaltyProgramApplication } from '../controllers/LoyaltyProgramAdminController.js';
  
 
 const router = Router();
 
 router.get('/vendor-applications/pending', authMiddleware, isEventsOffice, getPendingVendorApplications);
+router.get('/loyalty-program/applications', authMiddleware, isEventsOffice, getLoyaltyProgramApplications);
+router.put('/loyalty-program/applications/:applicationId/review', authMiddleware, isEventsOffice, reviewLoyaltyProgramApplication);
 
 router.delete("/conference/:id", authMiddleware, isEventsOffice, deleteConference);
 router.patch("/conference/:id", authMiddleware, isEventsOffice, updateConference);

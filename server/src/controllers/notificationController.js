@@ -12,7 +12,7 @@ export const getMyNotifications = async (req, res, next) => {
 
     // Fetch personal notifications AND broadcast notifications for user's role,
     // excluding broadcasts where userId is in excludeUsers
-    const notifications = await Notification.find({
+    const query = {
       $or: [
         { user: userId }, // Personal notifications
         {
@@ -24,12 +24,23 @@ export const getMyNotifications = async (req, res, next) => {
           ],
         },
       ],
-    })
+    };
+    
+    const notifications = await Notification.find(query)
       .sort({ createdAt: -1 })
       .limit(50);
+    
+    // Filter out loyalty program notifications that shouldn't be visible to admin/events_office
+    // These notifications should ONLY go to student, staff, ta, professor
+    const filteredNotifications = notifications.filter(notification => {
+      if (notification.type === 'loyalty_partner_added' && (userRole === 'admin' || userRole === 'events_office')) {
+        return false;
+      }
+      return true;
+    });
 
     // Process notifications to add isRead status
-    const processedNotifications = notifications.map(notification => {
+    const processedNotifications = filteredNotifications.map(notification => {
       const notifObj = notification.toObject();
 
       if (notification.isBroadcast) {

@@ -5,6 +5,7 @@ import { authMiddleware, isAdmin } from "../middleware/auth.js";
 import crypto from "crypto";
 import { sendEmail } from "../utils/sendEmail.js";
 import { ViewAllUsers, blockUser } from "../controllers/AdminController.js";
+import { getLoyaltyProgramApplications, reviewLoyaltyProgramApplication } from "../controllers/LoyaltyProgramAdminController.js";
 
 
 const router = express.Router();
@@ -115,6 +116,10 @@ router.put("/approve/:id", authMiddleware, isAdmin, async (req, res) => {
     res.status(500).json({ msg: "❌ Server error" });
   }
 });
+
+// Loyalty Program Application Routes
+router.get("/loyalty-program/applications", authMiddleware, isAdmin, getLoyaltyProgramApplications);
+router.put("/loyalty-program/applications/:applicationId/review", authMiddleware, isAdmin, reviewLoyaltyProgramApplication);
 
 
 export default router;

@@ -10,6 +10,7 @@ import {
   Buildings,
   Activity,
   ArchiveBox,
+  Handshake,
 } from "phosphor-react";
 
 function EventsOfficeDashboard() {
@@ -57,6 +58,13 @@ function EventsOfficeDashboard() {
       icon: <Storefront size={28} weight="duotone" />,
       actionText: "Manage Applications",
       onClick: () => navigate("/events-office/vendor-applications"),
+    },
+    {
+      title: "Loyalty Program",
+      desc: "Approve or reject GUC loyalty program partners.",
+      icon: <Handshake size={28} weight="duotone" />,
+      actionText: "Manage Partners",
+      onClick: () => navigate("/events-office/loyalty-program"),
     },
     {
       title: "View Archived Events",

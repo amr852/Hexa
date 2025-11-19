@@ -49,6 +49,7 @@ export async function getVendorApplications(req, res) {
   }
 }
 
+
 /**
  * Generic function for Events Office to delete any event by ID.
  */
