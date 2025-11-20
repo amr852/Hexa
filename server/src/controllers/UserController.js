@@ -6,6 +6,7 @@ import Transaction from "../models/Transaction.js";
 import { sendEmail } from "../utils/sendEmail.js";
 import Stripe from 'stripe';
 import { generateCertificatePdf } from '../utils/generateCertificate.js';
+import { generateQRCode } from '../utils/generateQRCode.js';
 import Rating from "../models/Rating.js"; // Import the Rating model
 import Comment from "../models/Comment.js";
 
@@ -409,6 +410,95 @@ export const registerForEvent = async (req, res, next) => {
     if (event.capacity && event.spotsRemaining !== undefined) {
       event.spotsRemaining -= 1;
       await event.save();
+    }
+
+    // 10. Send QR code to vendors if this is a bazaar/booth with vendors
+    if ((event.type === 'bazaar' || event.type === 'booth') && event.vendors && event.vendors.length > 0) {
+      try {
+        console.log(`📧 Generating QR code for visitor registration: ${firstName} ${lastName} for event: ${event.title}`);
+        
+        // Generate QR code data (registration ID and visitor info)
+        const qrData = JSON.stringify({
+          registrationId: newRegistration._id.toString(),
+          eventId: event._id.toString(),
+          visitorName: `${firstName} ${lastName}`,
+          visitorEmail: email,
+          visitorGucId: gucId,
+          eventTitle: event.title,
+          registeredAt: newRegistration.registeredAt
+        });
+
+        // Generate QR code image
+        const qrCodeBuffer = await generateQRCode(qrData);
+        console.log(`✅ QR code generated successfully (${qrCodeBuffer.length} bytes)`);
+
+        // Populate vendors to get their emails
+        const vendors = await User.find({ _id: { $in: event.vendors } })
+          .select("email vendorProfile.companyName firstName lastName");
+        
+        console.log(`📧 Found ${vendors.length} vendor(s) to notify for event: ${event.title}`);
+
+        // Send QR code to each vendor
+        let emailsSent = 0;
+        for (const vendor of vendors) {
+          if (vendor.email) {
+            try {
+              const vendorName = vendor.vendorProfile?.companyName || vendor.firstName || "Vendor";
+              const qrCid = `qr-${newRegistration._id}`;
+              
+              const emailHtml = `
+                <h3>Dear ${vendorName},</h3>
+                <p>A new visitor has registered for <strong>${event.title}</strong>.</p>
+                
+                <div style="background-color: #f0f9ff; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                  <h4 style="margin-top: 0;">Visitor Information:</h4>
+                  <p><strong>Name:</strong> ${firstName} ${lastName}</p>
+                  <p><strong>Email:</strong> ${email}</p>
+                  <p><strong>GUC ID:</strong> ${gucId || "N/A"}</p>
+                  <p><strong>Registered At:</strong> ${new Date(newRegistration.registeredAt).toLocaleString()}</p>
+                </div>
+
+                <div style="text-align: center; margin: 20px 0; padding: 20px; background-color: #ffffff; border: 2px solid #e5e7eb; border-radius: 8px;">
+                  <h4 style="margin-top: 0;">Visitor QR Code</h4>
+                  <p style="color: #6b7280; font-size: 0.9rem; margin-bottom: 15px;">Please scan this QR code to verify the visitor's registration:</p>
+                  <img src="cid:${qrCid}" alt="Visitor QR Code" style="max-width: 300px; height: auto; border: 1px solid #d1d5db; border-radius: 4px;" />
+                </div>
+
+                <p style="color: #6b7280; font-size: 0.9rem;">This QR code contains the visitor's registration details and can be used for check-in at your booth/bazaar. The QR code is also attached to this email for your convenience.</p>
+                
+                <p>Best Regards,<br>GUC Events Office</p>
+              `;
+
+              await sendEmail(
+                vendor.email,
+                `New Visitor Registration - ${event.title}`,
+                emailHtml,
+                [{
+                  filename: `QR_${firstName}_${lastName}_${newRegistration._id}.png`,
+                  content: qrCodeBuffer,
+                  contentType: 'image/png',
+                  cid: qrCid // Content-ID for embedding in email
+                }]
+              );
+              
+              emailsSent++;
+              console.log(`✅ QR code email sent to vendor: ${vendor.email}`);
+            } catch (emailError) {
+              console.error(`❌ Error sending QR code email to vendor ${vendor.email}:`, emailError);
+              // Continue with other vendors even if one fails
+            }
+          } else {
+            console.warn(`⚠️ Vendor ${vendor._id} has no email address, skipping`);
+          }
+        }
+        
+        console.log(`📧 Successfully sent QR code emails to ${emailsSent} out of ${vendors.length} vendor(s)`);
+      } catch (qrError) {
+        // Log QR code error but don't fail the registration
+        console.error("❌ Error in QR code generation/email process:", qrError);
+      }
+    } else {
+      console.log(`ℹ️ Skipping QR code email - Event type: ${event.type}, Has vendors: ${event.vendors && event.vendors.length > 0}`);
     }
 
     res.status(201).json({

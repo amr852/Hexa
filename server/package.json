@@ -28,6 +28,7 @@
     "node-cron": "^4.2.1",
     "nodemailer": "^7.0.6",
     "pdf-lib": "^1.17.1",
+    "qrcode": "^1.5.4",
     "stripe": "^19.3.0",
     "xlsx": "^0.18.5",
     "xlsx-style": "^0.8.13"
