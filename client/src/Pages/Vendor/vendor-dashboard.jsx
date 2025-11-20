@@ -199,6 +199,12 @@ function VendorDashboard() {
 
   const handleBoothSubmit = async (e) => {
     e.preventDefault();
+    
+    if (!boothForm.location) {
+      alert("Please select a booth location from the map.");
+      return;
+    }
+    
     try {
       const token = localStorage.getItem("token");
       const response = await fetch("/api/vendor/apply-booth", {
@@ -500,20 +506,47 @@ function VendorDashboard() {
           <form onSubmit={handleBoothSubmit} className="vendor-card">
             <h3>Apply for a Booth</h3>
             <div className="form-grid">
-              <div className="form-field">
+              <div className="form-field" style={{ gridColumn: "1 / -1" }}>
                 <label>Booth Location</label>
-                <select
-                  value={boothForm.location}
-                  onChange={(e) =>
-                    setBoothForm({ ...boothForm, location: e.target.value })
-                  }
-                  required
-                >
-                  <option value="">-- Select booth location --</option>
-                  {["A1", "A2", "B1", "B2", "C1", "C2", "D1", "D2"].map((loc) => (
-                    <option key={loc} value={loc}>{loc}</option>
-                  ))}
-                </select>
+                <div className="booth-map-container">
+                  <div className="booth-map-grid">
+                    {["A", "B", "C"].map((col) =>
+                      [1, 2, 3, 4, 5].map((row) => {
+                        const location = `${col}${row}`;
+                        const isMiddle = col === "B" && row === 3 || col === "C" && row === 1 || col === "A" && row === 5;
+                        const isSelected = boothForm.location === location;
+                        
+                        if (isMiddle) {
+                          return (
+                            <div
+                              key={location}
+                              className="booth-cell empty"
+                            >
+                            </div>
+                          );
+                        }
+                        
+                        return (
+                          <button
+                            key={location}
+                            type="button"
+                            className={`booth-cell ${isSelected ? "selected" : ""}`}
+                            onClick={() => {
+                              setBoothForm({ ...boothForm, location });
+                            }}
+                          >
+                            {location}
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                  {boothForm.location && (
+                    <p style={{ marginTop: "12px", color: "#2563eb", fontSize: "14px", fontWeight: "500" }}>
+                      Selected: <strong>{boothForm.location}</strong>
+                    </p>
+                  )}
+                </div>
               </div>
 
               <div className="form-field">
