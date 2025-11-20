@@ -12,6 +12,9 @@ function VendorDashboard() {
   const [accepted, setAccepted] = useState([]);
   const [uploads, setUploads] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [attendeeGroups, setAttendeeGroups] = useState([]);
+  const [selectedApplication, setSelectedApplication] = useState(null);
+  const [editingAttendees, setEditingAttendees] = useState([]);
   const [cancellingId, setCancellingId] = useState(null);
   const [loyaltyProgramStatus, setLoyaltyProgramStatus] = useState(null);
   const [cancellingLoyaltyProgram, setCancellingLoyaltyProgram] = useState(false);
@@ -112,6 +115,24 @@ function VendorDashboard() {
       setLoyaltyProgramStatus(null);
     }
   };
+
+  const fetchAttendeeIds = async () => {
+  try {
+    const token = localStorage.getItem("token");
+    const response = await fetch("/api/vendor/applications/attendee-ids", {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || "Failed to fetch attendee IDs");
+
+    setAttendeeGroups(data.applications || []);
+  } catch (err) {
+    console.error("Error fetching attendee IDs:", err.message);
+    setAttendeeGroups([]);
+  }
+};
+
   
 
   useEffect(() => {
@@ -119,6 +140,7 @@ function VendorDashboard() {
     fetchRequests();
     fetchAccepted();
     fetchUploads();
+    fetchAttendeeIds();
     fetchLoyaltyProgramStatus();
     setBooths([]);
   }, []);
@@ -289,6 +311,43 @@ function VendorDashboard() {
     }
   };
 
+  const handleSaveAttendeeIds = async () => {
+    if (!selectedApplication) return;
+
+    if (editingAttendees.length === 0) {
+      alert("Please add at least one attendee.");
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem("token");
+
+      const response = await fetch(
+        `/api/vendor/applications/${selectedApplication}/attendee-ids`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ attendeeIds: editingAttendees }),
+        }
+      );
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to save IDs");
+
+      alert("Attendee IDs saved successfully!");
+      await fetchAttendeeIds();
+      setSelectedApplication(null);
+      setEditingAttendees([]);
+
+    } catch (err) {
+      alert(err.message || "Save failed");
+    }
+  };
+
+
   // -------------------------------
   // Render
   // -------------------------------
@@ -313,6 +372,7 @@ function VendorDashboard() {
             { id: "viewUploads", label: "My Uploads" },
             { id: "viewRequests", label: "My Requests" },
             { id: "loyaltyProgram", label: "Loyalty Program" },
+            { id: "attendeeIds", label: "Attendee IDs" },
           ].map((t) => (
             <button
               key={t.id}
@@ -978,6 +1038,168 @@ function VendorDashboard() {
             )}
           </div>
         )}
+        
+        {/* Attendee IDs */}
+        {tab === "attendeeIds" && (
+          <div className="vendor-card">
+            <h3>Attendee IDs</h3>
+            <p style={{ color: "#6b7280", marginBottom: "20px" }}>
+              Upload ID numbers for individuals attending your bazaar or booth setup.
+            </p>
+
+            {/* Select application */}
+            <div className="form-field" style={{ marginBottom: "20px" }}>
+              <label>Select Bazaar / Booth</label>
+              {attendeeGroups.length === 0 ? (
+                <div style={{ padding: "20px", textAlign: "center", color: "#6b7280", background: "#f9fafb", borderRadius: "8px", border: "1px solid #e5e7eb" }}>
+                  <p>No applications found.</p>
+                  <p style={{ fontSize: "0.9rem", marginTop: "8px" }}>
+                    Apply to a bazaar or booth first, then return here to upload attendee IDs.
+                  </p>
+                </div>
+              ) : (
+                <select
+                  value={selectedApplication || ""}
+                  onChange={(e) => {
+                    const appId = e.target.value;
+                    setSelectedApplication(appId);
+
+                    const app = attendeeGroups.find(a => a.applicationId === appId);
+                    if (app) {
+                      // If attendeeIds exist, use them; otherwise initialize with original attendees
+                      if (app.attendeeIds && app.attendeeIds.length > 0) {
+                        setEditingAttendees([...app.attendeeIds]);
+                      } else if (app.attendees && app.attendees.length > 0) {
+                        // Initialize with original attendees, adding empty idNumber field
+                        setEditingAttendees(app.attendees.map(att => ({
+                          name: att.name || "",
+                          email: att.email || "",
+                          idNumber: ""
+                        })));
+                      } else {
+                        setEditingAttendees([]);
+                      }
+                    } else {
+                      setEditingAttendees([]);
+                    }
+                  }}
+                >
+                  <option value="">-- Select Application --</option>
+
+                  <optgroup label="Bazaars">
+                    {attendeeGroups
+                      .filter(a => (a.type === "bazaar" || a.applicationType === "bazaar"))
+                      .map(a => (
+                        <option key={a.applicationId} value={a.applicationId}>
+                          {a.bazaarName || a.name} — {a.bazaarDate ? new Date(a.bazaarDate).toLocaleDateString() : "N/A"}
+                        </option>
+                      ))}
+                  </optgroup>
+
+                  <optgroup label="Booths">
+                    {attendeeGroups
+                      .filter(a => (a.type === "booth" || a.applicationType === "booth"))
+                      .map(a => (
+                        <option key={a.applicationId} value={a.applicationId}>
+                          Booth {a.location} — {a.duration} week(s)
+                        </option>
+                      ))}
+                  </optgroup>
+
+                </select>
+              )}
+            </div>
+
+            {/* Attendee list */}
+            {selectedApplication && (
+              <>
+                <div style={{ marginBottom: "16px" }}>
+                  <h4 style={{ margin: "10px 0", display: "inline-block" }}>Attendees</h4>
+                  {editingAttendees.length < 5 && (
+                    <button
+                      type="button"
+                      className="small-btn"
+                      style={{ marginLeft: "12px" }}
+                      onClick={() => {
+                        setEditingAttendees([...editingAttendees, { name: "", email: "", idNumber: "" }]);
+                      }}
+                    >
+                      Add Attendee
+                    </button>
+                  )}
+                </div>
+
+                {editingAttendees.length === 0 ? (
+                  <p style={{ color: "#6b7280", padding: "20px", textAlign: "center" }}>
+                    No attendees found. Click "Add Attendee" to add attendees and their ID numbers.
+                  </p>
+                ) : (
+                  <>
+                    {editingAttendees.map((att, idx) => (
+                      <div key={idx} className="attendee-row">
+                        <input
+                          type="text"
+                          placeholder="Name (optional)"
+                          value={att.name || ""}
+                          onChange={(e) => {
+                            const updated = [...editingAttendees];
+                            updated[idx].name = e.target.value;
+                            setEditingAttendees(updated);
+                          }}
+                        />
+
+                        <input
+                          type="email"
+                          placeholder="Email (optional)"
+                          value={att.email || ""}
+                          onChange={(e) => {
+                            const updated = [...editingAttendees];
+                            updated[idx].email = e.target.value;
+                            setEditingAttendees(updated);
+                          }}
+                        />
+
+                        <input
+                          type="text"
+                          placeholder="ID Number"
+                          value={att.idNumber || ""}
+                          onChange={(e) => {
+                            const updated = [...editingAttendees];
+                            updated[idx].idNumber = e.target.value;
+                            setEditingAttendees(updated);
+                          }}
+                        />
+
+                        {editingAttendees.length > 1 && (
+                          <button
+                            type="button"
+                            className="remove-btn"
+                            onClick={() => {
+                              const updated = editingAttendees.filter((_, i) => i !== idx);
+                              setEditingAttendees(updated);
+                            }}
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    ))}
+
+                    <div className="form-actions" style={{ marginTop: "20px" }}>
+                      <button
+                        className="primary-btn"
+                        onClick={handleSaveAttendeeIds}
+                      >
+                        Save IDs
+                      </button>
+                    </div>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
       </div>
     </>
   );

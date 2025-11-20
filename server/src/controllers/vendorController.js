@@ -603,3 +603,87 @@ export const cancelLoyaltyProgram = async (req, res, next) => {
     next(err);
   }
 };
+
+/**
+ * POST /api/vendor/applications/:id/attendee-ids
+ * Body: { attendeeIds: [ { name, email, idNumber }, ... ] }
+ */
+export const addAttendeeIds = async (req, res, next) => {
+  try {
+    const applicationId = req.params.id;
+    const { attendeeIds } = req.body;
+
+    if (!Array.isArray(attendeeIds)) {
+      return res.status(400).json({ message: "attendeeIds must be an array" });
+    }
+
+    const application = await VendorApplication.findById(applicationId);
+    if (!application) {
+      return res.status(404).json({ message: "Application not found" });
+    }
+
+    if (String(application.vendor) !== String(req.user._id)) {
+      return res.status(403).json({ message: "You are not authorized to modify this application" });
+    }
+
+    application.attendeeIds = attendeeIds.map(item => ({
+      name: item.name || undefined,
+      email: item.email ? String(item.email).toLowerCase().trim() : undefined,
+      idNumber: item.idNumber || undefined,
+      uploadedAt: Date.now()
+    }));
+
+    await application.save();
+
+    res.status(200).json({
+      message: "Attendee IDs saved successfully",
+      applicationId: application._id,
+      attendeeIds: application.attendeeIds
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * GET /api/vendor/applications/attendee-ids
+ */
+export const getAttendeeIdsGrouped = async (req, res, next) => {
+  try {
+    const applications = await VendorApplication.find({
+      vendor: req.user._id
+    })
+      .populate('bazaar', 'title startDate')
+      .sort({ appliedAt: -1 });
+
+    const grouped = applications.map(app => {
+      const groupInfo = app.applicationType === 'bazaar'
+        ? {
+            type: 'bazaar',
+            bazaarId: app.bazaar?._id,
+            bazaarName: app.bazaar?.title,
+            bazaarDate: app.bazaar?.startDate
+          }
+        : {
+            type: 'booth',
+            location: app.location,
+            duration: app.duration
+          };
+
+      return {
+        applicationId: app._id,
+        applicationType: app.applicationType,
+        ...groupInfo,
+        attendees: app.attendees || [], // Original attendees from application
+        attendeeIds: app.attendeeIds || []
+      };
+    });
+
+    res.status(200).json({
+      message: "Attendee IDs grouped by application",
+      applications: grouped
+    });
+  } catch (err) {
+    next(err);
+  }
+};

@@ -68,6 +68,21 @@ const VendorApplicationSchema = new Schema({
   ref: 'Poll',
   default: null
 },
+attendeeIds: {
+  type: [
+    {
+      // match attendees by name/email 
+      name: { type: String },
+      email: { type: String, lowercase: true, trim: true },
+
+      // ID details
+      idNumber: { type: String },     // typed id number
+      uploadedAt: { type: Date, default: Date.now }
+    }
+  ],
+  default: []
+},
+
   payment: {
     paid: { type: Boolean, default: false },
     amount: { type: Number },

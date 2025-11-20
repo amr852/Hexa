@@ -10,7 +10,9 @@ import {
   cancelParticipationRequest,
   applyToLoyaltyProgram,
   getLoyaltyProgramStatus,
-  cancelLoyaltyProgram
+  cancelLoyaltyProgram,
+  addAttendeeIds,            // NEW
+  getAttendeeIdsGrouped      // NEW
 } from '../controllers/vendorController.js';
 
 
@@ -50,7 +52,10 @@ router.get('/loyalty-program-status', getLoyaltyProgramStatus);
 // DELETE /api/vendor/cancel-loyalty-program - Cancel vendor's loyalty program participation
 router.delete('/cancel-loyalty-program', cancelLoyaltyProgram);
 
+// GET /api/vendor/applications/attendee-ids - Get all applications with attendee IDs grouped
+router.get('/applications/attendee-ids', getAttendeeIdsGrouped);
 
-
+// POST /api/vendor/applications/:id/attendee-ids - Save attendee IDs for an application
+router.post('/applications/:id/attendee-ids', addAttendeeIds);
 
 export default router;
