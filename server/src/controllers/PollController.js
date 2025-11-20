@@ -201,11 +201,13 @@ class PollController {
       poll.resolvedBy = eventOfficerId;
       await poll.save();
 
+      const rejectionReason = `Lost conflict resolution poll (ID: ${pollId})`;
+      
       await VendorApplication.updateMany(
         { _id: { $in: allOptionIds, $ne: winningId }, status: 'in_poll' },
         {
           status: 'rejected',
-          rejectionReason: `Lost conflict resolution poll (ID: ${pollId})`,
+          rejectionReason,
           reviewedAt: new Date(),
           reviewedBy: eventOfficerId,
           currentPollId: null
@@ -218,6 +220,141 @@ class PollController {
         reviewedBy: eventOfficerId,
         currentPollId: null
       });
+
+      // Send email notifications
+      try {
+        const { sendEmail } = await import("../utils/sendEmail.js");
+        const VendorApplicationModel = (await import("../models/vendorApplication.js")).default;
+        const EventModel = (await import("../models/Event.js")).default;
+
+        // Fetch all affected applications with populated data for email
+        const rejectedApps = await VendorApplicationModel.find({
+          _id: { $in: allOptionIds, $ne: winningId }
+        }).populate({
+          path: "vendor",
+          select: "email vendorProfile.companyName firstName lastName",
+        }).populate({
+          path: "bazaar",
+          select: "title startDate endDate",
+        });
+
+        const winningApp = await VendorApplicationModel.findById(winningId)
+          .populate({
+            path: "vendor",
+            select: "email vendorProfile.companyName firstName lastName",
+          }).populate({
+            path: "bazaar",
+            select: "title startDate endDate",
+          });
+
+        // Send rejection emails
+        for (const app of rejectedApps) {
+          try {
+            const vendor = app.vendor;
+            const vendorEmail = vendor?.email;
+            if (!vendorEmail) continue;
+
+            const vendorName = vendor?.vendorProfile?.companyName || vendor?.firstName || "Vendor";
+            
+            let eventDetails = "";
+            if (app.applicationType === "bazaar" && app.bazaar) {
+              const bazaar = app.bazaar;
+              eventDetails = `
+                <p><strong>Bazaar Name:</strong> ${bazaar.title || "N/A"}</p>
+                <p><strong>Date:</strong> ${bazaar.startDate ? new Date(bazaar.startDate).toLocaleDateString() : "N/A"}</p>
+              `;
+            } else if (app.applicationType === "booth") {
+              eventDetails = `
+                <p><strong>Booth Location:</strong> ${app.location || "N/A"}</p>
+                <p><strong>Duration:</strong> ${app.duration || "N/A"} week(s)</p>
+              `;
+            }
+
+            const emailHtml = `
+              <h3>Dear ${vendorName},</h3>
+              <p>We regret to inform you that your application to join a ${app.applicationType === "bazaar" ? "bazaar" : "booth"} has been <strong>rejected</strong>.</p>
+              
+              <div style="background-color: #fef2f2; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                <h4 style="margin-top: 0;">Application Details:</h4>
+                ${eventDetails}
+                <p><strong>Booth Size:</strong> ${app.boothSize || "N/A"}</p>
+                <p><strong>Status:</strong> Rejected</p>
+                <p><strong>Reviewed At:</strong> ${new Date(app.reviewedAt).toLocaleString()}</p>
+              </div>
+
+              <div style="background-color: #fff7ed; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                <h4 style="margin-top: 0;">Rejection Reason:</h4>
+                <p>${rejectionReason}</p>
+              </div>
+
+              <p>If you have any questions or would like to discuss this decision, please feel free to contact us.</p>
+              
+              <p>Best Regards,<br>GUC Events Office</p>
+            `;
+
+            await sendEmail(
+              vendorEmail,
+              `Your ${app.applicationType === "bazaar" ? "Bazaar" : "Booth"} Application Has Been Rejected`,
+              emailHtml
+            );
+          } catch (emailError) {
+            console.error(`Error sending rejection email for application ${app._id}:`, emailError);
+          }
+        }
+
+        // Send acceptance email for winner
+        if (winningApp) {
+          try {
+            const vendor = winningApp.vendor;
+            const vendorEmail = vendor?.email;
+            if (vendorEmail) {
+              const vendorName = vendor?.vendorProfile?.companyName || vendor?.firstName || "Vendor";
+              
+              let eventDetails = "";
+              if (winningApp.applicationType === "bazaar" && winningApp.bazaar) {
+                const bazaar = winningApp.bazaar;
+                eventDetails = `
+                  <p><strong>Bazaar Name:</strong> ${bazaar.title || "N/A"}</p>
+                  <p><strong>Date:</strong> ${bazaar.startDate ? new Date(bazaar.startDate).toLocaleDateString() : "N/A"}</p>
+                `;
+              } else if (winningApp.applicationType === "booth") {
+                eventDetails = `
+                  <p><strong>Booth Location:</strong> ${winningApp.location || "N/A"}</p>
+                  <p><strong>Duration:</strong> ${winningApp.duration || "N/A"} week(s)</p>
+                `;
+              }
+
+              const emailHtml = `
+                <h3>Dear ${vendorName},</h3>
+                <p>We are pleased to inform you that your application to join a ${winningApp.applicationType === "bazaar" ? "bazaar" : "booth"} has been <strong>accepted</strong>!</p>
+                
+                <div style="background-color: #f0f9ff; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                  <h4 style="margin-top: 0;">Application Details:</h4>
+                  ${eventDetails}
+                  <p><strong>Booth Size:</strong> ${winningApp.boothSize || "N/A"}</p>
+                  <p><strong>Status:</strong> Accepted</p>
+                  <p><strong>Reviewed At:</strong> ${new Date(winningApp.reviewedAt).toLocaleString()}</p>
+                </div>
+
+                <p>You can now proceed with the next steps for your participation. If you have any questions, please don't hesitate to contact us.</p>
+                
+                <p>Best Regards,<br>GUC Events Office</p>
+              `;
+
+              await sendEmail(
+                vendorEmail,
+                `Your ${winningApp.applicationType === "bazaar" ? "Bazaar" : "Booth"} Application Has Been Accepted`,
+                emailHtml
+              );
+            }
+          } catch (emailError) {
+            console.error(`Error sending acceptance email for application ${winningId}:`, emailError);
+          }
+        }
+      } catch (emailError) {
+        // Log email error but don't fail the poll resolution
+        console.error("Error sending poll resolution emails:", emailError);
+      }
 
       return {
         success: true,

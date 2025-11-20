@@ -1,6 +1,7 @@
 import VendorApplication from '../models/vendorApplication.js';
 import Event from "../models/Event.js";
 import Notification from "../models/Notification.js";
+import { sendEmail } from "../utils/sendEmail.js";
 
 export const acceptApplication = async (req, res, next) => {
   try {
@@ -8,7 +9,10 @@ export const acceptApplication = async (req, res, next) => {
 
     const application = await VendorApplication.findById(appId).populate({
       path: "vendor",
-      select: "vendorProfile.companyName",
+      select: "email vendorProfile.companyName firstName lastName",
+    }).populate({
+      path: "bazaar",
+      select: "title startDate endDate",
     });
 
     if (!application) {
@@ -96,6 +100,56 @@ export const acceptApplication = async (req, res, next) => {
 
     await application.save();
 
+    // Send email notification to vendor (added functionality - doesn't affect existing code)
+    try {
+      const vendor = application.vendor;
+      const vendorEmail = vendor?.email;
+      
+      if (vendorEmail) {
+        const vendorName = vendor?.vendorProfile?.companyName || vendor?.firstName || "Vendor";
+        const bazaar = application.bazaar;
+        
+        let eventDetails = "";
+        if (application.applicationType === "bazaar" && bazaar) {
+          eventDetails = `
+            <p><strong>Bazaar Name:</strong> ${bazaar.title || "N/A"}</p>
+            <p><strong>Date:</strong> ${bazaar.startDate ? new Date(bazaar.startDate).toLocaleDateString() : "N/A"}</p>
+          `;
+        } else if (application.applicationType === "booth") {
+          eventDetails = `
+            <p><strong>Booth Location:</strong> ${application.location || "N/A"}</p>
+            <p><strong>Duration:</strong> ${application.duration || "N/A"} week(s)</p>
+          `;
+        }
+
+        const emailHtml = `
+          <h3>Dear ${vendorName},</h3>
+          <p>We are pleased to inform you that your application to join a ${application.applicationType === "bazaar" ? "bazaar" : "booth"} has been <strong>accepted</strong>!</p>
+          
+          <div style="background-color: #f0f9ff; padding: 15px; border-radius: 8px; margin: 20px 0;">
+            <h4 style="margin-top: 0;">Application Details:</h4>
+            ${eventDetails}
+            <p><strong>Booth Size:</strong> ${application.boothSize || "N/A"}</p>
+            <p><strong>Status:</strong> Accepted</p>
+            <p><strong>Reviewed At:</strong> ${new Date(application.reviewedAt).toLocaleString()}</p>
+          </div>
+
+          <p>You can now proceed with the next steps for your participation. If you have any questions, please don't hesitate to contact us.</p>
+          
+          <p>Best Regards,<br>GUC Events Office</p>
+        `;
+
+        await sendEmail(
+          vendorEmail,
+          `Your ${application.applicationType === "bazaar" ? "Bazaar" : "Booth"} Application Has Been Accepted`,
+          emailHtml
+        );
+      }
+    } catch (emailError) {
+      // Log email error but don't fail the request
+      console.error("Error sending acceptance email:", emailError);
+    }
+
     res.status(200).json({
       message: "Application accepted successfully",
       application,
@@ -121,7 +175,13 @@ export const rejectApplication = async (req, res, next) => {
       return res.status(400).json({ message: 'Rejection reason is required' });
     }
 
-    const application = await VendorApplication.findById(appId);
+    const application = await VendorApplication.findById(appId).populate({
+      path: "vendor",
+      select: "email vendorProfile.companyName firstName lastName",
+    }).populate({
+      path: "bazaar",
+      select: "title startDate endDate",
+    });
 
     if (!application) {
       return res.status(404).json({ message: 'Application not found' });
@@ -138,6 +198,61 @@ export const rejectApplication = async (req, res, next) => {
     application.reviewedAt = new Date();
     application.currentPollId = null;
     await application.save();
+
+    // Send email notification to vendor (added functionality - doesn't affect existing code)
+    try {
+      const vendor = application.vendor;
+      const vendorEmail = vendor?.email;
+      
+      if (vendorEmail) {
+        const vendorName = vendor?.vendorProfile?.companyName || vendor?.firstName || "Vendor";
+        const bazaar = application.bazaar;
+        
+        let eventDetails = "";
+        if (application.applicationType === "bazaar" && bazaar) {
+          eventDetails = `
+            <p><strong>Bazaar Name:</strong> ${bazaar.title || "N/A"}</p>
+            <p><strong>Date:</strong> ${bazaar.startDate ? new Date(bazaar.startDate).toLocaleDateString() : "N/A"}</p>
+          `;
+        } else if (application.applicationType === "booth") {
+          eventDetails = `
+            <p><strong>Booth Location:</strong> ${application.location || "N/A"}</p>
+            <p><strong>Duration:</strong> ${application.duration || "N/A"} week(s)</p>
+          `;
+        }
+
+        const emailHtml = `
+          <h3>Dear ${vendorName},</h3>
+          <p>We regret to inform you that your application to join a ${application.applicationType === "bazaar" ? "bazaar" : "booth"} has been <strong>rejected</strong>.</p>
+          
+          <div style="background-color: #fef2f2; padding: 15px; border-radius: 8px; margin: 20px 0;">
+            <h4 style="margin-top: 0;">Application Details:</h4>
+            ${eventDetails}
+            <p><strong>Booth Size:</strong> ${application.boothSize || "N/A"}</p>
+            <p><strong>Status:</strong> Rejected</p>
+            <p><strong>Reviewed At:</strong> ${new Date(application.reviewedAt).toLocaleString()}</p>
+          </div>
+
+          <div style="background-color: #fff7ed; padding: 15px; border-radius: 8px; margin: 20px 0;">
+            <h4 style="margin-top: 0;">Rejection Reason:</h4>
+            <p>${rejectionReason}</p>
+          </div>
+
+          <p>If you have any questions or would like to discuss this decision, please feel free to contact us.</p>
+          
+          <p>Best Regards,<br>GUC Events Office</p>
+        `;
+
+        await sendEmail(
+          vendorEmail,
+          `Your ${application.applicationType === "bazaar" ? "Bazaar" : "Booth"} Application Has Been Rejected`,
+          emailHtml
+        );
+      }
+    } catch (emailError) {
+      // Log email error but don't fail the request
+      console.error("Error sending rejection email:", emailError);
+    }
 
     res.status(200).json({ message: 'Application rejected successfully', application });
   } catch (err) {
