@@ -12,6 +12,7 @@ import {
   Activity,
   Gift,
   Handshake,
+  Users as UsersIcon,
 } from "phosphor-react";
 
 function EventsOfficeDashboard() {
@@ -65,6 +66,13 @@ function EventsOfficeDashboard() {
       icon: <Handshake size={28} weight="duotone" />,
       actionText: "View Partners",
       onClick: () => navigate("/loyalty-program/partners"),
+    },
+    {
+      title: "All Vendors",
+      desc: "View and manage all registered vendor profiles and documents.",
+      icon: <UsersIcon size={28} weight="duotone" />,
+      actionText: "View Vendors",
+      onClick: () => navigate("/events-office/all-vendors"),
     },
   ];
 

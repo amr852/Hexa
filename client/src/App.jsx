@@ -38,6 +38,7 @@ import ViewCourts from "./Pages/Student/ViewCourts.jsx";
 // Admin
 import AllUsers from "./Pages/Admin/AllUsers.jsx";
 import AdminLoyaltyProgramApplications from "./Pages/Admin/AdminLoyaltyProgramApplications.jsx";
+import AllVendors from "./Pages/Event/AllVendors.jsx";
 
 // Events
 import Events from "./Pages/Event/Events.jsx";
@@ -166,6 +167,7 @@ function App() {
         <Route path="/events-office/workshops" element={<EventsOfficeRoute><Header /><ManageWorkshops /></EventsOfficeRoute>} />
         <Route path="/events-office/vendor-applications" element={<EventsOfficeRoute><Header /><ManageVendorApplications /></EventsOfficeRoute>} />
         <Route path="/events-office/loyalty-program" element={<EventsOfficeRoute><Header /><LoyaltyProgramApplications /></EventsOfficeRoute>} />
+        <Route path="/events-office/all-vendors" element={<EventsOfficeRoute><Header /><AllVendors /></EventsOfficeRoute>} />
         <Route path="/events-office/archived-events" element={<EventsOfficeRoute><ArchivedEvents /></EventsOfficeRoute>} />
 
         {/* Event Routes for Members */}
@@ -242,6 +244,15 @@ function App() {
             <EventsOfficeRoute> 
               <Header />
               <LoyaltyProgramApplications /> 
+            </EventsOfficeRoute>
+          } 
+        />
+        <Route 
+          path="/events-office/all-vendors" 
+          element={
+            <EventsOfficeRoute> 
+              <Header />
+              <AllVendors /> 
             </EventsOfficeRoute>
           } 
         />

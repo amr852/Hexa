@@ -11,6 +11,8 @@ import {
   Activity,
   ArchiveBox,
   Handshake,
+   Users as UsersIcon,
+
 } from "phosphor-react";
 
 function EventsOfficeDashboard() {
@@ -23,6 +25,13 @@ function EventsOfficeDashboard() {
       icon: <CalendarCheck size={28} weight="duotone" />,
       actionText: "View Events",
       onClick: () => navigate("/events"),
+    },
+    {
+      title: "All Vendors",
+      desc: "Browse profiles and documents of all registered vendors.",
+      icon: <UsersIcon size={28} weight="duotone" />,
+      actionText: "View Vendors",
+      onClick: () => navigate("/events-office/all-vendors"),
     },
     {
       title: "Create Events",

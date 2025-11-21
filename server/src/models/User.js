@@ -5,8 +5,8 @@ const { Schema } = mongoose;
 const VendorProfileSchema = new Schema(
   {
     companyName: { type: String, required: true },
-    taxCardUrl: { type: String },
-    logoUrl: { type: String },
+    taxCard: { type: String }, // Corrected from taxCardUrl
+    logo: { type: String },    // Corrected from logoUrl
     documents: [{ type: Schema.Types.ObjectId, ref: "Document" }],
     approved: { type: Boolean, default: false },
     approvedBy: { type: Schema.Types.ObjectId, ref: "User" },

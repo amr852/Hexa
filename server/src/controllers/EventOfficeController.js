@@ -3,6 +3,7 @@ import VendorApplication from '../models/vendorApplication.js';
 import Registration from '../models/Registration.js';
 import xlsx from 'xlsx';
 import dayjs from 'dayjs';
+import User from '../models/User.js';
 
 export async function getWorkshops (req, res) {
   try {
@@ -241,5 +242,30 @@ export async function getPendingVendorApplications(req, res) {
     });
   } catch (error) {
     res.status(500).json({ message: 'Error fetching pending vendor applications', error: error.message });
+  }
+}
+
+/**
+ * @desc    Get all users with the 'vendor' role
+ * @route   GET /api/events-office/vendors
+ * @access  Private (Events Office, Admin)
+ */
+export async function getAllVendors(req, res, next) {
+  try {
+    // Find all users where the role is 'vendor'
+    const vendors = await User.find({ role: "vendor" }).select(
+      "-passwordHash -emailVerificationToken -passwordResetToken"
+    );
+
+    if (!vendors || vendors.length === 0) {
+      return res.status(404).json({ message: "No vendors found." });
+    }
+
+    res.status(200).json({
+      message: "Vendors fetched successfully.",
+      vendors,
+    });
+  } catch (error) {
+    next(error);
   }
 }
