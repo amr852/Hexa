@@ -48,6 +48,7 @@ import ArchivedEvents from "./Pages/Event/ArchivedEvents.jsx";
 import LoyaltyProgramApplications from "./Pages/Event/LoyaltyProgramApplications.jsx";
 import MyRegistrations from "./Pages/Event/MyRegistrations.jsx";
 import MyFavorites from "./Pages/Event/MyFavorites.jsx";
+import LoyaltyProgramPartners from "./Pages/LoyaltyProgramPartners.jsx";
 import ConfDetails from "./Pages/Conferences/ConfDetails";
 import Conferences from "./Pages/Conferences/Conferences";
 import SearchEvents from "./Pages/Conferences/SearchEvents.jsx";
@@ -82,6 +83,8 @@ const StaffRoute = ({ children }) => ProtectedRole(["staff"], children);
 const EventsOfficeRoute = ({ children }) => ProtectedRole(["events_office", "admin"], children);
 const GucMemberRoute = ({ children }) =>
   ProtectedRole(["student","staff","ta","professor","admin","events_office","vendor"], children);
+const LoyaltyPartnersRoute = ({ children }) =>
+  ProtectedRole(["student","staff","ta","professor","admin","events_office"], children);
 
 // ------------------ App Component ------------------
 function App() {
@@ -169,6 +172,7 @@ function App() {
         <Route path="/events" element={<GucMemberRoute><Events /></GucMemberRoute>} />
         <Route path="/my-registrations" element={<GucMemberRoute><MyRegistrations /></GucMemberRoute>} />
         <Route path="/my-favorites" element={<GucMemberRoute><MyFavorites /></GucMemberRoute>} />
+        <Route path="/loyalty-program/partners" element={<LoyaltyPartnersRoute><Header /><LoyaltyProgramPartners /></LoyaltyPartnersRoute>} />
 
         {/* Conference Routes for Members */}
         <Route path="/conferences" element={<GucMemberRoute><ConfDetails /></GucMemberRoute>} />

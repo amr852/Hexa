@@ -19,6 +19,9 @@ const setupTransporter = async () => {
         user: testAccount.user, // Generated ethereal user
         pass: testAccount.pass, // Generated ethereal password
       },
+      tls: {
+        rejectUnauthorized: false, // Allow self-signed certificates in development
+      },
     });
   } else {
     // In production, use your configured Gmail account
@@ -32,6 +35,9 @@ const setupTransporter = async () => {
       auth: {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS,
+      },
+      tls: {
+        rejectUnauthorized: false, // Allow self-signed certificates
       },
     });
   }

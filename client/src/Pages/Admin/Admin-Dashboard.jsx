@@ -11,6 +11,7 @@ import {
   Buildings,
   Activity,
   Gift,
+  Handshake,
 } from "phosphor-react";
 
 function EventsOfficeDashboard() {
@@ -58,7 +59,13 @@ function EventsOfficeDashboard() {
       actionText: "Manage Applications",
       onClick: () => navigate("/admin/loyalty-program"),
     },
-    
+    {
+      title: "Loyalty Program Partners",
+      desc: "View all approved vendors offering exclusive discounts to GUC members.",
+      icon: <Handshake size={28} weight="duotone" />,
+      actionText: "View Partners",
+      onClick: () => navigate("/loyalty-program/partners"),
+    },
   ];
 
   return (

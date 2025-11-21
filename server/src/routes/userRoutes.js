@@ -12,7 +12,8 @@ import {
   removeFavoriteEvent,
   getFavoriteEvents,
 } from "../controllers/UserController.js";
-import { authMiddleware, isGucMember } from "../middleware/auth.js";
+import { getLoyaltyProgramPartners } from "../controllers/LoyaltyProgramAdminController.js";
+import { authMiddleware, isGucMember, canViewLoyaltyPartners } from "../middleware/auth.js";
 import { get } from "http";
 
 const router = express.Router();
@@ -71,6 +72,9 @@ router.post(
 router.post('/favorites', authMiddleware, isGucMember, addFavoriteEvent);
 router.delete('/favorites/:eventId', authMiddleware, isGucMember, removeFavoriteEvent);
 router.get('/favorites', authMiddleware, isGucMember, getFavoriteEvents);
+
+// Loyalty Program Partners route (for viewing approved partners)
+router.get('/loyalty-program/partners', authMiddleware, canViewLoyaltyPartners, getLoyaltyProgramPartners);
 
 // get details of a user with their id
 // IMPORTANT: This parameterized route must be last to avoid capturing other GET routes.

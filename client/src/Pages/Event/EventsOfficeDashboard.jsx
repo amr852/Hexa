@@ -67,6 +67,13 @@ function EventsOfficeDashboard() {
       onClick: () => navigate("/events-office/loyalty-program"),
     },
     {
+      title: "Loyalty Program Partners",
+      desc: "View all approved vendors offering exclusive discounts to GUC members.",
+      icon: <Handshake size={28} weight="duotone" />,
+      actionText: "View Partners",
+      onClick: () => navigate("/loyalty-program/partners"),
+    },
+    {
       title: "View Archived Events",
       desc: "Browse a history of all past events that have been archived.",
       icon: <ArchiveBox size={28} weight="duotone" />,

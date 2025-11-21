@@ -9,6 +9,7 @@ import {
   ChalkboardTeacher,
   Buildings,
   Activity,
+  Handshake,
 } from "phosphor-react";
 
 function StudentDashboard() {
@@ -55,6 +56,13 @@ function StudentDashboard() {
       icon: <CalendarCheck size={28} weight="duotone" />,
       actionText: "View Courts",
       onClick: () => navigate("/student/courts"),
+    },
+    {
+      title: "Loyalty Program Partners",
+      desc: "View vendors offering exclusive discounts to GUC members.",
+      icon: <Handshake size={28} weight="duotone" />,
+      actionText: "View Partners",
+      onClick: () => navigate("/loyalty-program/partners"),
     },
   ];
 

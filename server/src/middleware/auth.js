@@ -89,3 +89,20 @@ export const isRegistrant = (req, res, next)=>{
         });
   }
 }
+
+// Middleware for viewing loyalty program partners (Student/Staff/TA/Professor/Events Office/Admin)
+export const canViewLoyaltyPartners = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+
+  const allowedRoles = ['student', 'staff', 'ta', 'professor', 'events_office', 'admin'];
+  
+  if (!allowedRoles.includes(req.user.role)) {
+    return res.status(403).json({ 
+      message: "Access denied. Only students, staff, TAs, professors, events office, and admins can view loyalty program partners." 
+    });
+  }
+  
+  next();
+};

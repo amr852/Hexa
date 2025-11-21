@@ -45,6 +45,36 @@ export const getLoyaltyProgramApplications = async (req, res, next) => {
   }
 };
 
+/**
+ * Get all approved loyalty program partners (public view for GUC members)
+ * GET /api/users/loyalty-program/partners
+ */
+export const getLoyaltyProgramPartners = async (req, res, next) => {
+  try {
+    const partners = await LoyaltyProgramApplication.find({ status: 'approved' })
+      .populate('vendor', 'vendorProfile.companyName vendorProfile.logoUrl')
+      .sort({ approvedAt: -1 });
+
+    const partnersList = partners.map(partner => ({
+      id: partner._id,
+      vendorName: partner.vendor?.vendorProfile?.companyName || 'Vendor',
+      vendorLogo: partner.vendor?.vendorProfile?.logoUrl || null,
+      discountRate: partner.discountRate,
+      promoCode: partner.promoCode,
+      termsAndConditions: partner.termsAndConditions,
+      approvedAt: partner.approvedAt
+    }));
+
+    res.status(200).json({
+      message: 'Loyalty program partners fetched successfully',
+      total: partnersList.length,
+      partners: partnersList,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const reviewLoyaltyProgramApplication = async (req, res, next) => {
   try {
     const { applicationId } = req.params;

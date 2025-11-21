@@ -100,10 +100,40 @@ export const acceptApplication = async (req, res, next) => {
 
     await application.save();
 
+    // Create in-app notification for vendor
+    try {
+      await Notification.create({
+        user: application.vendor._id, // Personal notification for the vendor
+        isBroadcast: false,
+        type: "application_accepted",
+        title: "Application Accepted",
+        message: `Your ${application.applicationType === "bazaar" ? "bazaar" : "booth"} application has been accepted!`,
+        data: {
+          applicationId: application._id,
+          applicationType: application.applicationType,
+          link: "/vendor-dashboard",
+        },
+        read: false,
+      });
+      console.log(`✅ In-app notification created for vendor: ${application.vendor._id}`);
+    } catch (notifError) {
+      console.error("❌ Error creating in-app notification:", notifError);
+    }
+
     // Send email notification to vendor (added functionality - doesn't affect existing code)
     try {
       const vendor = application.vendor;
       const vendorEmail = vendor?.email;
+      
+      console.log(`📧 [ACCEPT] Attempting to send email. Vendor ID: ${vendor?._id}, Email: ${vendorEmail || 'NOT FOUND'}`);
+      console.log(`📧 [ACCEPT] Full vendor object:`, {
+        id: vendor?._id?.toString(),
+        email: vendor?.email,
+        hasEmail: !!vendor?.email,
+        companyName: vendor?.vendorProfile?.companyName,
+        firstName: vendor?.firstName,
+        lastName: vendor?.lastName
+      });
       
       if (vendorEmail) {
         const vendorName = vendor?.vendorProfile?.companyName || vendor?.firstName || "Vendor";
@@ -144,10 +174,13 @@ export const acceptApplication = async (req, res, next) => {
           `Your ${application.applicationType === "bazaar" ? "Bazaar" : "Booth"} Application Has Been Accepted`,
           emailHtml
         );
+        console.log(`✅ Acceptance email sent successfully to vendor: ${vendorEmail}`);
+      } else {
+        console.warn(`⚠️ Vendor ${application.vendor?._id} does not have an email address. Cannot send acceptance notification.`);
       }
     } catch (emailError) {
       // Log email error but don't fail the request
-      console.error("Error sending acceptance email:", emailError);
+      console.error("❌ Error sending acceptance email:", emailError);
     }
 
     res.status(200).json({
@@ -199,10 +232,41 @@ export const rejectApplication = async (req, res, next) => {
     application.currentPollId = null;
     await application.save();
 
+    // Create in-app notification for vendor
+    try {
+      await Notification.create({
+        user: application.vendor._id, // Personal notification for the vendor
+        isBroadcast: false,
+        type: "application_rejected",
+        title: "Application Rejected",
+        message: `Your ${application.applicationType === "bazaar" ? "bazaar" : "booth"} application has been rejected. Reason: ${rejectionReason}`,
+        data: {
+          applicationId: application._id,
+          applicationType: application.applicationType,
+          rejectionReason: rejectionReason,
+          link: "/vendor-dashboard",
+        },
+        read: false,
+      });
+      console.log(`✅ In-app notification created for vendor: ${application.vendor._id}`);
+    } catch (notifError) {
+      console.error("❌ Error creating in-app notification:", notifError);
+    }
+
     // Send email notification to vendor (added functionality - doesn't affect existing code)
     try {
       const vendor = application.vendor;
       const vendorEmail = vendor?.email;
+      
+      console.log(`📧 [REJECT] Attempting to send email. Vendor ID: ${vendor?._id}, Email: ${vendorEmail || 'NOT FOUND'}`);
+      console.log(`📧 [REJECT] Full vendor object:`, {
+        id: vendor?._id?.toString(),
+        email: vendor?.email,
+        hasEmail: !!vendor?.email,
+        companyName: vendor?.vendorProfile?.companyName,
+        firstName: vendor?.firstName,
+        lastName: vendor?.lastName
+      });
       
       if (vendorEmail) {
         const vendorName = vendor?.vendorProfile?.companyName || vendor?.firstName || "Vendor";
@@ -248,10 +312,13 @@ export const rejectApplication = async (req, res, next) => {
           `Your ${application.applicationType === "bazaar" ? "Bazaar" : "Booth"} Application Has Been Rejected`,
           emailHtml
         );
+        console.log(`✅ Rejection email sent successfully to vendor: ${vendorEmail}`);
+      } else {
+        console.warn(`⚠️ Vendor ${application.vendor?._id} does not have an email address. Cannot send rejection notification.`);
       }
     } catch (emailError) {
       // Log email error but don't fail the request
-      console.error("Error sending rejection email:", emailError);
+      console.error("❌ Error sending rejection email:", emailError);
     }
 
     res.status(200).json({ message: 'Application rejected successfully', application });

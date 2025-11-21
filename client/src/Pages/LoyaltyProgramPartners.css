@@ -1,0 +1,214 @@
+.loyalty-partners-page {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #fff 0%, #f3f4f6 100%);
+  padding: 24px;
+}
+
+.loyalty-partners-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.loyalty-partners-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.loyalty-partners-header h2 {
+  font-size: 32px;
+  color: #111827;
+  margin: 0 0 8px 0;
+}
+
+.loyalty-partners-header p {
+  color: #6b7280;
+  font-size: 16px;
+  margin: 0;
+}
+
+.partners-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.partner-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.partner-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.partner-logo {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.partner-logo img {
+  max-width: 120px;
+  max-height: 120px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.partner-info h3 {
+  font-size: 20px;
+  color: #111827;
+  margin: 0 0 16px 0;
+  text-align: center;
+}
+
+.discount-badge {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 20px;
+  padding: 12px;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border-radius: 12px;
+  color: #fff;
+}
+
+.discount-rate {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.discount-label {
+  font-size: 16px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.promo-code-section {
+  margin-bottom: 20px;
+}
+
+.promo-code-section label {
+  display: block;
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.promo-code {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: #f9fafb;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.promo-code strong {
+  font-size: 18px;
+  color: #111827;
+  letter-spacing: 2px;
+  flex: 1;
+  text-align: center;
+}
+
+.copy-btn {
+  padding: 6px 12px;
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+
+.copy-btn:hover {
+  background: #1d4ed8;
+}
+
+.terms-section {
+  margin-bottom: 16px;
+}
+
+.terms-section label {
+  display: block;
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.terms-text {
+  font-size: 14px;
+  color: #374151;
+  line-height: 1.6;
+  margin: 0;
+  padding: 12px;
+  background: #f9fafb;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.partner-since {
+  font-size: 12px;
+  color: #9ca3af;
+  text-align: center;
+  margin: 16px 0 0 0;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.no-partners {
+  text-align: center;
+  padding: 60px 20px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  color: #6b7280;
+}
+
+.error-message {
+  text-align: center;
+  padding: 40px 20px;
+  background: #fff;
+  border: 1px solid #ef4444;
+  border-radius: 16px;
+  color: #ef4444;
+}
+
+.retry-btn {
+  margin-top: 16px;
+  padding: 10px 20px;
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.retry-btn:hover {
+  background: #1d4ed8;
+}
+
+@media (max-width: 768px) {
+  .partners-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .loyalty-partners-header h2 {
+    font-size: 24px;
+  }
+}
+
