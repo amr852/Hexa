@@ -1,6 +1,15 @@
 import mongoose from 'mongoose';
 const { Schema } = mongoose;
 
+const PaymentSchema = new Schema({
+  fee: { type: Number, default: 0 },
+  deadline: { type: Date },
+  status: { type: String, enum: ['pending', 'paid', 'overdue'], default: 'pending' },
+  paidAt: { type: Date },
+  method: { type: String },
+  transactionId: { type: String }
+}, { _id: false });
+
 const AttendeeSchema = new Schema({
   name: { type: String, required: true },
   email: { type: String, required: true, lowercase: true, trim: true }
@@ -45,10 +54,15 @@ const VendorApplicationSchema = new Schema({
     required: true
   },
   status: { 
-    type: String, 
-    enum: ['pending', 'in_poll', 'accepted', 'rejected'], 
-    default: 'pending' 
+    type: String,
+    enum: ['pending', 'accepted', 'rejected', 'in_poll', 'confirmed'],
+    default: 'pending'
   },
+  payment: {
+    type: PaymentSchema,
+    default: () => ({})
+  },
+
   appliedAt: { 
     type: Date, 
     default: Date.now 
@@ -62,32 +76,6 @@ const VendorApplicationSchema = new Schema({
   },
   rejectionReason: { 
     type: String 
-  },
-  currentPollId: {
-  type: mongoose.Schema.Types.ObjectId,
-  ref: 'Poll',
-  default: null
-},
-attendeeIds: {
-  type: [
-    {
-      // match attendees by name/email 
-      name: { type: String },
-      email: { type: String, lowercase: true, trim: true },
-
-      // ID details
-      idNumber: { type: String },     // typed id number
-      uploadedAt: { type: Date, default: Date.now }
-    }
-  ],
-  default: []
-},
-
-  payment: {
-    paid: { type: Boolean, default: false },
-    amount: { type: Number },
-    method: { type: String },
-    ref: { type: String }
   }
 });
 

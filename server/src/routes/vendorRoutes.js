@@ -12,7 +12,8 @@ import {
   getLoyaltyProgramStatus,
   cancelLoyaltyProgram,
   addAttendeeIds,            // NEW
-  getAttendeeIdsGrouped      // NEW
+  getAttendeeIdsGrouped,     // NEW
+  payWithWallet              // ✅ NEW
 } from '../controllers/vendorController.js';
 
 
@@ -57,5 +58,8 @@ router.get('/applications/attendee-ids', getAttendeeIdsGrouped);
 
 // POST /api/vendor/applications/:id/attendee-ids - Save attendee IDs for an application
 router.post('/applications/:id/attendee-ids', addAttendeeIds);
+
+// POST /api/vendor/applications/:id/pay-with-wallet - Pay for an application using wallet
+router.post('/applications/:id/pay-with-wallet', payWithWallet);
 
 export default router;

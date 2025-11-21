@@ -68,3 +68,42 @@ export const sendEmail = async (to, subject, html, attachments = []) => {
     throw new Error("Failed to send email.");
   }
 };
+
+/**
+ * Sends a payment receipt email to a user.
+ * @param {object} user - The user object (must have email, firstName, lastName).
+ * @param {object} paymentDetails - Details about the payment.
+ * @param {number} paymentDetails.amount - The amount paid.
+ * @param {string} paymentDetails.method - The payment method (e.g., 'Wallet', 'Card').
+ * @param {Date} paymentDetails.date - The date of the payment.
+ * @param {string} paymentDetails.description - A description of what was paid for.
+ * @param {string} paymentDetails.transactionId - The ID of the transaction.
+ */
+export const sendPaymentReceipt = async (user, paymentDetails) => {
+  const { amount, method, date, description, transactionId } = paymentDetails;
+  const userEmail = user.email;
+  const userName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Valued Customer';
+
+  const emailHtml = `
+    <div style="font-family: Arial, sans-serif; line-height: 1.6;">
+      <h2 style="color: #2563eb;">Payment Receipt</h2>
+      <p>Dear ${userName},</p>
+      <p>Thank you for your payment. Here are the details of your transaction:</p>
+      <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+        <tr style="border-bottom: 1px solid #e5e7eb;"><td style="padding: 8px;"><strong>Transaction ID:</strong></td><td style="padding: 8px;">${transactionId}</td></tr>
+        <tr style="border-bottom: 1px solid #e5e7eb;"><td style="padding: 8px;"><strong>Date:</strong></td><td style="padding: 8px;">${date.toLocaleString()}</td></tr>
+        <tr style="border-bottom: 1px solid #e5e7eb;"><td style="padding: 8px;"><strong>Description:</strong></td><td style="padding: 8px;">${description}</td></tr>
+        <tr style="border-bottom: 1px solid #e5e7eb;"><td style="padding: 8px;"><strong>Payment Method:</strong></td><td style="padding: 8px;">${method}</td></tr>
+        <tr style="border-bottom: 1px solid #e5e7eb;"><td style="padding: 8px;"><strong>Amount Paid:</strong></td><td style="padding: 8px; font-weight: bold;">${amount.toFixed(2)} EGP</td></tr>
+      </table>
+      <p>If you have any questions, please don't hesitate to contact us.</p>
+      <p>Best Regards,<br/>The Hexa Team</p>
+    </div>
+  `;
+
+  await sendEmail(
+    userEmail,
+    `Your Payment Receipt - Transaction #${transactionId}`,
+    emailHtml
+  );
+};

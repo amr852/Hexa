@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import Header from "../../components/Header";
 import "./vendor-dashboard.css";
 
@@ -19,6 +20,7 @@ function VendorDashboard() {
   const [loyaltyProgramStatus, setLoyaltyProgramStatus] = useState(null);
   const [cancellingLoyaltyProgram, setCancellingLoyaltyProgram] = useState(false);
   const [bazaarForm, setBazaarForm] = useState({
+    payingId: null,
     bazaarId: "",
     attendees: [{ name: "", email: "" }],
     boothSize: "",
@@ -183,7 +185,7 @@ function VendorDashboard() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to submit bazaar application");
 
-      alert(data.message || "Bazaar application submitted!");
+      toast.success(data.message || "Bazaar application submitted!");
       setBazaarForm({
         bazaarId: "",
         attendees: [{ name: "", email: "" }],
@@ -193,7 +195,7 @@ function VendorDashboard() {
       await fetchRequests(); // ✅ refresh requests instantly
       setTab("viewRequests"); // ✅ switch to My Requests tab
     } catch (err) {
-      alert(err.message || "Submission failed");
+      toast.error(err.message || "Submission failed");
     }
   };
 
@@ -201,7 +203,7 @@ function VendorDashboard() {
     e.preventDefault();
     
     if (!boothForm.location) {
-      alert("Please select a booth location from the map.");
+      toast.warn("Please select a booth location from the map.");
       return;
     }
     
@@ -219,7 +221,7 @@ function VendorDashboard() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to submit booth application");
 
-      alert(data.message || "Booth application submitted!");
+      toast.success(data.message || "Booth application submitted!");
       setBoothForm({
         location: "",
         attendees: [{ name: "", email: "" }],
@@ -230,7 +232,7 @@ function VendorDashboard() {
       await fetchRequests(); // ✅ refresh requests instantly
       setTab("viewRequests"); // ✅ switch to My Requests tab
     } catch (err) {
-      alert(err.message || "Submission failed");
+      toast.error(err.message || "Submission failed");
     }
   };
 
@@ -252,10 +254,10 @@ function VendorDashboard() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to cancel request");
 
-      alert(data.message || "Participation request cancelled successfully");
+      toast.success(data.message || "Participation request cancelled successfully");
       await fetchRequests(); // Refresh requests
     } catch (err) {
-      alert(err.message || "Failed to cancel request");
+      toast.error(err.message || "Failed to cancel request");
     } finally {
       setCancellingId(null);
     }
@@ -277,7 +279,7 @@ function VendorDashboard() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to submit loyalty program application");
 
-      alert(data.message || "Loyalty program application submitted successfully!");
+      toast.success(data.message || "Loyalty program application submitted successfully!");
       setLoyaltyProgramForm({
         discountRate: "",
         promoCode: "",
@@ -286,7 +288,7 @@ function VendorDashboard() {
 
       await fetchLoyaltyProgramStatus(); // Refresh status
     } catch (err) {
-      alert(err.message || "Submission failed");
+      toast.error(err.message || "Submission failed");
     }
   };
 
@@ -308,20 +310,55 @@ function VendorDashboard() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to cancel loyalty program participation");
 
-      alert(data.message || "Loyalty program participation cancelled successfully");
+      toast.success(data.message || "Loyalty program participation cancelled successfully");
       await fetchLoyaltyProgramStatus(); // Refresh status
     } catch (err) {
-      alert(err.message || "Failed to cancel loyalty program participation");
+      toast.error(err.message || "Failed to cancel loyalty program participation");
     } finally {
       setCancellingLoyaltyProgram(false);
     }
   };
 
+  const handlePayWithWallet = async (applicationId, fee) => {
+    if (!window.confirm(`Confirm payment of ${fee} EGP from your wallet?`)) {
+      return;
+    }
+
+    try {
+      setBazaarForm(prev => ({ ...prev, payingId: applicationId }));
+      const token = localStorage.getItem("token");
+      const response = await fetch(`/api/vendor/applications/${applicationId}/pay-with-wallet`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Payment failed");
+      }
+
+      toast.success(data.message || "Payment successful!");
+
+      // Refresh data to reflect the change
+      await Promise.all([fetchRequests(), fetchAccepted()]);
+
+    } catch (err) {
+      toast.error(`Payment Error: ${err.message}`);
+    } finally {
+      setBazaarForm(prev => ({ ...prev, payingId: null }));
+    }
+  };
+
+
+
   const handleSaveAttendeeIds = async () => {
     if (!selectedApplication) return;
 
     if (editingAttendees.length === 0) {
-      alert("Please add at least one attendee.");
+      toast.warn("Please add at least one attendee.");
       return;
     }
 
@@ -343,13 +380,13 @@ function VendorDashboard() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to save IDs");
 
-      alert("Attendee IDs saved successfully!");
+      toast.success("Attendee IDs saved successfully!");
       await fetchAttendeeIds();
       setSelectedApplication(null);
       setEditingAttendees([]);
 
     } catch (err) {
-      alert(err.message || "Save failed");
+      toast.error(err.message || "Save failed");
     }
   };
 
@@ -738,11 +775,17 @@ function VendorDashboard() {
                 <tbody>
                   {requests.length > 0 ? (
                     requests.map((item, idx) => {
-                      // Can cancel if: not paid, not already rejected, and status is pending or in_poll
+                      const isAcceptedUnpaid = item.status.toLowerCase() === 'accepted' && item.payment?.status === 'pending';
+                      const isPaid = item.payment?.status === 'paid' || item.status.toLowerCase() === 'confirmed';
+
+                      // Can cancel if: not paid, not rejected/cancelled, and status is pending/in_poll
                       const canCancel = 
-                        !item.payment?.paid && 
+                        !isPaid &&
                         item.status.toLowerCase() !== 'rejected' &&
                         (item.status.toLowerCase() === 'pending' || item.status.toLowerCase() === 'in_poll');
+
+                      const deadline = item.payment?.deadline ? new Date(item.payment.deadline) : null;
+                      const isOverdue = deadline && new Date() > deadline;
 
                       return (
                         <tr key={idx}>
@@ -754,7 +797,22 @@ function VendorDashboard() {
                             </span>
                           </td>
                           <td>
-                            {canCancel ? (
+                            {isAcceptedUnpaid ? (
+                              <div className="action-group">
+                                <button
+                                  className="primary-btn"
+                                  onClick={() => handlePayWithWallet(item.id, item.payment.fee)}
+                                  disabled={isOverdue || bazaarForm.payingId === item.id}
+                                >
+                                  {bazaarForm.payingId === item.id ? "Processing..." : `Pay Now (${item.payment.fee} EGP)`}
+                                </button>
+                                {deadline && (
+                                  <small style={{ color: isOverdue ? '#ef4444' : '#6b7280', marginTop: '4px', display: 'block' }}>
+                                    {isOverdue ? 'Deadline passed' : `Due: ${deadline.toLocaleDateString()}`}
+                                  </small>
+                                )}
+                              </div>
+                            ) : canCancel ? (
                               <button
                                 className="cancel-btn"
                                 onClick={() => handleCancelRequest(item.id)}
@@ -762,9 +820,13 @@ function VendorDashboard() {
                               >
                                 {cancellingId === item.id ? "Cancelling..." : "Cancel"}
                               </button>
+                            ) : isPaid ? (
+                              <span style={{ color: "#10b981", fontSize: "0.875rem", fontWeight: "500" }}>
+                                ✅ Paid
+                              </span>
                             ) : (
                               <span style={{ color: "#9ca3af", fontSize: "0.875rem" }}>
-                                {item.payment?.paid ? "Paid" : item.status.toLowerCase() === 'rejected' ? "Already cancelled" : "-"}
+                                {item.status.toLowerCase() === 'rejected' ? "Rejected/Cancelled" : "-"}
                               </span>
                             )}
                           </td>

@@ -4,7 +4,10 @@ import Document from "../models/Document.js"; // Ensure Document model is import
 import asyncHandler from 'express-async-handler';
 import Notification from "../models/Notification.js";
 import LoyaltyProgramApplication from "../models/LoyaltyProgramApplication.js";
-
+import User from "../models/User.js"; // Assuming User model is in this path
+import Wallet from "../models/Wallet.js";
+import Transaction from "../models/Transaction.js";
+import { sendPaymentReceipt } from "../utils/sendEmail.js";
 
 /**
  * Get all upcoming/published bazaars
@@ -209,7 +212,7 @@ export const getMyApplications = async (req, res, next) => {
   try {
     const applications = await VendorApplication.find({
       vendor: req.user.id,
-      status: { $in: ['pending', 'rejected', 'in_poll'] } // ✅ include in_poll
+      status: { $in: ['pending', 'rejected', 'in_poll', 'accepted'] }
     })
     .populate('bazaar', 'title startDate')
     .sort({ appliedAt: -1 });
@@ -222,9 +225,7 @@ export const getMyApplications = async (req, res, next) => {
       status: app.status.charAt(0).toUpperCase() + app.status.slice(1),
       appliedAt: app.appliedAt,
       rejectionReason: app.rejectionReason,
-      payment: {
-        paid: app.payment?.paid || false
-      }
+      payment: app.payment
     }));
 
     res.json({
@@ -242,7 +243,7 @@ export const getMyAcceptedParticipations = async (req, res, next) => {
   try {
     const applications = await VendorApplication.find({
       vendor: req.user.id,
-      status: 'accepted'
+      status: 'confirmed'
     })
     .populate('bazaar', 'title startDate endDate')
     .sort({ appliedAt: -1 });
@@ -371,6 +372,97 @@ export const cancelParticipationRequest = async (req, res, next) => {
     next(err);
   }
 };
+
+/**
+ * Pay for an application using the vendor's wallet
+ * POST /api/vendor/applications/:id/pay-with-wallet
+ */
+export const payWithWallet = async (req, res, next) => {
+  try {
+    const { id: applicationId } = req.params;
+    const vendorId = req.user.id;
+
+    // 1. Find the application and the vendor's wallet
+    const application = await VendorApplication.findById(applicationId);
+    const wallet = await Wallet.findOne({ user: vendorId }).populate('user', 'email firstName lastName');
+
+    if (!application) {
+      return res.status(404).json({ message: "Application not found" });
+    }
+    if (!wallet) {
+      return res.status(404).json({ message: "Vendor not found" });
+    }
+
+    // 2. Verify ownership
+    if (String(application.vendor) !== String(vendorId)) {
+      return res.status(403).json({ message: "You are not authorized to pay for this application" });
+    }
+
+    // 3. Check application and payment status
+    if (application.status !== 'accepted' || application.payment?.status !== 'pending') {
+      return res.status(400).json({ message: "This application is not awaiting payment" });
+    }
+
+    const fee = application.payment.fee;
+    const deadline = new Date(application.payment.deadline);
+
+    if (new Date() > deadline) {
+      return res.status(400).json({ message: "The payment deadline has passed" });
+    }
+
+    // 4. Check wallet balance
+    if (wallet.balance < fee) {
+      return res.status(400).json({ message: `Insufficient wallet balance. Required: ${fee} EGP, Available: ${wallet.balance} EGP` });
+    }
+
+    // 5. Perform the transaction
+    wallet.balance -= fee;
+
+    application.status = 'confirmed';
+    application.payment.status = 'paid';
+    application.payment.paidAt = new Date();
+    application.payment.method = 'wallet';
+
+    // 6. Create a transaction record for this payment
+    const transaction = new Transaction({
+      wallet: wallet._id,
+      amount: fee,
+      type: 'payment',
+      status: 'completed',
+      description: `Payment for ${application.applicationType} application: ${application.bazaar?.title || application.location}`,
+      reference: application._id,
+      referenceModel: 'VendorApplication'
+    });
+
+    await wallet.save();
+    await application.save();
+    await transaction.save();
+
+    // 7. Send payment receipt email
+    try {
+      await sendPaymentReceipt(wallet.user, {
+        amount: fee,
+        method: 'Wallet',
+        date: new Date(),
+        description: `Payment for ${application.applicationType} application`,
+        transactionId: transaction._id.toString().slice(-8).toUpperCase(),
+      });
+    } catch (emailError) {
+      console.error("Failed to send payment receipt email for wallet payment:", emailError);
+      // Do not fail the request if email sending fails, just log it.
+    }
+
+    res.status(200).json({
+      message: "Payment successful! Your participation is confirmed.",
+      newBalance: wallet.balance,
+    });
+
+  } catch (err) {
+    console.error("Error in payWithWallet:", err);
+    next(err);
+  }
+};
+
 
 /**
  * Apply for GUC Loyalty Program

@@ -32,7 +32,7 @@ const transactionSchema = new mongoose.Schema(
     },
     referenceModel: {
       type: String,
-      enum: ["Event", "Registration"],
+      enum: ["Event", "Registration", "VendorApplication"],
     },
   },
   { timestamps: true }
