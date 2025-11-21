@@ -628,22 +628,29 @@ export const cancelLoyaltyProgram = async (req, res, next) => {
   try {
     const vendorId = req.user.id;
 
-    // Find the application (pending or approved status)
+    // Find ANY active loyalty program application (pending or approved)
     const application = await LoyaltyProgramApplication.findOne({
       vendor: vendorId,
       status: { $in: ['pending', 'approved'] }
     });
 
     if (!application) {
-      return res.status(404).json({ 
-        message: "You do not have an active loyalty program application to cancel" 
+      return res.status(404).json({
+        message: "You do not have an active loyalty program application to cancel"
+      });
+    }
+
+    // NEW RULE: Vendor cannot cancel AFTER payment is made
+    if (application.payment?.status === "paid") {
+      return res.status(400).json({
+        message: "You cannot cancel this loyalty program because payment has already been completed."
       });
     }
 
     // Store original status before updating
     const originalStatus = application.status;
 
-    // Update application status to cancelled
+    // Cancel the application
     application.status = 'cancelled';
     application.cancelledAt = new Date();
     await application.save();
@@ -654,11 +661,13 @@ export const cancelLoyaltyProgram = async (req, res, next) => {
       req.user.name ||
       "Vendor";
 
-    // 📢 Broadcast notification for loyalty program cancellation
-    const statusMessage = originalStatus === 'pending' 
-      ? `has cancelled their loyalty program application`
-      : `has cancelled their participation in the GUC Loyalty Program`;
-    
+    // Build admin notification message
+    const statusMessage =
+      originalStatus === 'pending'
+        ? `has cancelled their loyalty program application`
+        : `has cancelled their participation in the GUC Loyalty Program`;
+
+    // Broadcast notification
     await Notification.create({
       isBroadcast: true,
       targetRoles: ["admin", "events_office"],
@@ -673,9 +682,11 @@ export const cancelLoyaltyProgram = async (req, res, next) => {
       }
     });
 
-    const successMessage = originalStatus === 'pending'
-      ? "Loyalty program application cancelled successfully"
-      : "Loyalty program participation cancelled successfully";
+    // Success message depending on previous state
+    const successMessage =
+      originalStatus === 'pending'
+        ? "Loyalty program application cancelled successfully"
+        : "Loyalty program participation cancelled successfully";
 
     res.status(200).json({
       message: successMessage,
@@ -685,10 +696,12 @@ export const cancelLoyaltyProgram = async (req, res, next) => {
         cancelledAt: application.cancelledAt
       }
     });
+
   } catch (err) {
     next(err);
   }
 };
+
 
 /**
  * POST /api/vendor/applications/:id/attendee-ids

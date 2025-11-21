@@ -778,11 +778,13 @@ function VendorDashboard() {
                       const isAcceptedUnpaid = item.status.toLowerCase() === 'accepted' && item.payment?.status === 'pending';
                       const isPaid = item.payment?.status === 'paid' || item.status.toLowerCase() === 'confirmed';
 
-                      // Can cancel if: not paid, not rejected/cancelled, and status is pending/in_poll
+                      // ✅ UPDATED: Allow cancellation for 'accepted' status as well, as long as it is not paid
                       const canCancel = 
                         !isPaid &&
                         item.status.toLowerCase() !== 'rejected' &&
-                        (item.status.toLowerCase() === 'pending' || item.status.toLowerCase() === 'in_poll');
+                        (item.status.toLowerCase() === 'pending' || 
+                         item.status.toLowerCase() === 'in_poll' || 
+                         item.status.toLowerCase() === 'accepted');
 
                       const deadline = item.payment?.deadline ? new Date(item.payment.deadline) : null;
                       const isOverdue = deadline && new Date() > deadline;
@@ -797,38 +799,52 @@ function VendorDashboard() {
                             </span>
                           </td>
                           <td>
-                            {isAcceptedUnpaid ? (
-                              <div className="action-group">
+                            {/* Refactored Action Column to show both buttons if applicable */}
+                            <div className="action-group" style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                              
+                              {/* 1. Pay Button (Only if Accepted & Unpaid) */}
+                              {isAcceptedUnpaid && (
+                                <>
+                                  <button
+                                    className="primary-btn"
+                                    onClick={() => handlePayWithWallet(item.id, item.payment.fee)}
+                                    disabled={isOverdue || bazaarForm.payingId === item.id}
+                                  >
+                                    {bazaarForm.payingId === item.id ? "Processing..." : `Pay Now (${item.payment.fee} EGP)`}
+                                  </button>
+                                  {deadline && (
+                                    <small style={{ color: isOverdue ? '#ef4444' : '#6b7280', fontSize: '0.75rem' }}>
+                                      {isOverdue ? 'Deadline passed' : `Due: ${deadline.toLocaleDateString()}`}
+                                    </small>
+                                  )}
+                                </>
+                              )}
+
+                              {/* 2. Cancel Button (If Pending OR Accepted+Unpaid) */}
+                              {canCancel && (
                                 <button
-                                  className="primary-btn"
-                                  onClick={() => handlePayWithWallet(item.id, item.payment.fee)}
-                                  disabled={isOverdue || bazaarForm.payingId === item.id}
+                                  className="cancel-btn"
+                                  onClick={() => handleCancelRequest(item.id)}
+                                  disabled={cancellingId === item.id}
+                                  style={{ marginTop: isAcceptedUnpaid ? '4px' : '0' }}
                                 >
-                                  {bazaarForm.payingId === item.id ? "Processing..." : `Pay Now (${item.payment.fee} EGP)`}
+                                  {cancellingId === item.id ? "Cancelling..." : "Cancel Request"}
                                 </button>
-                                {deadline && (
-                                  <small style={{ color: isOverdue ? '#ef4444' : '#6b7280', marginTop: '4px', display: 'block' }}>
-                                    {isOverdue ? 'Deadline passed' : `Due: ${deadline.toLocaleDateString()}`}
-                                  </small>
-                                )}
-                              </div>
-                            ) : canCancel ? (
-                              <button
-                                className="cancel-btn"
-                                onClick={() => handleCancelRequest(item.id)}
-                                disabled={cancellingId === item.id}
-                              >
-                                {cancellingId === item.id ? "Cancelling..." : "Cancel"}
-                              </button>
-                            ) : isPaid ? (
-                              <span style={{ color: "#10b981", fontSize: "0.875rem", fontWeight: "500" }}>
-                                ✅ Paid
-                              </span>
-                            ) : (
-                              <span style={{ color: "#9ca3af", fontSize: "0.875rem" }}>
-                                {item.status.toLowerCase() === 'rejected' ? "Rejected/Cancelled" : "-"}
-                              </span>
-                            )}
+                              )}
+
+                              {/* 3. Status Labels (If Paid or Rejected) */}
+                              {isPaid && (
+                                <span style={{ color: "#10b981", fontSize: "0.875rem", fontWeight: "500" }}>
+                                  ✅ Paid
+                                </span>
+                              )}
+
+                              {!isAcceptedUnpaid && !canCancel && !isPaid && (
+                                <span style={{ color: "#9ca3af", fontSize: "0.875rem" }}>
+                                  {item.status.toLowerCase() === 'rejected' ? "Rejected/Cancelled" : "-"}
+                                </span>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -890,79 +906,94 @@ function VendorDashboard() {
                 }}>
                   <h4>Application Status</h4>
                   <div style={{ marginTop: "16px" }}>
-                  <div style={{ marginBottom: "12px" }}>
-                    <strong>Status:</strong>{" "}
-                    <span className={`badge ${loyaltyProgramStatus.status.toLowerCase()}`}>
-                      {loyaltyProgramStatus.status.charAt(0).toUpperCase() + loyaltyProgramStatus.status.slice(1)}
-                    </span>
-                  </div>
-                  <div style={{ marginBottom: "12px" }}>
-                    <strong>Discount Rate:</strong> {loyaltyProgramStatus.discountRate}%
-                  </div>
-                  <div style={{ marginBottom: "12px" }}>
-                    <strong>Promo Code:</strong> {loyaltyProgramStatus.promoCode}
-                  </div>
-                  <div style={{ marginBottom: "12px" }}>
-                    <strong>Applied At:</strong> {new Date(loyaltyProgramStatus.appliedAt).toLocaleString()}
-                  </div>
-                  {loyaltyProgramStatus.termsAndConditions && (
                     <div style={{ marginBottom: "12px" }}>
-                      <strong>Terms and Conditions:</strong>
-                      <p style={{ marginTop: "8px", padding: "12px", background: "#fff", borderRadius: "8px", whiteSpace: "pre-wrap", border: "1px solid #e5e7eb" }}>
-                        {loyaltyProgramStatus.termsAndConditions}
-                      </p>
+                      <strong>Status:</strong>{" "}
+                      <span className={`badge ${loyaltyProgramStatus.status.toLowerCase()}`}>
+                        {loyaltyProgramStatus.status.charAt(0).toUpperCase() + loyaltyProgramStatus.status.slice(1)}
+                      </span>
                     </div>
-                  )}
-                  {loyaltyProgramStatus.rejectionReason && (
-                    <div style={{ marginBottom: "12px", color: "#ef4444" }}>
-                      <strong>Rejection Reason:</strong> {loyaltyProgramStatus.rejectionReason}
+                    <div style={{ marginBottom: "12px" }}>
+                      <strong>Discount Rate:</strong> {loyaltyProgramStatus.discountRate}%
                     </div>
-                  )}
-                  {(loyaltyProgramStatus.status === "pending" || loyaltyProgramStatus.status === "approved") && (
-                    <>
-                      {loyaltyProgramStatus.status === "pending" && (
-                        <p style={{ color: "#f59e0b", marginTop: "16px" }}>
-                          Your application is pending review. You will be notified once it's reviewed.
+                    <div style={{ marginBottom: "12px" }}>
+                      <strong>Promo Code:</strong> {loyaltyProgramStatus.promoCode}
+                    </div>
+                    <div style={{ marginBottom: "12px" }}>
+                      <strong>Applied At:</strong> {new Date(loyaltyProgramStatus.appliedAt).toLocaleString()}
+                    </div>
+                    {loyaltyProgramStatus.termsAndConditions && (
+                      <div style={{ marginBottom: "12px" }}>
+                        <strong>Terms and Conditions:</strong>
+                        <p style={{ marginTop: "8px", padding: "12px", background: "#fff", borderRadius: "8px", whiteSpace: "pre-wrap", border: "1px solid #e5e7eb" }}>
+                          {loyaltyProgramStatus.termsAndConditions}
                         </p>
-                      )}
-                      {loyaltyProgramStatus.status === "approved" && (
-                        <p style={{ color: "#10b981", marginTop: "16px" }}>
-                          ✅ You are enrolled in the GUC Loyalty Program!
-                        </p>
-                      )}
-                      <div style={{ marginTop: "20px" }}>
-                        <button
-                          className="cancel-btn"
-                          onClick={handleCancelLoyaltyProgram}
-                          disabled={cancellingLoyaltyProgram}
-                        >
-                          {cancellingLoyaltyProgram ? "Cancelling..." : loyaltyProgramStatus.status === "pending" ? "Cancel Application" : "Cancel Participation"}
-                        </button>
                       </div>
-                    </>
-                  )}
-                  {loyaltyProgramStatus.status === "cancelled" && (
-                    <>
-                      {loyaltyProgramStatus.cancelledAt && (
-                        <div style={{ marginBottom: "12px" }}>
-                          <strong>Cancelled At:</strong> {new Date(loyaltyProgramStatus.cancelledAt).toLocaleString()}
-                        </div>
-                      )}
-                      <p style={{ color: "#ef4444", marginTop: "16px", marginBottom: "12px" }}>
-                        Your participation in the loyalty program has been cancelled.
-                      </p>
-                      <p style={{ color: "#6b7280", fontSize: "0.9rem" }}>
+                    )}
+                    {loyaltyProgramStatus.rejectionReason && (
+                      <div style={{ marginBottom: "12px", color: "#ef4444" }}>
+                        <strong>Rejection Reason:</strong> {loyaltyProgramStatus.rejectionReason}
+                      </div>
+                    )}
+
+                    {/* PENDING OR APPROVED STATUS */}
+                    {(loyaltyProgramStatus.status === "pending" || loyaltyProgramStatus.status === "approved") && (
+                      <>
+                        {loyaltyProgramStatus.status === "pending" && (
+                          <p style={{ color: "#f59e0b", marginTop: "16px" }}>
+                            Your application is pending review. You will be notified once it's reviewed.
+                          </p>
+                        )}
+                        {loyaltyProgramStatus.status === "approved" && (
+                          <p style={{ color: "#10b981", marginTop: "16px" }}>
+                            ✅ You are enrolled in the GUC Loyalty Program!
+                          </p>
+                        )}
+
+                        {/* UPDATED LOGIC: 
+                            Only show cancel button if payment status is NOT 'paid'.
+                            We use optional chaining ?. incase payment object doesn't exist yet.
+                        */}
+                        {loyaltyProgramStatus.payment?.status !== 'paid' && (
+                          <div style={{ marginTop: "20px" }}>
+                            <button
+                              className="cancel-btn"
+                              onClick={handleCancelLoyaltyProgram}
+                              disabled={cancellingLoyaltyProgram}
+                            >
+                              {cancellingLoyaltyProgram 
+                                ? "Cancelling..." 
+                                : loyaltyProgramStatus.status === "pending" 
+                                  ? "Cancel Application" 
+                                  : "Cancel Participation"
+                              }
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    )}
+
+                    {loyaltyProgramStatus.status === "cancelled" && (
+                      <>
+                        {loyaltyProgramStatus.cancelledAt && (
+                          <div style={{ marginBottom: "12px" }}>
+                            <strong>Cancelled At:</strong> {new Date(loyaltyProgramStatus.cancelledAt).toLocaleString()}
+                          </div>
+                        )}
+                        <p style={{ color: "#ef4444", marginTop: "16px", marginBottom: "12px" }}>
+                          Your participation in the loyalty program has been cancelled.
+                        </p>
+                        <p style={{ color: "#6b7280", fontSize: "0.9rem" }}>
+                          You can reapply to the loyalty program below.
+                        </p>
+                      </>
+                    )}
+                    {loyaltyProgramStatus.status === "rejected" && (
+                      <p style={{ color: "#6b7280", marginTop: "16px" }}>
                         You can reapply to the loyalty program below.
                       </p>
-                    </>
-                  )}
-                  {loyaltyProgramStatus.status === "rejected" && (
-                    <p style={{ color: "#6b7280", marginTop: "16px" }}>
-                      You can reapply to the loyalty program below.
-                    </p>
-                  )}
+                    )}
+                  </div>
                 </div>
-              </div>
               
               {/* Show reapply form for cancelled or rejected applications */}
               {(loyaltyProgramStatus.status === "cancelled" || loyaltyProgramStatus.status === "rejected") && (
