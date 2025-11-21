@@ -69,13 +69,6 @@ function EventsOfficeDashboard() {
       onClick: () => navigate("/events-office/vendor-applications"),
     },
     {
-      title: "Loyalty Program",
-      desc: "Approve or reject GUC loyalty program partners.",
-      icon: <Handshake size={28} weight="duotone" />,
-      actionText: "Manage Partners",
-      onClick: () => navigate("/events-office/loyalty-program"),
-    },
-    {
       title: "Loyalty Program Partners",
       desc: "View all approved vendors offering exclusive discounts to GUC members.",
       icon: <Handshake size={28} weight="duotone" />,

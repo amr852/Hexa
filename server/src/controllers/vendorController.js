@@ -465,7 +465,7 @@ export const payWithWallet = async (req, res, next) => {
 
 
 /**
- * Apply for GUC Loyalty Program
+ * Apply for GUC Loyalty Program (Auto-Approved)
  * POST /api/vendor/apply-loyalty-program
  */
 export const applyToLoyaltyProgram = async (req, res, next) => {
@@ -501,32 +501,24 @@ export const applyToLoyaltyProgram = async (req, res, next) => {
       });
     }
 
-    // Check if vendor already has a pending or approved application
+    // Check if vendor already has an approved application
     const existingApplication = await LoyaltyProgramApplication.findOne({
       vendor: req.user.id,
-      status: { $in: ['pending', 'approved'] }
+      status: 'approved'
     });
 
     if (existingApplication) {
-      if (existingApplication.status === 'pending') {
-        return res.status(400).json({
-          message: "You already have a pending loyalty program application",
-          applicationId: existingApplication._id,
-          status: existingApplication.status
-        });
-      } else if (existingApplication.status === 'approved') {
-        return res.status(400).json({
-          message: "You are already enrolled in the loyalty program",
-          applicationId: existingApplication._id,
-          status: existingApplication.status
-        });
-      }
+      return res.status(400).json({
+        message: "You are already enrolled in the loyalty program",
+        applicationId: existingApplication._id,
+        status: existingApplication.status
+      });
     }
 
     // Check if promo code is already in use by another vendor
     const promoCodeInUse = await LoyaltyProgramApplication.findOne({
       promoCode: promoCodeUpper,
-      status: { $in: ['pending', 'approved'] },
+      status: 'approved',
       vendor: { $ne: req.user.id }
     });
 
@@ -536,13 +528,14 @@ export const applyToLoyaltyProgram = async (req, res, next) => {
       });
     }
 
-    // Create new application
+    // Create new application with APPROVED status immediately
     const application = new LoyaltyProgramApplication({
       vendor: req.user.id,
       discountRate: discountRateNum,
       promoCode: promoCodeUpper,
       termsAndConditions: termsAndConditions.trim(),
-      status: 'pending'
+      status: 'approved',  // ✅ Auto-approved
+      approvedAt: new Date()  // ✅ Set approval timestamp
     });
 
     await application.save();
@@ -553,13 +546,13 @@ export const applyToLoyaltyProgram = async (req, res, next) => {
       req.user.name ||
       "Vendor";
 
-    // 📢 Broadcast notification for pending loyalty program request
+    // 📢 Broadcast notification for new loyalty program enrollment (informational only)
     await Notification.create({
       isBroadcast: true,
-      targetRoles: ["admin", "events_office"],
-      type: "loyalty_program_request",
-      title: "New Loyalty Program Application",
-      message: `${vendorName} has applied to join the GUC Loyalty Program with promo code "${promoCodeUpper}" and ${discountRateNum}% discount.`,
+      targetRoles: ["admin", "events_office", "staff", "student", "ta", "professor"],
+      type: "loyalty_program_enrollment",
+      title: "New Loyalty Program Enrollment",
+      message: `${vendorName} has joined the GUC Loyalty Program with promo code "${promoCodeUpper}" and ${discountRateNum}% discount.`,
       data: {
         applicationId: application._id,
         vendorId: req.user.id,
@@ -569,13 +562,14 @@ export const applyToLoyaltyProgram = async (req, res, next) => {
     });
 
     res.status(201).json({
-      message: "✅ Loyalty program application submitted successfully",
+      message: "✅ You have successfully joined the GUC Loyalty Program!",
       application: {
         id: application._id,
         discountRate: application.discountRate,
         promoCode: application.promoCode,
         status: application.status,
-        appliedAt: application.appliedAt
+        appliedAt: application.appliedAt,
+        approvedAt: application.approvedAt
       }
     });
   } catch (err) {
