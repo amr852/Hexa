@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+// --- MERGED ICONS ---
 import { 
   List, 
   X, 
@@ -26,6 +27,7 @@ function ProfessorDashboard() {
   const [selectedEvent, setSelectedEvent] = useState(null); 
   
   // Profile & Header state
+  // --- STATE FOR PROFILE & HEADER (MERGED) ---
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -53,6 +55,7 @@ function ProfessorDashboard() {
   const canHaveWallet = user && ALLOWED_ROLES_FOR_WALLET.includes(user.role);
 
   // Fetch balance
+  // --- FEATURE HANDLERS ---
   const fetchBalance = useCallback(async () => {
     if (!canHaveWallet || !token) return;
     try {
@@ -90,7 +93,7 @@ function ProfessorDashboard() {
           {},
           { headers: { Authorization: `Bearer ${token}` } }
         );
-        fetchNotifications();
+        fetchNotifications(); // Refresh list
       } catch (error) {
         console.error("Failed to mark notification read:", error);
       }
@@ -98,7 +101,6 @@ function ProfessorDashboard() {
     setIsDropdownOpen(false);
   };
 
-  // Mark all as read
   const handleMarkAllAsRead = async () => {
     try {
       await axios.put(
@@ -112,7 +114,6 @@ function ProfessorDashboard() {
     }
   };
   
-  // Logout
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -120,7 +121,7 @@ function ProfessorDashboard() {
     navigate("/login");
   };
 
-  // Fetch all events
+  // --- DATA FETCHING (MERGED) ---
   const fetchAllEvents = useCallback(async () => {
     setLoadingEvents(true);
     setErrorEvents(null);
@@ -152,7 +153,6 @@ function ProfessorDashboard() {
     }
   }, [token]);
 
-  // Fetch registrations
   const fetchRegistrations = useCallback(async () => {
     setLoadingRegs(true);
     setErrorRegs(null);
@@ -171,7 +171,6 @@ function ProfessorDashboard() {
     }
   }, [token]);
 
-  // Initial data fetch
   useEffect(() => {
     if (!token) {
       navigate("/login");
@@ -186,14 +185,14 @@ function ProfessorDashboard() {
     return () => clearInterval(interval);
   }, [fetchAllEvents, fetchRegistrations, token, navigate, fetchNotifications, fetchBalance, canHaveWallet]);
 
-  // Listen for wallet updates
+  // --- HEADER LOGIC (Listen for wallet updates) ---
   useEffect(() => {
     const handleWalletUpdateEvent = () => fetchBalance();
     window.addEventListener("walletUpdate", handleWalletUpdateEvent);
     return () => window.removeEventListener("walletUpdate", handleWalletUpdateEvent);
   }, [fetchBalance]);
 
-  // Modal scroll lock
+  // --- MODAL SCROLL LOCK & CLICK AWAY (UPDATED) ---
   useEffect(() => {
     if (selectedEvent || isProfileMenuOpen || isDropdownOpen || isWalletModalOpen) {
       document.body.style.overflow = "hidden";
@@ -205,7 +204,6 @@ function ProfessorDashboard() {
     };
   }, [selectedEvent, isProfileMenuOpen, isDropdownOpen, isWalletModalOpen]); 
 
-  // Click away handlers
   useEffect(() => {
     function handleClickOutside(event) {
       if (
@@ -216,6 +214,7 @@ function ProfessorDashboard() {
       ) {
         setIsProfileMenuOpen(false);
       }
+      // Added check for notification dropdown
       if (
         notificationRef.current && 
         !notificationRef.current.contains(event.target)
@@ -229,7 +228,7 @@ function ProfessorDashboard() {
     };
   }, [profileMenuRef, avatarRef, notificationRef]); 
 
-  // Derived stats
+  // --- Derived Stats (No Changes) ---
   const upcomingRegistered = registrations.filter((r) => {
     const start = r.event?.startDate ? new Date(r.event.startDate) : null;
     return start ? start > new Date() : false;
@@ -247,7 +246,7 @@ function ProfessorDashboard() {
     }
   }
 
-  // Modal details logic
+  // --- MODAL DETAILS LOGIC (No Changes) ---
   const getModalDetails = () => {
     if (!selectedEvent) return [];
     
@@ -290,7 +289,6 @@ function ProfessorDashboard() {
         className={`pd-sidebar-overlay ${showSidebar ? "open" : ""}`}
         onClick={() => setShowSidebar(false)}
       />
-      
       {/* Sidebar */}
       <aside className={`pd-sidebar ${showSidebar ? "open" : ""}`} aria-hidden={!showSidebar}>
         <div className="pd-sidebar-header">
@@ -364,7 +362,7 @@ function ProfessorDashboard() {
         </button>
         <div className="pd-topbar-right">
           
-          {/* Notifications */}
+          {/* --- Notifications Button (from Header.jsx) --- */}
           <div className="notification-container" ref={notificationRef}>
             <button
               className="notification-bell"
@@ -408,7 +406,7 @@ function ProfessorDashboard() {
             )}
           </div>
           
-          {/* Wallet Display */}
+          {/* --- Wallet Display (from Header.jsx) --- */}
           {canHaveWallet && (
             <button className="wallet-display" onClick={() => setIsWalletModalOpen(true)}>
               <Wallet size={18} weight="duotone" />
@@ -440,7 +438,7 @@ function ProfessorDashboard() {
         <section className="pd-hero">
           <div className="pd-hero-bg"></div>
           <div className="pd-hero-content">
-            <div className="pd-hero-left">
+            <div className="pd-hero-left" style={{ textAlign: 'left' }}>
               <h1 className="pd-hero-title" style={{ fontSize: '3.8rem', lineHeight: 1.1 }}>
                 Professor
                 <br />
@@ -454,6 +452,9 @@ function ProfessorDashboard() {
                 and stay on top of registrations.
               </p>
             </div>
+            {/* FIX: Removed inline style "alignItems: 'center'" 
+              This will let the stat boxes stretch to the same height.
+            */}
             <div 
               className="pd-hero-stats" 
               style={{ 
@@ -505,18 +506,7 @@ function ProfessorDashboard() {
                       </div>
                     </div>
                     <div className="pd-event-actions">
-                      <button onClick={() => {
-                        if (reg.event && typeof reg.event === 'object') {
-                          // Ensure the event has a type property
-                          const eventWithType = {
-                            ...reg.event,
-                            type: reg.event.type || reg.eventType || 'event'
-                          };
-                          setSelectedEvent(eventWithType);
-                        } else {
-                          alert("Event details are missing or not fully loaded.");
-                        }
-                      }}>Open</button>
+                      <button onClick={() => setSelectedEvent(reg.event)}>Open</button>
                     </div>
                   </article>
                 ))
@@ -561,7 +551,7 @@ function ProfessorDashboard() {
         </section>
       </main>
 
-      {/* Event Details Modal */}
+      {/* Modal */}
       {selectedEvent && createPortal(
         <div className="event-modal-overlay" onClick={() => setSelectedEvent(null)}>
           <div className="event-modal" onClick={(e) => e.stopPropagation()}>
@@ -599,16 +589,42 @@ function ProfessorDashboard() {
         document.body
       )}
       
-      {/* Wallet Modal */}
+      {/* --- Wallet Modal (from Header.jsx) --- */}
       {canHaveWallet && (
         <WalletModal
           isOpen={isWalletModalOpen}
           onClose={() => setIsWalletModalOpen(false)}
-          onWalletUpdate={() => fetchBalance()}
+          onWalletUpdate={() => fetchBalance()} // Use direct fetch on update
         />
       )}
     </div>
   );
 }
+
+// Simple placeholder for WalletModal if it's not imported
+// In a real app, you would import this from `../../components/WalletModal`
+// const PlaceholderWalletModal = ({ isOpen, onClose }) => {
+//   if (!isOpen) return null;
+//   return createPortal(
+//     <div className="event-modal-overlay" onClick={onClose} style={{ zIndex: 1000 }}>
+//       <div className="event-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 400 }}>
+//         <div className="event-modal-header">
+//           <h3 className="event-modal-title">Wallet</h3>
+//           <button className="event-modal-close-btn" onClick={onClose}>&times;</button>
+//         </div>
+//         <div className="event-modal-body">
+//           <p>Wallet modal functionality would go here.</p>
+//         </div>
+//         <div className="event-modal-footer">
+//           <button className="event-cancel-btn" onClick={onClose}>Close</button>
+//         </div>
+//       </div>
+//     </div>,
+//     document.body
+//   );
+// };
+// Use PlaceholderWalletModal if the real one isn't available
+// const WalletModalComponent = WalletModal || PlaceholderWalletModal;
+
 
 export default ProfessorDashboard;

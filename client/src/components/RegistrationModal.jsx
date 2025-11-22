@@ -3,7 +3,7 @@ import './RegistrationModal.css'; // Import the new dedicated stylesheet
 
 const RegistrationModal = ({ event, isOpen, onClose, onSubmit, children }) => {
   const user = JSON.parse(localStorage.getItem("user")) || {};
-  
+
   const [formData, setFormData] = useState({
     paymentMethod: 'wallet', // Default payment method
     firstName: user.firstName || '',
@@ -26,7 +26,7 @@ const RegistrationModal = ({ event, isOpen, onClose, onSubmit, children }) => {
     onSubmit(formData);
   };
 
-  if (!isOpen) return null;
+  // if (!isOpen) return null; // <-- THIS LINE WAS THE BUG. REMOVED.
 
   return (
     <div className="registration-modal-overlay active" onClick={onClose}>
@@ -37,7 +37,7 @@ const RegistrationModal = ({ event, isOpen, onClose, onSubmit, children }) => {
             &times;
           </button>
         </div>
-        
+
         <form onSubmit={handleSubmit}>
           <div className="registration-modal-body">
             <div className="form-group">
@@ -92,8 +92,8 @@ const RegistrationModal = ({ event, isOpen, onClose, onSubmit, children }) => {
             {/* Render children (EventRegistration) and pass the handler */}
             {Children.toArray(children)
               .filter(child => React.isValidElement(child))
-              .map(child => 
-                cloneElement(child, { 
+              .map(child =>
+                cloneElement(child, {
                   onPaymentMethodChange: handlePaymentMethodChange,
                   paymentMethod: formData.paymentMethod
                 })
@@ -102,15 +102,15 @@ const RegistrationModal = ({ event, isOpen, onClose, onSubmit, children }) => {
           </div>
 
           <div className="registration-modal-footer">
-            <button 
-              type="button" 
-              className="registration-modal-cancel-btn" 
+            <button
+              type="button"
+              className="registration-modal-cancel-btn"
               onClick={onClose}
             >
               Cancel
             </button>
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               className="registration-modal-submit-btn"
             >
               Submit Registration

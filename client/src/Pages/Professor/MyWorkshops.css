@@ -1,115 +1,181 @@
-/* General Page Styling */
-.professor-page {
-  max-width: 1200px;
-  margin: 2rem auto;
-  padding: 2rem;
-  background-color: #f9fafb;
-  border-radius: 8px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+/* === PAGE CONTAINER === */
+.profworkshops-container {
+  min-height: 100vh;
+  background: linear-gradient(145deg, #0a192f 0%, #020c1b 100%);
+  color: #e6f1ff;
+  font-family: "Poppins", sans-serif;
+  padding: 3rem 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: profworkshops-fadeIn 0.8s ease-in-out;
 }
 
-.title {
+/* === TITLE === */
+.profworkshops-title {
   font-size: 2rem;
-  color: #111827;
-  margin-bottom: 1rem;
+  color: #64ffda;
+  text-shadow: 0 0 10px rgba(100, 255, 218, 0.4);
+  margin-bottom: 1.5rem;
+  font-weight: 700;
+  text-align: center;
 }
 
-/* Buttons */
-.back-btn, .create-btn {
+/* === BACK & CREATE BUTTONS === */
+.profworkshops-backbtn,
+.profworkshops-createbtn {
+  border: none;
+  border-radius: 8px;
   padding: 0.6rem 1.2rem;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.3s ease;
+  box-shadow: 0 0 10px rgba(100, 255, 218, 0.2);
 }
 
-.back-btn {
-  background-color: #fff;
-  color: #374151;
-  border-color: #d1d5db;
+.profworkshops-backbtn {
+  background: #1f2a2e;
+  color: #64ffda;
+  align-self: flex-start;
   margin-bottom: 1.5rem;
 }
 
-.create-btn {
-  background-color: #3b82f6;
-  color: white;
+.profworkshops-backbtn:hover {
+  background: #64ffda;
+  color: #0a192f;
+}
+
+.profworkshops-createbtn {
+  background: #64ffda;
+  color: #0a192f;
   margin-bottom: 1.5rem;
 }
 
-.create-btn:hover {
-  background-color: #2563eb;
+.profworkshops-createbtn:hover {
+  background: #00c896;
+  box-shadow: 0 0 15px rgba(100, 255, 218, 0.4);
 }
 
-/* Table Styling */
-.professor-table {
+/* === TABLE WRAPPER === */
+.profworkshops-table-wrapper {
+  width: 100%;
+  max-width: 1200px;
+  background: rgba(17, 34, 64, 0.95);
+  border-radius: 16px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+  overflow-x: auto;
+}
+
+.profworkshops-table {
   width: 100%;
   border-collapse: collapse;
-  background-color: #fff;
-  border-radius: 8px;
-  overflow: hidden;
+  color: #e6f1ff;
 }
 
-.professor-table th, .professor-table td {
-  padding: 12px 15px;
+.profworkshops-table th,
+.profworkshops-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   text-align: left;
-  border-bottom: 1px solid #e5e7eb;
 }
 
-.professor-table th {
-  background-color: #f3f4f6;
-  color: #374151;
-  font-size: 0.875rem;
+.profworkshops-table th {
+  background: rgba(10, 25, 47, 0.95);
+  color: #64ffda;
   text-transform: uppercase;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
 }
 
-.professor-table tbody tr:hover {
-  background-color: #f9fafb;
+.profworkshops-table tr:hover {
+  background: rgba(100, 255, 218, 0.05);
 }
 
-.professor-table .edit-btn, .professor-table .delete-btn {
-  padding: 5px 10px;
+/* === EMPTY STATE === */
+.profworkshops-empty {
+  text-align: center;
+  padding: 1.5rem 0;
+  color: #a8b2d1;
+}
+
+/* === ACTION BUTTONS === */
+.profworkshops-editbtn,
+.profworkshops-deletebtn {
   border: none;
-  border-radius: 5px;
-  color: white;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-weight: 600;
   cursor: pointer;
-  margin-right: 5px;
+  transition: all 0.3s ease;
+  margin-right: 6px;
 }
 
-.professor-table .edit-btn { background-color: #f59e0b; }
-.professor-table .delete-btn { background-color: #ef4444; }
+.profworkshops-editbtn {
+  background: #f59e0b;
+  color: white;
+}
 
-.professor-table button:disabled {
+.profworkshops-editbtn:hover {
+  background: #f7b84e;
+}
+
+.profworkshops-deletebtn {
+  background: #ef4444;
+  color: white;
+}
+
+.profworkshops-deletebtn:hover {
+  background: #ff6363;
+}
+
+.profworkshops-table button:disabled {
   background-color: #9ca3af;
   cursor: not-allowed;
 }
 
-/* Status Badge Styling */
-.professor-table .status-badge {
+/* === STATUS BADGES (PRIMARY SOURCE) === */
+.profworkshops-status {
   padding: 4px 10px;
   border-radius: 12px;
   font-size: 0.8rem;
   font-weight: 600;
   text-transform: capitalize;
-  color: #fff !important; /* Use important to ensure override */
+  color: #fff !important;
 }
 
-.professor-table .status-pending {
-  background-color: #da8a00; /* Amber */
+.profworkshops-status-pending {
+  background-color: #da8a00;
 }
 
-.professor-table .status-approved {
-  background-color: #22c55e; /* Green */
+.profworkshops-status-approved {
+  background-color: #22c55e;
 }
 
-.professor-table .status-rejected {
-  background-color: #ef4444; /* Red */
+.profworkshops-status-rejected {
+  background-color: #ef4444;
 }
 
-.professor-table .status-change-requested, .professor-table .status-draft {
-  background-color: #6366f1; /* Indigo for Changes Requested or Draft */
+.profworkshops-status-change-requested,
+.profworkshops-status-draft {
+  background-color: #6366f1;
 }
+
+/* === LOADING === */
+.profworkshops-loading {
+  color: #a8b2d1;
+  font-size: 1.1rem;
+  margin-top: 2rem;
+}
+
+/* === ACTIONS CONTAINER === */
+.profworkshops-actions {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+}
+
+/* === ADDITIONAL TABLE BUTTONS (origin/main) === */
 .participants-btn {
   margin-left: 6px;
   padding: 5px 10px;
@@ -124,8 +190,9 @@
 .participants-btn:hover {
   background-color: #0056b3;
 }
+
 .actions-cell {
-  text-align: center; /* Center content horizontally */
+  text-align: center;
 }
 
 .actions-row {
@@ -135,7 +202,6 @@
   margin-bottom: 4px;
 }
 
-/* Ensure all action buttons look consistent */
 .edit-btn,
 .delete-btn,
 .participants-btn {
@@ -144,11 +210,10 @@
   border-radius: 4px;
   border: none;
   cursor: pointer;
-  white-space: nowrap;      /* keep them compact */
-  display: inline-block;    /* prevent full-width stretch */
+  white-space: nowrap;
+  display: inline-block;
 }
 
-/* Existing colors (keep yours if already defined) */
 .edit-btn {
   background-color: #f0ad4e;
   color: #fff;
@@ -159,16 +224,12 @@
   color: #fff;
 }
 
-.participants-btn {
-  background-color: #007bff;
-  color: #fff;
-}
-
-/* Optional hover */
-.participants-btn:hover {
-  background-color: #0056b3;
-}
-.professor-table button:disabled {
-  background-color: #9ca3af;
-  cursor: not-allowed;
+/* === ANIMATION === */
+@keyframes profworkshops-fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }

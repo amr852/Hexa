@@ -1,106 +1,282 @@
-import React, { useState } from "react";
-import axios from "axios";
-import { useNavigate, Link } from "react-router-dom";
-import "./Login.css";
+import * as React from 'react';
+import {
+  Box,
+  Button,
+  CssBaseline,
+  FormLabel,
+  FormControl,
+  Link,
+  TextField,
+  Typography,
+  Checkbox,
+  FormControlLabel,
+  Alert,
+} from '@mui/material';
+import { styled } from '@mui/material/styles';
+import { useState } from 'react';
+import axios from 'axios';
+import { useNavigate, Link as RouterLink } from 'react-router-dom';
+// import ColorModeSelect from '../theme/ColorModeSelect'; // <-- REMOVED
+import ForgotPassword from '../components/ForgotPassword'; 
+import { SitemarkIcon } from '../components/CustomIcons'; 
 
+/* === PAGE BACKGROUND (Copied from Signup.jsx) === */
+const AuthPageContainer = styled('div')(({ theme }) => ({
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  minHeight: '100vh',
+  background: 'linear-gradient(135deg, #020617 0%, #0a1744 100%)',
+  backgroundSize: 'cover',
+  backgroundPosition: 'center',
+  overflow: 'auto',
+  padding: '2rem',
+}));
+
+/* === CARD WRAPPER (Copied from Signup.jsx) === */
+const AuthCardWrapper = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  flexDirection: 'row',
+  width: 'min(1200px, 95%)',
+  height: '760px', 
+  background: 'rgba(255, 255, 255, 0.08)',
+  backdropFilter: 'blur(20px) saturate(180%)',
+  WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+  borderRadius: '28px',
+  boxShadow: '0 12px 60px rgba(0, 0, 0, 0.6)',
+  overflow: 'hidden',
+  border: '1px solid rgba(255,255,255,0.2)',
+  [theme.breakpoints.down('sm')]: {
+    flexDirection: 'column',
+    height: 'auto',
+  },
+}));
+
+/* === LEFT SIDE (Copied from Signup.jsx) === */
+const AuthImageSection = styled('div')(({ theme }) => ({
+  flex: 0.8, 
+  position: 'relative',
+  background:
+    'url("https://images.unsplash.com/photo-1522199755839-a2bacb67c546?auto=format&fit=crop&w=900&q=80") center/cover no-repeat',
+  '&::after': {
+    content: '""',
+    position: 'absolute',
+    inset: 0,
+    background:
+      'linear-gradient(135deg, rgba(0,0,0,0.65), rgba(60,40,180,0.5))',
+    backdropFilter: 'blur(8px)',
+    WebkitBackdropFilter: 'blur(8px)',
+  },
+  [theme.breakpoints.down('sm')]: {
+    height: '220px',
+  },
+}));
+
+/* === RIGHT SIDE (Copied from Signup.jsx) === */
+const AuthFormSection = styled('div')(({ theme }) => ({
+  flex: 1.7, 
+  backgroundColor:
+    theme.palette.mode === 'dark'
+      ? 'rgba(20,20,20,0.85)'
+      : 'rgba(255,255,255,0.85)',
+  backdropFilter: 'blur(15px) saturate(180%)',
+  WebkitBackdropFilter: 'blur(15px) saturate(180%)',
+  padding: '3.5rem 3.5rem',
+  display: 'flex',
+  flexDirection: 'column',
+  justifyContent: 'center',
+  overflowY: 'auto',
+  maxHeight: '100%',
+  '&::-webkit-scrollbar': {
+    width: '6px',
+  },
+  '&::-webkit-scrollbar-thumb': {
+    background: 'rgba(0,0,0,0.25)',
+    borderRadius: '10px',
+  },
+}));
+
+/* === TEXT (Copied from Signup.jsx) === */
+const StyledTitle = styled(Typography)(({ theme }) => ({
+  fontSize: '2.5rem',
+  fontWeight: 600,
+  textAlign: 'center',
+  color: theme.palette.mode === 'dark' ? '#f9fafb' : '#0a0a0a',
+  marginBottom: '0.75rem',
+  marginTop: '1.5rem',
+  fontFamily: '"Poppins ExtraLight", "Poppins Light", sans-serif',
+  letterSpacing: '1px',
+  lineHeight: 1.1,
+}));
+
+const StyledSubtitle = styled(Typography)(({ theme }) => ({
+  textAlign: 'center',
+  color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#4b5563',
+  marginBottom: '2.5rem',
+  fontSize: '1rem',
+  fontFamily: '"Poppins Light", sans-serif',
+}));
+
+/* === INPUTS & BUTTONS (Copied from Signup.jsx) === */
+const StyledInput = styled(TextField)(({ theme }) => ({
+  '& .MuiOutlinedInput-root': {
+    borderRadius: '12px',
+    backgroundColor:
+      theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.7)',
+    backdropFilter: 'blur(5px)',
+  },
+  '& .MuiInputLabel-root': {
+    color: theme.palette.mode === 'dark' ? '#d1d5db' : '#111827',
+  },
+  '& .MuiOutlinedInput-input': {
+    color: theme.palette.mode === 'dark' ? '#f3f4f6' : '#111827',
+  },
+}));
+
+const StyledButton = styled(Button)(({ theme }) => ({
+  marginTop: '1.75rem',
+  borderRadius: '12px',
+  padding: '0.9rem',
+  fontSize: '1.05rem',
+  textTransform: 'none',
+  fontWeight: 600,
+  fontFamily: '"Poppins Light", sans-serif',
+  background: 'linear-gradient(90deg, #6366f1, #3b82f6)',
+  boxShadow: '0 4px 20px rgba(99,102,241,0.4)',
+  '&:hover': {
+    background: 'linear-gradient(90deg, #4f46e5, #2563eb)',
+  },
+}));
+
+/* === MERGED COMPONENT === */
 function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const [open, setOpen] = useState(false); 
+
+  const handleClickOpen = () => setOpen(true);
+  const handleClose = () => setOpen(false);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
- const handleSubmit = async (e) => {
-  e.preventDefault();
-  setError("");
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
 
-  try {
-    const res = await axios.post("/api/auth/login", form);
+    try {
+      const res = await axios.post("/api/auth/login", form);
 
-    // Save token + user in localStorage
-    localStorage.setItem("token", res.data.token);
-    localStorage.setItem("user", JSON.stringify(res.data.user));
-    localStorage.setItem('userId', res.data.user._id); 
-    localStorage.setItem("userRole", res.data.user.role);
+      localStorage.setItem("token", res.data.token);
+      localStorage.setItem("user", JSON.stringify(res.data.user));
+      localStorage.setItem('userId', res.data.user._id); 
+      localStorage.setItem("userRole", res.data.user.role);
 
-    // Redirect based on role with full page reload
-    const role = res.data.user.role;
-    let redirectPath = "/";
+      const role = res.data.user.role;
+      let redirectPath = "/";
 
-    if (role === "admin") {
-      redirectPath = "/admin";
-    } else if (role === "professor") {
-      redirectPath = "/professor-dashboard";
-    } else if (role === "vendor") {
-      redirectPath = "/vendor-dashboard";
-    } else if (role === "events_office") {
-      redirectPath = "/eventsofficedashboard";
-    } else if (role === "student") {
-      redirectPath = "/student-dashboard";
-    } else if (role === "ta") {
-      redirectPath = "/ta-dashboard";
-    } else if (role === "staff") {
-      redirectPath = "/staff-dashboard";
+      if (role === "admin") redirectPath = "/admin";
+      else if (role === "professor") redirectPath = "/professor/dashboard"; 
+      else if (role === "vendor") redirectPath = "/vendor-dashboard";
+      else if (role === "events_office") redirectPath = "/eventsofficedashboard";
+      else if (role === "student") redirectPath = "/student-dashboard";
+      else if (role === "ta") redirectPath = "/ta-dashboard";
+      else if (role === "staff") redirectPath = "/staff-dashboard";
+
+      window.location.href = redirectPath; 
+      
+    } catch (err) {
+      if (err.response?.status === 403 && err.response?.data?.code === 'ACCOUNT_NOT_VERIFIED') {
+        navigate('/account-not-verified', { state: { email: form.email } });
+      } else {
+        console.error(err);
+        setError(err.response?.data?.message || "Login failed");
+      }
     }
-
-    window.location.href = redirectPath;
-    
-  } catch (err) {
-    // Check for the specific 'ACCOUNT_NOT_VERIFIED' error from the backend
-    if (err.response?.status === 403 && err.response?.data?.code === 'ACCOUNT_NOT_VERIFIED') {
-      navigate('/account-not-verified', { state: { email: form.email } });
-    } else {
-      console.error(err);
-      setError(err.response?.data?.message || "Login failed");
-    }
-  }
-};
+  };
 
   return (
-    <div className="login-container">
-      <form className="login-form" onSubmit={handleSubmit}>
-        <h2>Login</h2>
+    <>
+      <CssBaseline enableColorScheme />
+      <AuthPageContainer>
+        {/* <ColorModeSelect sx={{ position: 'fixed', top: '1rem', right: '1rem' }} /> <-- REMOVED */}
+        <AuthCardWrapper>
+          <AuthImageSection />
+          <AuthFormSection>
+            {/* <SitemarkIcon sx={{ mx: 'auto', mb: 1.5 }} /> */}
+            <StyledTitle>Sign In</StyledTitle>
+            
+            <StyledSubtitle>
+              Don't have an account?{' '}
+              <Link component={RouterLink} to="/signup" underline="hover">
+                Sign up
+              </Link>
+            </StyledSubtitle>
 
-        {error && <div className="error-message">{error}</div>}
+            <Box
+              component="form"
+              onSubmit={handleSubmit}
+              noValidate
+              sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+            >
+              {error && (
+                <Alert
+                  severity="error"
+                  variant="outlined"
+                >
+                  {error}
+                </Alert>
+              )}
 
-        <div className="form-group">
-          <label>Email Address</label>
-          <input
-            type="email"
-            name="email"
-            className="form-input"
-            value={form.email}
-            onChange={handleChange}
-            required
-          />
-        </div>
+              <StyledInput
+                name="email"
+                label="Email Address"
+                type="email"
+                required
+                fullWidth
+                autoComplete="email"
+                autoFocus
+                value={form.email}
+                onChange={handleChange}
+              />
+              <StyledInput
+                name="password"
+                label="Password"
+                type="password"
+                required
+                fullWidth
+                autoComplete="current-password"
+                value={form.password}
+                onChange={handleChange}
+              />
+              
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <FormControlLabel
+                  control={<Checkbox value="remember" color="primary" />}
+                  label="Remember me"
+                />
+                <Link
+                  component="button"
+                  type="button"
+                  onClick={handleClickOpen}
+                  variant="body2"
+                >
+                  Forgot your password?
+                </Link>
+              </Box>
 
-        <div className="form-group">
-          <label>Password</label>
-          <input
-            type="password"
-            name="password"
-            className="form-input"
-            value={form.password}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <button type="submit" className="login-btn">
-          Login
-        </button>
-        <p className="redirect-link">
-          Don't have an account? <Link to="/signup">Sign Up</Link>
-        </p>
-        <p className="redirect-link">
-          <Link to="/forgot-password">Forgot Password?</Link>
-        </p>
-
-      </form>
-    </div>
+              <ForgotPassword open={open} handleClose={handleClose} />
+              
+              <StyledButton type="submit" variant="contained" fullWidth>
+                Sign In
+              </StyledButton>
+            </Box>
+          </AuthFormSection>
+        </AuthCardWrapper>
+      </AuthPageContainer>
+    </>
   );
 }
 

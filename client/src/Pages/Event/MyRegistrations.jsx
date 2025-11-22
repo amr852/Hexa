@@ -1,12 +1,13 @@
 import React, { useEffect, useState, useCallback } from "react";
 import axios from "axios";
-import { toast } from 'react-toastify';
+import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import Header from "../../components/Header";
 import RatingModal from "../../components/RatingModal";
 import CommentModal from "../../components/CommentModal";
 import "./MyRegistrations.css";
 
+// Star rating component
 const StarRating = ({ score }) => {
   const stars = [];
   for (let i = 1; i <= 5; i++) {
@@ -27,6 +28,7 @@ const MyRegistrations = () => {
   const [isCommentModalOpen, setIsCommentModalOpen] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [existingComment, setExistingComment] = useState(null);
+
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
 
@@ -36,9 +38,7 @@ const MyRegistrations = () => {
     try {
       const res = await axios.get(
         "http://localhost:3000/api/users/events/my-registrations",
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
       const registrationsData = res.data.registrations || res.data.data || [];
       setRegistrations(registrationsData);
@@ -70,7 +70,6 @@ const MyRegistrations = () => {
     const now = new Date();
     const start = new Date(startDate);
     const end = new Date(endDate);
-
     if (now > end) return "Passed";
     if (now < start) return "Upcoming";
     return "Ongoing";
@@ -109,12 +108,12 @@ const MyRegistrations = () => {
   const handleUnregister = async (registrationId) => {
     if (window.confirm("Are you sure you want to unregister from this event?")) {
       try {
-        const res = await axios.delete(`http://localhost:3000/api/users/events/unregister/${registrationId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await axios.delete(
+          `http://localhost:3000/api/users/events/unregister/${registrationId}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
         toast.success(res.data.message || "Unregistered successfully.");
-        fetchRegistrations(); // Refresh the list
-        // Dispatch a custom event to notify the header to update the balance
+        fetchRegistrations();
         window.dispatchEvent(new CustomEvent('walletUpdate'));
       } catch (error) {
         console.error("Unregistration failed:", error);
@@ -125,116 +124,112 @@ const MyRegistrations = () => {
     }
   };
 
-
   return (
-    <div className="my-registrations-page">
+    <div className="myregistrationsdark-container">
       <Header />
-      <div className="my-registrations-content">
+      <div className="myregistrationsdark-card">
         <button
-          className="registrations-back-btn"
+          className="myregistrationsdark-backbtn"
           onClick={() => navigate(-1)}
-          aria-label="Go back"
         >
           ← Back
         </button>
 
-        <h1 className="my-registrations-title">My Registered Events</h1>
+        <h2 className="myregistrationsdark-title">My Registered Events</h2>
 
-        {loading && (
-          <div className="registrations-loading">Loading your events...</div>
-        )}
-        {error && <div className="registrations-error">{error}</div>}
+        {loading && <div className="myregistrationsdark-loading">Loading your events...</div>}
+        {error && <div className="myregistrationsdark-error">{error}</div>}
 
         {!loading && !error && (
-          <table className="registrations-table">
-            <thead>
-              <tr>
-                <th>Event Title</th>
-                <th>Type</th>
-                <th>Start Date</th>
-                <th>Event Status</th>
-                <th>Registration Status</th>
-                <th>Rating</th>
-                <th>Comments</th>
-              </tr>
-            </thead>
-            <tbody>
-              {registrations.length > 0 ? (
-                registrations.map((reg) => (
-                  <tr key={reg._id}>
-                    <td>{reg.event?.title || "N/A"}</td>
-                    <td>{formatStatus(reg.event?.type)}</td>
-                    <td>
-                      {reg.event
-                        ? new Date(reg.event.startDate).toLocaleString()
-                        : "N/A"}
-                    </td>
-                    <td>
-                      <span
-                        className={`event-status-badge ${getEventStatus(
-                          reg.event?.startDate,
-                          reg.event?.endDate
-                        ).toLowerCase()}`}
-                      >
-                        {getEventStatus(
-                          reg.event?.startDate,
-                          reg.event?.endDate
+          <div className="myregistrationsdark-tablewrapper">
+            <table className="myregistrationsdark-table">
+              <thead>
+                <tr>
+                  <th>Event Title</th>
+                  <th>Type</th>
+                  <th>Start Date</th>
+                  <th>Event Status</th>
+                  <th>Registration Status</th>
+                  <th>Rating</th>
+                  <th>Comments</th>
+                </tr>
+              </thead>
+              <tbody>
+                {registrations.length > 0 ? (
+                  registrations.map((reg) => (
+                    <tr key={reg._id}>
+                      <td>{reg.event?.title || "N/A"}</td>
+                      <td>{formatStatus(reg.event?.type)}</td>
+                      <td>
+                        {reg.event
+                          ? new Date(reg.event.startDate).toLocaleString()
+                          : "N/A"}
+                      </td>
+                      <td>
+                        <span
+                          className={`myregistrationsdark-eventstatus ${getEventStatus(
+                            reg.event?.startDate,
+                            reg.event?.endDate
+                          ).toLowerCase()}`}
+                        >
+                          {getEventStatus(
+                            reg.event?.startDate,
+                            reg.event?.endDate
+                          )}
+                        </span>
+                      </td>
+                      <td>
+                        <span
+                          className={`myregistrationsdark-regstatus status-${reg.status}`}
+                        >
+                          {formatStatus(reg.status)}
+                        </span>
+                      </td>
+                      <td>
+                        {reg.rating ? (
+                          <StarRating score={reg.rating.score} />
+                        ) : (
+                          getEventStatus(
+                            reg.event?.startDate,
+                            reg.event?.endDate
+                          ) === "Passed" && (
+                            <button
+                              className="pd-button-accent"
+                              onClick={() => handleOpenRatingModal(reg.event._id)}
+                            >
+                              Rate
+                            </button>
+                          )
                         )}
-                      </span>
-                    </td>
-                    <td>
-                      <span
-                        className={`registration-status-badge status-${reg.status}`}
-                      >
-                        {formatStatus(reg.status)}
-                      </span>
-                    </td>
-                    <td>
-                      <button className="registrations-unregister-btn" onClick={() => handleUnregister(reg._id)}>
-                        Unregister
-                      </button>
-                      {reg.rating ? (
-                        <StarRating score={reg.rating.score} />
-                      ) : (
-                        getEventStatus(
+                      </td>
+                      <td>
+                        {getEventStatus(
                           reg.event?.startDate,
                           reg.event?.endDate
                         ) === "Passed" && (
                           <button
-                            className="rate-event-btn"
-                            onClick={() => handleOpenRatingModal(reg.event._id)}
+                            className="pd-button-accent"
+                            onClick={() => handleOpenCommentModal(reg.event._id, reg.comment)}
                           >
-                            Rate
+                            {reg.comment ? "Edit Comment" : "Add Comment"}
                           </button>
-                        )
-                      )}
-                    </td>
-                    <td>
-                      {getEventStatus(
-                        reg.event?.startDate,
-                        reg.event?.endDate
-                      ) === "Passed" && (
-                        <button
-                          className="rate-event-btn"
-                          onClick={() => handleOpenCommentModal(reg.event._id, reg.comment)}
-                        >
-                          {reg.comment ? "Edit Comment" : "Add Comment"}
-                        </button>
-                      )}
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="7" className="myregistrationsdark-empty">
+                      You have not registered for any events yet.
                     </td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="6" className="no-registrations">
-                    You have not registered for any events yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                )}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
+
       {isRatingModalOpen && (
         <RatingModal
           eventId={selectedEventId}
@@ -243,6 +238,7 @@ const MyRegistrations = () => {
           onRatingSuccess={handleRatingSuccess}
         />
       )}
+
       {isCommentModalOpen && (
         <CommentModal
           eventId={selectedEventId}
