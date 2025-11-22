@@ -57,6 +57,8 @@ import SearchEvents from "./Pages/Conferences/SearchEvents.jsx";
 import EventAttendeesReport from "./Pages/EventAttendeesReport.jsx";
 import SalesReport from "./Pages/SalesReport.jsx";
 
+import VendorsList from "./Pages/Event/VendorsList.jsx";
+
 // Gym Pages
 import GymSession from "./Pages/GymSession/GymSession.jsx";
 import GymSessionView from "./Pages/GymSession/GymSessionView.jsx";
@@ -82,6 +84,7 @@ const VendorRoute = ({ children }) => ProtectedRole(["vendor"], children);
 const TARoute = ({ children }) => ProtectedRole(["ta"], children);
 const StaffRoute = ({ children }) => ProtectedRole(["staff"], children);
 const EventsOfficeRoute = ({ children }) => ProtectedRole(["events_office", "admin"], children);
+const EventsOfficeOnlyRoute = ({ children }) => ProtectedRole(["events_office"], children);
 const GucMemberRoute = ({ children }) =>
   ProtectedRole(["student","staff","ta","professor","admin","events_office","vendor"], children);
 const LoyaltyPartnersRoute = ({ children }) =>
@@ -287,6 +290,13 @@ function App() {
           </EventsOfficeRoute>
         } />
  
+        {/* --------------------- QR Code ROUTES --------------------- */}
+        <Route path="/vendors-list" element={
+          <EventsOfficeOnlyRoute>
+            <VendorsList />
+          </EventsOfficeOnlyRoute>
+        } />
+
       </Routes>
     </>
   );

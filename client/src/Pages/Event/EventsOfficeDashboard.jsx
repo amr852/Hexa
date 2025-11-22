@@ -97,6 +97,13 @@ function EventsOfficeDashboard() {
       actionText: "Sales Report",
       onClick: () => navigate("/sales-report"),
     },
+    {
+      title: "Vendors List",
+      desc: "Generate QR codes.",
+      icon: <Storefront size={28} weight="duotone" />,
+      actionText: "Generate QR codes",
+      onClick: () => navigate("/vendors-list"),
+    },
   ];
 
   return (

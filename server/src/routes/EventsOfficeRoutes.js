@@ -1,6 +1,6 @@
 import { Router } from "express";
 import {createConference ,getAllConferences ,getConference ,updateConference ,deleteConference} from "../controllers/ConferencesController.js";
-import { getWorkshops, getBooths, getVendorApplications, deleteEvent, getAllVendors } from "../controllers/EventOfficeController.js";
+import { getWorkshops, getBooths, getVendorApplications, deleteEvent, getAllVendors, sendQRCodeToVendor } from "../controllers/EventOfficeController.js";
 import { authMiddleware, isEventsOffice } from "../middleware/auth.js";
 import { acceptApplication, rejectApplication } from "../controllers/VendorApplicationStatusController.js";
 import workshopStatusRoutes from './workshopRoutes.js'; // Import the workshop status routes
@@ -56,6 +56,69 @@ router.get("/search", async (req, res, next) => {
   }
 });
 
+// Send QR code to a vendor
+router.post('/vendor-applications/:id/send-qr', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await sendQRCodeToVendor(id);
+    
+    res.json({
+      success: true,
+      message: `QR code sent to ${result.vendorName} (${result.vendorEmail})`
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      success: false, 
+      error: error.message 
+    });
+  }
+});
 
+// Get vendor applications by status
+router.get('/vendor-applications', async (req, res) => {
+  try {
+    // Fetch applications with populated vendor and event details
+    const applications = await VendorApplication.find({
+      status: { $in: ['confirmed', 'accepted'] }
+    })
+      .populate('vendor', 'name email vendorProfile')  // ← Added vendorProfile
+      .populate('bazaar', 'title date location')
+      .sort({ appliedAt: -1 });
+
+    res.json({
+      message: 'Vendor applications fetched successfully',
+      applications
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      success: false, 
+      error: error.message 
+    });
+  }
+});
+
+// Send QR code to a vendor
+router.post('/vendor-applications/:id/send-qr', async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    console.log('Attempting to send QR code for application:', id);
+    
+    const result = await sendQRCodeToVendor(id);
+    
+    res.json({
+      success: true,
+      message: `QR code sent to ${result.vendorName} (${result.vendorEmail})`
+    });
+  } catch (error) {
+    console.error('Error in send-qr endpoint:', error);
+    
+    res.status(500).json({ 
+      success: false, 
+      error: error.message,
+      message: error.message
+    });
+  }
+});
 
 export default router;

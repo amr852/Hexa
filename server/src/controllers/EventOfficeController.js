@@ -4,6 +4,8 @@ import Registration from '../models/Registration.js';
 import xlsx from 'xlsx';
 import dayjs from 'dayjs';
 import User from '../models/User.js';
+import QRCode from 'qrcode';
+import { sendEmail } from '../utils/sendEmail.js'
 
 export async function getWorkshops (req, res) {
   try {
@@ -269,3 +271,157 @@ export async function getAllVendors(req, res, next) {
     next(error);
   }
 }
+
+/**
+ * Generate a QR code image as a buffer
+ * @param {string} data - The data to encode in the QR code
+ * @param {object} options - QR code options
+ * @returns {Promise<Buffer>} - QR code image buffer
+ */
+export const generateQRCode = async (data, options = {}) => {
+  try {
+    const defaultOptions = {
+      errorCorrectionLevel: 'M',
+      margin: 1,
+      color: {
+        dark: '#000000',
+        light: '#FFFFFF'
+      },
+      width: 300
+    };
+
+    const qrOptions = { ...defaultOptions, ...options };
+    const qrCodeBuffer = await QRCode.toBuffer(data, qrOptions);
+    return qrCodeBuffer;
+  } catch (error) {
+    console.error('Error generating QR code:', error);
+    throw new Error('Failed to generate QR code');
+  }
+};
+
+/**
+ * Generate QR code and send to vendor via email
+ * @param {string} applicationId - Vendor application ID
+ * @returns {Promise<object>} - Result
+ */
+export const sendQRCodeToVendor = async (applicationId) => {
+  try {
+    // Fetch vendor application
+    const application = await VendorApplication.findById(applicationId)
+      .populate('vendor')
+      .populate('bazaar', 'title date location');
+
+    if (!application) {
+      throw new Error('Vendor application not found');
+    }
+
+    // Check if application status is confirmed or accepted
+    if (!['confirmed', 'accepted'].includes(application.status)) {
+      throw new Error(`Application must be confirmed or accepted. Current status: ${application.status}`);
+    }
+
+    // If vendor is not populated, fetch it manually
+    let vendor;
+    if (typeof application.vendor === 'object' && application.vendor !== null && application.vendor.email) {
+      vendor = application.vendor;
+    } else {
+      vendor = await User.findById(application.vendor);
+    }
+
+    if (!vendor) {
+      throw new Error('Vendor user not found');
+    }
+
+    // Get vendor details
+    const vendorName = vendor.vendorProfile?.companyName || 
+                       `${vendor.firstName || ''} ${vendor.lastName || ''}`.trim() || 
+                       'Vendor';
+    
+    const vendorEmail = vendor.email;
+
+    if (!vendorEmail) {
+      throw new Error('Vendor email not found in user record');
+    }
+
+    // Create QR code data - just the application ID
+    const qrData = applicationId.toString();
+
+    // Generate QR code
+    const qrCodeBuffer = await generateQRCode(qrData, {
+      errorCorrectionLevel: 'H',
+      width: 400
+    });
+
+    // Email content
+    const eventInfo = application.applicationType === 'bazaar' 
+      ? `${application.bazaar?.title || 'Event'} on ${application.bazaar?.date ? new Date(application.bazaar.date).toLocaleDateString() : 'TBA'}`
+      : `Booth at ${application.location}`;
+
+    const emailSubject = `QR Code for ${eventInfo}`;
+    
+    const emailBody = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background-color: #4CAF50; color: white; padding: 20px; text-align: center; }
+          .content { padding: 20px; background-color: #f9f9f9; }
+          .attendees { background-color: white; padding: 15px; margin: 15px 0; border-left: 4px solid #4CAF50; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>Your Event QR Code</h1>
+          </div>
+          <div class="content">
+            <p>Dear ${vendorName},</p>
+            
+            <p>Your application has been ${application.status}!</p>
+            
+            <p><strong>Event:</strong> ${eventInfo}</p>
+            <p><strong>Booth Size:</strong> ${application.boothSize}</p>
+            
+            <div class="attendees">
+              <h3>Registered Attendees:</h3>
+              <ul>
+                ${application.attendees.map(attendee => `
+                  <li>${attendee.name} (${attendee.email})</li>
+                `).join('')}
+              </ul>
+            </div>
+
+            <p><strong>Please find your QR code attached to this email.</strong></p>
+            <p>Present this QR code at the entrance for check-in.</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    // Send email with attachments - CORRECTED FORMAT
+    await sendEmail(
+      vendorEmail,           // to
+      emailSubject,          // subject
+      emailBody,             // html
+      [{                     // attachments array
+        filename: `qr-code-${application._id}.png`,
+        content: qrCodeBuffer,
+        contentType: 'image/png'
+      }]
+    );
+
+    console.log('✅ Email sent successfully to:', vendorEmail);
+
+    return {
+      success: true,
+      vendorEmail: vendorEmail,
+      vendorName: vendorName
+    };
+  } catch (error) {
+    console.error('❌ Error sending QR code:', error);
+    throw error;
+  }
+};
