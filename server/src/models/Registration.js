@@ -22,6 +22,10 @@ const RegistrationSchema = new Schema({
     sent: { type: Boolean, default: false },
     sentAt: { type: Date }
   },
+  reminders: {
+    reminder24Hour: { type: Boolean, default: false },
+    reminder1Hour: { type: Boolean, default: false }
+  }
 });
 
 RegistrationSchema.index({ event: 1, user: 1 }, { unique: true });
