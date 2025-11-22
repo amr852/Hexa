@@ -47,39 +47,41 @@ const VendorsList = () => {
   };
 
   const handleSendQRCode = async (applicationId, vendorName) => {
-    const confirmSend = window.confirm(
-      `Send QR code to ${vendorName}?`
-    );
-    
-    if (!confirmSend) return;
+  const confirmSend = window.confirm(
+    `Send QR code to ${vendorName}?`
+  );
+  
+  if (!confirmSend) return;
 
-    setLoading(prev => ({ ...prev, [applicationId]: true }));
-    
-    try {
-      const response = await fetch(
-        `/api/events-office/vendor-applications/${applicationId}/send-qr`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${localStorage.getItem('token')}`
-          }
+  setLoading(prev => ({ ...prev, [applicationId]: true }));
+  
+  try {
+    const response = await fetch(
+      `/api/events-office/vendor-applications/${applicationId}/send-qr`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
-      );
-
-      const data = await response.json();
-      
-      if (data.success) {
-        alert('✓ ' + data.message);
-      } else {
-        alert('✗ Error: ' + data.error);
       }
-    } catch (error) {
-      alert('✗ Error sending QR code: ' + error.message);
-    } finally {
-      setLoading(prev => ({ ...prev, [applicationId]: false }));
+    );
+
+    const data = await response.json();
+    
+    if (data.success) {
+      alert('✓ ' + data.message);
+      // Refresh the vendors list to update the UI
+      await fetchVendors();
+    } else {
+      alert('✗ Error: ' + data.error);
     }
-  };
+  } catch (error) {
+    alert('✗ Error sending QR code: ' + error.message);
+  } finally {
+    setLoading(prev => ({ ...prev, [applicationId]: false }));
+  }
+};
 
   // Helper function to get vendor name
   const getVendorName = (vendor) => {
@@ -200,61 +202,68 @@ const VendorsList = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredVendors.map(vendor => (
-                <tr key={vendor._id}>
-                  <td className="vendor-name">
-                    <div className="name-cell">
-                      <span className="name">
-                        {getVendorName(vendor.vendor)}
-                      </span>
-                    </div>
-                  </td>
-                  <td>
-                    {vendor.applicationType === 'bazaar' ? (
-                      <div className="event-info">
-                        <strong>{vendor.bazaar?.title || 'N/A'}</strong>
-                        <small>{formatDate(vendor.bazaar?.date)}</small>
-                      </div>
-                    ) : (
-                      <div className="event-info">
-                        <strong>{vendor.location || 'N/A'}</strong>
-                        <small>{vendor.duration || 'N/A'}</small>
-                      </div>
-                    )}
-                  </td>
-                  <td>
-                    <span className={`type-badge ${vendor.applicationType}`}>
-                      {vendor.applicationType}
-                    </span>
-                  </td>
-                  <td>{vendor.boothSize}</td>
-                  <td className="attendees-count">
-                    {vendor.attendees?.length || 0}
-                  </td>
-                  <td>
-                    <button
-                      className="send-qr-btn"
-                      onClick={() => handleSendQRCode(
-                        vendor._id, 
-                        getVendorName(vendor.vendor)
-                      )}
-                      disabled={loading[vendor._id]}
-                    >
-                      {loading[vendor._id] ? (
-                        <>
-                          <span className="btn-spinner"></span>
-                          Sending...
-                        </>
-                      ) : (
-                        <>
-                          📧 Send QR Code
-                        </>
-                      )}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
+  {filteredVendors.map(vendor => (
+    <tr key={vendor._id}>
+      <td className="vendor-name">
+        <div className="name-cell">
+          <span className="name">
+            {getVendorName(vendor.vendor)}
+          </span>
+        </div>
+      </td>
+      <td>
+        {vendor.applicationType === 'bazaar' ? (
+          <div className="event-info">
+            <strong>{vendor.bazaar?.title || 'N/A'}</strong>
+            <small>{formatDate(vendor.bazaar?.date)}</small>
+          </div>
+        ) : (
+          <div className="event-info">
+            <strong>{vendor.location || 'N/A'}</strong>
+            <small>{vendor.duration || 'N/A'}</small>
+          </div>
+        )}
+      </td>
+      <td>
+        <span className={`type-badge ${vendor.applicationType}`}>
+          {vendor.applicationType}
+        </span>
+      </td>
+      <td>{vendor.boothSize}</td>
+      <td className="attendees-count">
+        {vendor.attendees?.length || 0}
+      </td>
+      <td>
+        {vendor.qrCodeSent ? (
+          <div className="qr-sent-info">
+            <span className="qr-sent-badge">✓ Sent</span>
+            <small>{new Date(vendor.qrCodeSentAt).toLocaleDateString()}</small>
+          </div>
+        ) : (
+          <button
+            className="send-qr-btn"
+            onClick={() => handleSendQRCode(
+              vendor._id, 
+              getVendorName(vendor.vendor)
+            )}
+            disabled={loading[vendor._id]}
+          >
+            {loading[vendor._id] ? (
+              <>
+                <span className="btn-spinner"></span>
+                Sending...
+              </>
+            ) : (
+              <>
+                📧 Send QR Code
+              </>
+            )}
+          </button>
+        )}
+      </td>
+    </tr>
+  ))}
+</tbody>
           </table>
         </div>
       )}

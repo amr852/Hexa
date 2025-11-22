@@ -76,6 +76,17 @@ const VendorApplicationSchema = new Schema({
   },
   rejectionReason: { 
     type: String 
+  },
+  qrCodeSent: { 
+    type: Boolean, 
+    default: false 
+  },
+  qrCodeSentAt: { 
+    type: Date 
+  },
+  qrCodeSentBy: { 
+    type: Schema.Types.ObjectId, 
+    ref: 'User' 
   }
 });
 

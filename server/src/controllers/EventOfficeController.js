@@ -315,6 +315,11 @@ export const sendQRCodeToVendor = async (applicationId) => {
       throw new Error('Vendor application not found');
     }
 
+    // Check if QR code has already been sent
+    if (application.qrCodeSent) {
+      throw new Error(`QR code was already sent on ${new Date(application.qrCodeSentAt).toLocaleString()}`);
+    }
+
     // Check if application status is confirmed or accepted
     if (!['confirmed', 'accepted'].includes(application.status)) {
       throw new Error(`Application must be confirmed or accepted. Current status: ${application.status}`);
@@ -401,17 +406,23 @@ export const sendQRCodeToVendor = async (applicationId) => {
       </html>
     `;
 
-    // Send email with attachments - CORRECTED FORMAT
+    // Send email with attachments
     await sendEmail(
-      vendorEmail,           // to
-      emailSubject,          // subject
-      emailBody,             // html
-      [{                     // attachments array
+      vendorEmail,
+      emailSubject,
+      emailBody,
+      [{
         filename: `qr-code-${application._id}.png`,
         content: qrCodeBuffer,
         contentType: 'image/png'
       }]
     );
+
+    // Mark QR code as sent
+    application.qrCodeSent = true;
+    application.qrCodeSentAt = new Date();
+    // If you have user info in the request, you can set qrCodeSentBy here
+    await application.save();
 
     console.log('✅ Email sent successfully to:', vendorEmail);
 
