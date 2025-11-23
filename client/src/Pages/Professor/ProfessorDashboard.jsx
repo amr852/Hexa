@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { 
   List, 
-  X, 
   CalendarCheck, 
   Users, 
   Storefront, 
@@ -12,9 +11,15 @@ import {
   Bell,
   Wallet,
   Handshake,
-  AirplaneTilt
+  Calendar,
+  Sparkle
 } from "phosphor-react";
-import "./ProfessorDashboard.css";
+
+// Import styles
+import "./ProfessorDashboard.css"; 
+// Import the new Sidebar Component
+import Sidebar from "../../components/Sidebar"; // Adjust path as needed
+
 import WalletModal from "../../components/WalletModal";
 
 // Helper function
@@ -51,6 +56,18 @@ function ProfessorDashboard() {
   
   const ALLOWED_ROLES_FOR_WALLET = ["student", "staff", "ta", "professor", "vendor"];
   const canHaveWallet = user && ALLOWED_ROLES_FOR_WALLET.includes(user.role);
+
+  // --- MENU CONFIGURATION FOR PROFESSOR ---
+  const professorMenuConfig = [
+    { label: "Manage Workshops", icon: CalendarCheck, path: "/professor/workshops" },
+    { label: "View Events", icon: CalendarCheck, path: "/events" },
+    { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
+    { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
+    { type: "divider" },
+    { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
+    { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
+    { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
+  ];
 
   // Fetch balance
   const fetchBalance = useCallback(async () => {
@@ -229,19 +246,10 @@ function ProfessorDashboard() {
     };
   }, [profileMenuRef, avatarRef, notificationRef]); 
 
-  // Derived stats
-  const upcomingRegistered = registrations.filter((r) => {
-    const start = r.event?.startDate ? new Date(r.event.startDate) : null;
-    return start ? start > new Date() : false;
-  }).length;
-
-  const newestEvents = allEvents.slice(0, 6);
-  const myRegisteredPreview = registrations.slice(0, 4);
-
   function formatDate(dateStr) {
     if (!dateStr) return "TBA";
     try {
-      return new Date(dateStr).toLocaleString();
+      return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     } catch {
       return dateStr;
     }
@@ -285,77 +293,16 @@ function ProfessorDashboard() {
 
   return (
     <div className="pd-root">
-      {/* Sidebar Overlay */}
-      <div
-        className={`pd-sidebar-overlay ${showSidebar ? "open" : ""}`}
-        onClick={() => setShowSidebar(false)}
-      />
       
-      {/* Sidebar */}
-      <aside className={`pd-sidebar ${showSidebar ? "open" : ""}`} aria-hidden={!showSidebar}>
-        <div className="pd-sidebar-header">
-          <div className="pd-sidebar-title">
-            <Users size={20} weight="duotone" />
-            <span>Professor</span>
-          </div>
-          <button className="pd-close-sidebar" onClick={() => setShowSidebar(false)} aria-label="Close menu">
-            <X size={22} weight="bold" />
-          </button>
-        </div>
-        
-        <nav className="pd-sidebar-nav">
-          <button
-            className="pd-sideitem"
-            onClick={() => { navigate("/professor/workshops"); setShowSidebar(false); }}
-          >
-            <CalendarCheck size={18} /> Manage Workshops
-          </button>
-          
-          <button
-            className="pd-sideitem"
-            onClick={() => { navigate("/events"); setShowSidebar(false); }}
-          >
-            <CalendarCheck size={18} /> View Events
-          </button>
-
-          <button
-            className="pd-sideitem"
-            onClick={() => { navigate("/my-registrations"); setShowSidebar(false); }}
-          >
-            <CalendarCheck size={18} /> Registered Events
-          </button>
-          
-          <button
-            className="pd-sideitem"
-            onClick={() => { navigate("/gymsessions"); setShowSidebar(false); }}
-          >
-            <Activity size={18} /> Gym Schedule
-          </button>
-          
-          <hr className="pd-sidebar-separator" />  
-          
-          <button
-            className="pd-sideitem muted"
-            onClick={() => { navigate("/polls"); setShowSidebar(false); }}
-          >
-            <Storefront size={18} /> Vendor Polls
-          </button>
-          
-          <button
-            className="pd-sideitem muted"
-            onClick={() => { navigate("/my-favorites"); setShowSidebar(false); }}
-          >
-            <Activity size={18} /> My Favorites
-          </button>
-
-          <button
-            className="pd-sideitem muted"
-            onClick={() => { navigate("/loyalty-program/partners"); setShowSidebar(false); }}
-          >
-            <Handshake size={18} /> Loyalty Partners
-          </button>
-        </nav>
-      </aside>
+      {/* REPLACED: The old hardcoded sidebar logic 
+         WITH: The new Sidebar Component
+      */}
+      <Sidebar 
+        isOpen={showSidebar}
+        onClose={() => setShowSidebar(false)}
+        role="Professor"
+        menuConfig={professorMenuConfig}
+      />
 
       {/* Topbar */}
       <header className="pd-topbar">
@@ -439,125 +386,161 @@ function ProfessorDashboard() {
 
       {/* Main Content */}
       <main className="pd-main">
-        <section className="pd-hero">
+        {/* Hero Section with Hexa Branding */}
+        <section className="pd-hero-modern">
           <div className="pd-hero-bg"></div>
-          <div className="pd-hero-content">
-            <div className="pd-hero-left">
-              <h1 className="pd-hero-title" style={{ fontSize: '3.8rem', lineHeight: 1.1 }}>
-                Professor
-                <br />
-                <span style={{ fontSize: '3.8rem', fontWeight: 650 }}>
-                  Dashboard
-                </span>
-              </h1>
-              <p className="pd-hero-sub">
-                Manage your events, view campus activity
-                <br />
-                and stay on top of registrations.
-              </p>
+          
+          <div className="pd-hero-content-modern">
+            {/* Hexa Logo/Badge */}
+            <div className="hexa-badge">
+              <Sparkle size={20} weight="fill" />
+              <span>Powered by Hexa</span>
             </div>
-            <div 
-              className="pd-hero-stats" 
-              style={{ 
-                gap: '1.5rem',         
-                justifySelf: 'end' 
-              }}
-            >
-              <div className="pd-stat">
+
+            {/* Welcome Message */}
+            <h1 className="pd-hero-title-modern">
+              Welcome Back, Professor
+            </h1>
+            
+            <p className="pd-hero-subtitle-modern">
+              Manage your workshops, track campus events, and stay connected with your academic community
+            </p>
+
+            {/* Stats Cards */}
+            <div className="pd-stats-grid">
+              <div className="pd-stat-card" onClick={() => navigate("/my-registrations")}>
+                <div className="pd-stat-icon">
+                  <Calendar size={32} weight="duotone" />
+                </div>
                 <div className="pd-stat-value">{registrations.length}</div>
                 <div className="pd-stat-label">Total Registrations</div>
               </div>
-              <div className="pd-stat">
-                <div className="pd-stat-value">{upcomingRegistered}</div>
-                <div className="pd-stat-label">Upcoming Events</div>
-              </div>
-              <div className="pd-stat">
+
+              <div className="pd-stat-card" onClick={() => navigate("/events")}>
+                <div className="pd-stat-icon">
+                  <Activity size={32} weight="duotone" />
+                </div>
                 <div className="pd-stat-value">{allEvents.length}</div>
-                <div className="pd-stat-label">Total Campus Events</div>
+                <div className="pd-stat-label">Campus Events</div>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="pd-columns">
-          {/* Registered Events */}
-          <div className="pd-column">
-            <div className="pd-section-header">
-              <h3>My Registered Events</h3>
-              <div className="pd-section-actions">
-                <button className="pd-linkbtn" onClick={() => navigate("/my-registrations")}>View All</button>
-              </div>
-            </div>
-            <div className="pd-list">
-              {loadingRegs ? (
-                <div className="pd-placeholder">Loading your registrations…</div>
-              ) : errorRegs ? (
-                <div className="pd-error">{errorRegs}</div>
-              ) : myRegisteredPreview.length === 0 ? (
-                <div className="pd-placeholder">You have no registrations yet.</div>
-              ) : (
-                myRegisteredPreview.map((reg) => (
-                  <article className="pd-event-card" key={reg._id || (reg.event && reg.event._id) || Math.random()}>
-                    <div className="pd-event-left">
-                      <div className="pd-event-title">{reg.event?.title || "Untitled Event"}</div>
-                      <div className="pd-event-meta">
-                        <span className="pd-type">{reg.event?.type || "Event"}</span>
-                        <span>•</span>
-                        <span className="pd-date">{formatDate(reg.event?.startDate)}</span>
-                      </div>
-                    </div>
-                    <div className="pd-event-actions">
-                      <button onClick={() => {
-                        console.log("Opening registered event:", reg.event);
-                        if (reg.event) {
-                          setSelectedEvent(reg.event);
-                        } else {
-                          alert("Event details not available");
-                        }
-                      }}>Open</button>
-                    </div>
-                  </article>
-                ))
-              )}
-            </div>
+        {/* Event Cards Grid */}
+        <section className="pd-events-section">
+          <div className="pd-section-header-modern">
+            <h2>
+              <CalendarCheck size={28} weight="duotone" />
+              Your Registered Events
+            </h2>
+            <button className="pd-view-all-btn" onClick={() => navigate("/my-registrations")}>
+              View All →
+            </button>
           </div>
 
-          {/* All Campus Events */}
-          <div className="pd-column">
-            <div className="pd-section-header">
-              <h3>New Campus Events</h3>
-              <div className="pd-section-actions">
-                <button className="pd-linkbtn" onClick={() => navigate("/events")}>View All</button>
-              </div>
-            </div>
-            <div className="pd-list">
-              {loadingEvents ? (
-                <div className="pd-placeholder">Loading campus events…</div>
-              ) : errorEvents ? (
-                <div className="pd-error">{errorEvents}</div>
-              ) : newestEvents.length === 0 ? (
-                <div className="pd-placeholder">No campus events available.</div>
-              ) : (
-                newestEvents.map((ev) => (
-                  <article className="pd-event-card" key={ev._id || Math.random()}>
-                    <div className="pd-event-left">
-                      <div className="pd-event-title">{ev.title || ev.name || "Untitled Event"}</div>
-                      <div className="pd-event-meta">
-                        <span className="pd-type">{ev.type}</span>
-                        <span>•</span>
-                        <span className="pd-date">{formatDate(ev.startDate || ev.createdAt)}</span>
-                      </div>
-                    </div>
-                    <div className="pd-event-actions"> 
-                      <button onClick={() => {
-                        console.log("Opening campus event:", ev);
-                        setSelectedEvent(ev);
-                      }}>Open</button>
-                    </div>
-                  </article>
-                ))
-              )}
-            </div>
+          <div className="pd-cards-grid">
+            {loadingRegs ? (
+              <div className="pd-loading-state">Loading your registrations...</div>
+            ) : errorRegs ? (
+              <div className="pd-error-state">{errorRegs}</div>
+            ) : registrations.length === 0 ? (
+              <div className="pd-empty-state">You have no registrations yet.</div>
+            ) : (
+              registrations.slice(0, 3).map((reg) => (
+                <article 
+                  className="pd-event-card-modern" 
+                  key={reg._id || (reg.event && reg.event._id) || Math.random()}
+                  onClick={() => {
+                    if (reg.event) {
+                      setSelectedEvent(reg.event);
+                    } else {
+                      alert("Event details not available");
+                    }
+                  }}
+                >
+                  <div className="pd-event-type-badge">
+                    {reg.event?.type || 'Event'}
+                  </div>
+                  
+                  <h3 className="pd-event-card-title">
+                    {reg.event?.title || "Untitled Event"}
+                  </h3>
+                  
+                  <div className="pd-event-date">
+                    <Calendar size={16} weight="duotone" />
+                    <span>{formatDate(reg.event?.startDate)}</span>
+                  </div>
+                  
+                  <div className="pd-event-card-footer">
+                    <button className="pd-event-view-btn">
+                      View Details
+                    </button>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+
+          {/* All Campus Events Section */}
+          <div className="pd-section-header-modern" style={{ marginTop: '3rem' }}>
+            <h2>
+              <Activity size={28} weight="duotone" />
+              Latest Campus Events
+            </h2>
+            <button className="pd-view-all-btn" onClick={() => navigate("/events")}>
+              Explore All →
+            </button>
+          </div>
+
+          <div className="pd-cards-grid">
+            {loadingEvents ? (
+              <div className="pd-loading-state">Loading campus events...</div>
+            ) : errorEvents ? (
+              <div className="pd-error-state">{errorEvents}</div>
+            ) : allEvents.length === 0 ? (
+              <div className="pd-empty-state">No campus events available.</div>
+            ) : (
+              allEvents.slice(0, 4).map((ev) => (
+                <article 
+                  className="pd-event-card-modern" 
+                  key={ev._id || Math.random()}
+                  onClick={() => setSelectedEvent(ev)}
+                >
+                  {/* Capacity indicator */}
+                  <div className="pd-capacity-bar">
+                    <div 
+                      className="pd-capacity-fill"
+                      style={{ width: `${((ev.capacity - ev.spotsRemaining) / ev.capacity) * 100}%` }}
+                    />
+                  </div>
+
+                  <div className="pd-event-type-badge">
+                    {ev.type}
+                  </div>
+                  
+                  <h3 className="pd-event-card-title">
+                    {ev.title || ev.name || "Untitled Event"}
+                  </h3>
+                  
+                  <div className="pd-event-date">
+                    <Calendar size={16} weight="duotone" />
+                    <span>{formatDate(ev.startDate || ev.createdAt)}</span>
+                  </div>
+
+                  <div className="pd-event-spots">
+                    <Users size={14} weight="duotone" />
+                    <span>{ev.spotsRemaining} / {ev.capacity} spots available</span>
+                  </div>
+                  
+                  <div className="pd-event-card-footer">
+                    <button className="pd-event-learn-btn">
+                      Learn More
+                    </button>
+                  </div>
+                </article>
+              ))
+            )}
           </div>
         </section>
       </main>
@@ -584,9 +567,9 @@ function ProfessorDashboard() {
                 </div>
               ))}
               {selectedEvent.description && (
-                <div className="event-description" style={{ marginTop: '1rem' }}>
+                <div className="event-description">
                   <span className="event-detail-label">Description:</span>
-                  <span className="event-detail-value" style={{ display: 'block', whiteSpace: 'pre-wrap' }}>
+                  <span className="event-detail-value event-description-text">
                     {selectedEvent.description}
                   </span>
                 </div>

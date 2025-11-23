@@ -4,7 +4,7 @@ import { toast } from 'react-toastify';
 import { useStripe, useElements, CardElement } from '@stripe/react-stripe-js';
 import { createPortal } from "react-dom"; // Import createPortal
 
-// REMOVED: import './WalletModal.css';
+import './WalletModal.css';
 
 const WalletModal = ({ isOpen, onClose, onWalletUpdate }) => {
   const [balance, setBalance] = useState(null);

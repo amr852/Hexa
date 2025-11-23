@@ -1,0 +1,124 @@
+/* Sidebar.css */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+/* Overlay */
+.sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0);
+  pointer-events: none;
+  transition: background 0.22s ease;
+  z-index: 115;
+}
+
+.sidebar-overlay.open {
+  background: rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+}
+
+/* Sidebar Container */
+.sidebar-container {
+  position: fixed;
+  left: -340px;
+  top: 0;
+  bottom: 0;
+  width: 320px;
+  padding: 1.25rem;
+  /* Matching the dashboard theme */
+  background: linear-gradient(180deg,
+      rgba(10, 10, 30, 0.96),
+      rgba(10, 10, 40, 0.98));
+  color: #e6f1ff;
+  border-right: 1px solid rgba(255, 255, 255, 0.04);
+  box-shadow: 6px 0 40px rgba(0, 0, 0, 0.6);
+  z-index: 130;
+  transition: left 0.25s cubic-bezier(0.2, 0.9, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+  font-family: 'Poppins', sans-serif;
+}
+
+.sidebar-container.open {
+  left: 0;
+}
+
+/* Header */
+.sidebar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.sidebar-title {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  font-weight: 700;
+  color: #64ffda; /* Accent color */
+}
+
+.sidebar-close-btn {
+  background: transparent;
+  border: none;
+  color: #a8b2d1; /* Muted color */
+  font-size: 1.6rem;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+}
+
+/* Navigation */
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.sidebar-item {
+  background: transparent;
+  border: none;
+  color: #e6f1ff;
+  padding: 0.7rem 0.6rem;
+  text-align: left;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  font-family: 'Poppins', sans-serif;
+}
+
+.sidebar-item:hover {
+  background: rgba(100, 255, 218, 0.03);
+  transform: translateX(4px);
+}
+
+.sidebar-item.muted {
+  color: #a8b2d1;
+}
+
+.sidebar-separator {
+  border: none;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: 0.6rem 0;
+}
+
+/* Responsive */
+@media (max-width: 980px) {
+  .sidebar-container {
+    top: 0;
+    height: 100vh;
+    left: -100%;
+    width: 84%;
+  }
+  
+  .sidebar-container.open {
+    left: 0;
+  }
+}
