@@ -367,3 +367,69 @@
   from { transform: translateY(20px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
+
+/* ============================
+   SCROLLBAR - GLOBAL THEME
+   ============================ */
+* {
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: rgba(100, 255, 218, 0.3) rgba(2, 6, 23, 0.5); /* Firefox colors */
+}
+
+/* Chrome/Edge/Safari */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: rgba(2, 6, 23, 0.5); /* Dark navy track */
+  border-radius: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(100, 255, 218, 0.25); /* Teal translucent */
+  border-radius: 10px;
+  transition: background 0.2s ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 255, 218, 0.5);
+}
+
+/* ============================
+   SPECIFIC SCROLL AREAS TUNING
+   ============================ */
+
+/* Left / Right panel scrollbars (slightly wider) */
+.wallet-left::-webkit-scrollbar,
+.wallet-right::-webkit-scrollbar {
+  width: 10px;
+}
+
+/* Small inner scroll (e.g., card element) */
+.card-element-box::-webkit-scrollbar,
+.wallet-top-up-form input::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.card-element-box::-webkit-scrollbar-thumb,
+.wallet-top-up-form input::-webkit-scrollbar-thumb {
+  background: rgba(100, 255, 218, 0.2);
+}
+
+.card-element-box::-webkit-scrollbar-thumb:hover,
+.wallet-top-up-form input::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 255, 218, 0.4);
+}
+
+/* Transaction list */
+.wallet-transactions-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+/* Modal body */
+.wallet-modal-body::-webkit-scrollbar {
+  width: 8px;
+}

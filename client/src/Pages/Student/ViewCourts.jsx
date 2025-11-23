@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import './ViewCourts.css';
@@ -7,7 +8,14 @@ export default function ViewCourts() {
     const [courtsData, setCourtsData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [filters, setFilters] = useState({ sport: '', date: '', campus: '' });
-    const [reserving, setReserving] = useState(null); // Track which slot is being reserved
+    const [reserving, setReserving] = useState(null);
+    const [showConfirmModal, setShowConfirmModal] = useState(false);
+    const [showSuccessModal, setShowSuccessModal] = useState(false);
+    const [showErrorModal, setShowErrorModal] = useState(false);
+    const [showAccessDeniedModal, setShowAccessDeniedModal] = useState(false);
+    const [pendingReservation, setPendingReservation] = useState(null);
+    const [successData, setSuccessData] = useState(null);
+    const [errorMessage, setErrorMessage] = useState('');
     const navigate = useNavigate();
     const token = localStorage.getItem("token");
 
@@ -24,8 +32,7 @@ export default function ViewCourts() {
         } catch (err) {
             console.error("Error fetching courts:", err.response?.data || err.message);
             if (err.response?.status === 403 || err.response?.status === 401) {
-                alert("Access Denied: Student role required or session expired.");
-                navigate('/login');
+                setShowAccessDeniedModal(true);
             }
             setCourtsData([]);
         } finally {
@@ -37,21 +44,40 @@ export default function ViewCourts() {
         fetchCourts();
     }, [filters]);
 
+    // Lock body scroll when modals are open
+    useEffect(() => {
+        if (showConfirmModal || showSuccessModal || showErrorModal || showAccessDeniedModal) {
+            document.body.style.overflow = "hidden";
+        } else {
+            document.body.style.overflow = "auto";
+        }
+        return () => {
+            document.body.style.overflow = "auto";
+        };
+    }, [showConfirmModal, showSuccessModal, showErrorModal, showAccessDeniedModal]);
+
     const handleChange = (e) => {
         setFilters(prev => ({ ...prev, [e.target.name]: e.target.value }));
     };
 
-    const handleReserveSlot = async (courtId, slotId) => {
+    const handleReserveSlotClick = (courtId, slotId, courtName, slot) => {
+        setPendingReservation({ courtId, slotId, courtName, slot });
+        setShowConfirmModal(true);
+    };
+
+    const confirmReservation = async () => {
+        if (!pendingReservation) return;
+
+        const { courtId, slotId } = pendingReservation;
+        
         console.log('📤 Sending reservation request:');
         console.log('   CourtId:', courtId);
         console.log('   SlotId:', slotId);
         console.log('   SlotId type:', typeof slotId);
-        
-        if (!window.confirm("Are you sure you want to reserve this slot?")) {
-            return;
-        }
 
+        setShowConfirmModal(false);
         setReserving(`${courtId}-${slotId}`);
+        
         try {
             const res = await axios.post(
                 `/api/student/courts/${courtId}/slots/${slotId}/reserve`,
@@ -61,32 +87,54 @@ export default function ViewCourts() {
                 }
             );
             
-            alert(`Success! ${res.data.message}\nStudent: ${res.data.student}\nGUC ID: ${res.data.gucID}\nCourt: ${res.data.courtName}\nDate: ${new Date(res.data.slot.date).toLocaleDateString()}\nTime: ${res.data.slot.startTime} - ${res.data.slot.endTime}`);
+            setSuccessData(res.data);
+            setShowSuccessModal(true);
             
             // Refresh courts data to show updated availability
             fetchCourts();
         } catch (err) {
             console.error("Error reserving slot:", err.response?.data || err.message);
-            alert(err.response?.data?.message || "Failed to reserve slot. Please try again.");
+            setErrorMessage(err.response?.data?.message || "Failed to reserve slot. Please try again.");
+            setShowErrorModal(true);
         } finally {
             setReserving(null);
+            setPendingReservation(null);
         }
     };
 
-    const renderSlots = (courtId, availableSlots) => {
+    const cancelReservation = () => {
+        setShowConfirmModal(false);
+        setPendingReservation(null);
+    };
+
+    const closeSuccessModal = () => {
+        setShowSuccessModal(false);
+        setSuccessData(null);
+    };
+
+    const closeErrorModal = () => {
+        setShowErrorModal(false);
+        setErrorMessage('');
+    };
+
+    const handleAccessDeniedClose = () => {
+        setShowAccessDeniedModal(false);
+        navigate('/login');
+    };
+
+    const renderSlots = (courtId, courtName, availableSlots) => {
         if (Array.isArray(availableSlots)) {
             return availableSlots.length > 0 
                 ? availableSlots.map(slot => {
-                    // Debug: log the slot data
-                    console.log('Slot data:', slot);
+                    const slotId = slot.slotId || slot._id;
                     return (
                         <button
-                            key={slot.slotId || slot._id}
+                            key={slotId}
                             className="slot-tag available clickable"
-                            onClick={() => handleReserveSlot(courtId, slot.slotId || slot._id)}
-                            disabled={reserving === `${courtId}-${slot.slotId || slot._id}`}
+                            onClick={() => handleReserveSlotClick(courtId, slotId, courtName, slot)}
+                            disabled={reserving === `${courtId}-${slotId}`}
                         >
-                            {reserving === `${courtId}-${slot.slotId || slot._id}` 
+                            {reserving === `${courtId}-${slotId}` 
                                 ? "Reserving..." 
                                 : `${slot.startTime} - ${slot.endTime}`
                             }
@@ -100,22 +148,27 @@ export default function ViewCourts() {
                 ? dates.map(dateStr => (
                     <div key={dateStr} className="date-slot-group">
                         <strong className="date-label">{dateStr}</strong>
-                        {availableSlots[dateStr].available.length > 0 
-                            ? availableSlots[dateStr].available.map(slot => (
-                                <button
-                                    key={slot.slotId || slot._id}
-                                    className="slot-tag available clickable"
-                                    onClick={() => handleReserveSlot(courtId, slot.slotId || slot._id)}
-                                    disabled={reserving === `${courtId}-${slot.slotId || slot._id}`}
-                                >
-                                    {reserving === `${courtId}-${slot.slotId || slot._id}` 
-                                        ? "Reserving..." 
-                                        : `${slot.startTime} - ${slot.endTime}`
-                                    }
-                                </button>
-                            ))
-                            : <span className="slot-tag no-slots">No slots available.</span>
-                        }
+                        <div className="slots-container">
+                            {availableSlots[dateStr].available.length > 0 
+                                ? availableSlots[dateStr].available.map(slot => {
+                                    const slotId = slot.slotId || slot._id;
+                                    return (
+                                        <button
+                                            key={slotId}
+                                            className="slot-tag available clickable"
+                                            onClick={() => handleReserveSlotClick(courtId, slotId, courtName, slot)}
+                                            disabled={reserving === `${courtId}-${slotId}`}
+                                        >
+                                            {reserving === `${courtId}-${slotId}` 
+                                                ? "Reserving..." 
+                                                : `${slot.startTime} - ${slot.endTime}`
+                                            }
+                                        </button>
+                                    );
+                                })
+                                : <span className="slot-tag no-slots">No slots available.</span>
+                            }
+                        </div>
                     </div>
                 ))
                 : <p className="no-data-message">No upcoming court availability found.</p>;
@@ -174,7 +227,7 @@ export default function ViewCourts() {
                             <div className="court-slots">
                                 <span className="slots-label">Available Slots (Click to Reserve):</span>
                                 <div className="slots-container">
-                                    {renderSlots(court.courtId, court.availableSlots)}
+                                    {renderSlots(court.courtId, court.courtName, court.availableSlots)}
                                 </div>
                             </div>
                         </div>
@@ -182,6 +235,148 @@ export default function ViewCourts() {
                 </div>
             ) : (
                 <p className="no-data-message">No courts found matching the criteria.</p>
+            )}
+
+            {/* Confirmation Modal */}
+            {showConfirmModal && pendingReservation && createPortal(
+                <div className="modal-overlay" onClick={cancelReservation}>
+                    <div className="modal-container" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h3>Confirm Reservation</h3>
+                        </div>
+                        <div className="modal-body">
+                            <p>Are you sure you want to reserve this slot?</p>
+                            <div className="reservation-details">
+                                <div className="detail-row">
+                                    <span className="detail-key">Court:</span>
+                                    <span className="detail-val">{pendingReservation.courtName}</span>
+                                </div>
+                                {pendingReservation.slot && (
+                                    <>
+                                        <div className="detail-row">
+                                            <span className="detail-key">Time:</span>
+                                            <span className="detail-val">
+                                                {pendingReservation.slot.startTime} - {pendingReservation.slot.endTime}
+                                            </span>
+                                        </div>
+                                        {pendingReservation.slot.date && (
+                                            <div className="detail-row">
+                                                <span className="detail-key">Date:</span>
+                                                <span className="detail-val">
+                                                    {new Date(pendingReservation.slot.date).toLocaleDateString()}
+                                                </span>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                        <div className="modal-footer">
+                            <button className="modal-btn cancel" onClick={cancelReservation}>
+                                Cancel
+                            </button>
+                            <button className="modal-btn confirm" onClick={confirmReservation}>
+                                Confirm Reservation
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+
+            {/* Success Modal */}
+            {showSuccessModal && successData && createPortal(
+                <div className="modal-overlay" onClick={closeSuccessModal}>
+                    <div className="modal-container success" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <div className="success-icon">✓</div>
+                            <h3>Reservation Confirmed!</h3>
+                        </div>
+                        <div className="modal-body">
+                            <p className="success-message">{successData.message}</p>
+                            <div className="reservation-details">
+                                <div className="detail-row">
+                                    <span className="detail-key">Student:</span>
+                                    <span className="detail-val">{successData.student}</span>
+                                </div>
+                                <div className="detail-row">
+                                    <span className="detail-key">GUC ID:</span>
+                                    <span className="detail-val">{successData.gucID}</span>
+                                </div>
+                                <div className="detail-row">
+                                    <span className="detail-key">Court:</span>
+                                    <span className="detail-val">{successData.courtName}</span>
+                                </div>
+                                {successData.slot && (
+                                    <>
+                                        <div className="detail-row">
+                                            <span className="detail-key">Date:</span>
+                                            <span className="detail-val">
+                                                {new Date(successData.slot.date).toLocaleDateString()}
+                                            </span>
+                                        </div>
+                                        <div className="detail-row">
+                                            <span className="detail-key">Time:</span>
+                                            <span className="detail-val">
+                                                {successData.slot.startTime} - {successData.slot.endTime}
+                                            </span>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                        <div className="modal-footer">
+                            <button className="modal-btn confirm" onClick={closeSuccessModal}>
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+
+            {/* Error Modal */}
+            {showErrorModal && createPortal(
+                <div className="modal-overlay" onClick={closeErrorModal}>
+                    <div className="modal-container error" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <div className="error-icon">✕</div>
+                            <h3>Reservation Failed</h3>
+                        </div>
+                        <div className="modal-body">
+                            <p className="error-message">{errorMessage}</p>
+                        </div>
+                        <div className="modal-footer">
+                            <button className="modal-btn confirm" onClick={closeErrorModal}>
+                                OK
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+
+            {/* Access Denied Modal */}
+            {showAccessDeniedModal && createPortal(
+                <div className="modal-overlay" onClick={handleAccessDeniedClose}>
+                    <div className="modal-container error" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <div className="error-icon">⚠</div>
+                            <h3>Access Denied</h3>
+                        </div>
+                        <div className="modal-body">
+                            <p className="error-message">
+                                Student role required or your session has expired. Please log in again.
+                            </p>
+                        </div>
+                        <div className="modal-footer">
+                            <button className="modal-btn confirm" onClick={handleAccessDeniedClose}>
+                                Go to Login
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
             )}
         </div>
     );
