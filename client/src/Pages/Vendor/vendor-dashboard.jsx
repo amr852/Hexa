@@ -396,6 +396,7 @@ function VendorDashboard() {
   // -------------------------------
   return (
     <>
+      <Header />
       <div className="vendor-page">
         <div className="vendor-header">
           <div>

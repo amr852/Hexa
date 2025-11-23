@@ -21,10 +21,14 @@ const ManageVendorApplications = () => {
     setLoading(true);
     setError(null);
     try {
+      // This endpoint needs to be created on the backend
       const res = await axios.get(
         "http://localhost:3000/api/events-office/vendor-applications",
-        { headers: { Authorization: `Bearer ${token}` } }
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
       );
+      // Filter for pending applications on the client-side
       const pending = (res.data.applications || []).filter(
         (app) => app.status === "pending"
       );

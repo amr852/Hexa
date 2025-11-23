@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import Header from "../../components/Header";
 import "./TA-Dashboard.css";
 import {
   CalendarCheck,
@@ -60,6 +61,7 @@ function TADashboard() {
 
   return (
     <div className="eo-dashboard">
+      <Header />
       <main className="eo-content">
         <header className="eo-header">
           <h1>TA Dashboard</h1>

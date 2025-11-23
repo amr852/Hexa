@@ -11,151 +11,151 @@ try {
 const { email, password, firstName, lastName, gucId, companyName, role } = req.body;
 
 
-// --- Basic Validation --- 
-if (!email || !password) { 
-  return res.status(400).json({ message: "Email and password are required." }); 
-} 
+// --- Basic Validation ---  
+if (!email || !password) {  
+  return res.status(400).json({ message: "Email and password are required." });  
+}  
 
-// --- Check if user already exists --- 
-const existingUser = await User.findOne({ email: email.toLowerCase() }); 
-if (existingUser) { 
-  return res.status(409).json({ message: "An account with this email already exists." }); 
-} 
+// --- Check if user already exists ---  
+const existingUser = await User.findOne({ email: email.toLowerCase() });  
+if (existingUser) {  
+  return res.status(409).json({ message: "An account with this email already exists." });  
+}  
 
-// --- Hash the password --- 
-const salt = await bcrypt.genSalt(10); 
-const passwordHash = await bcrypt.hash(password, salt); 
+// --- Hash the password ---  
+const salt = await bcrypt.genSalt(10);  
+const passwordHash = await bcrypt.hash(password, salt);  
 
-let newUser; 
+let newUser;  
 
-// --- Vendor Signup Logic --- 
-if (companyName) { 
-  if (!req.files?.taxCard?.[0] || !req.files?.logo?.[0]) { 
-    return res.status(400).json({ message: "Both Tax Card and Logo are required for vendor signup." }); 
-  } 
+// --- Vendor Signup Logic ---  
+if (companyName) {  
+  if (!req.files?.taxCard?.[0] || !req.files?.logo?.[0]) {  
+    return res.status(400).json({ message: "Both Tax Card and Logo are required for vendor signup." });  
+  }  
 
-  // Upload files to Cloudinary 
-  const taxCardFile = req.files?.taxCard?.[0]; 
-  const logoFile = req.files?.logo?.[0]; 
+  // Upload files to Cloudinary  
+  const taxCardFile = req.files?.taxCard?.[0];  
+  const logoFile = req.files?.logo?.[0];  
 
-  const taxCardBase64 = `data:${taxCardFile.mimetype};base64,${taxCardFile.buffer.toString('base64')}`; 
-  const logoBase64 = `data:${logoFile.mimetype};base64,${logoFile.buffer.toString('base64')}`; 
+  const taxCardBase64 = `data:${taxCardFile.mimetype};base64,${taxCardFile.buffer.toString('base64')}`;  
+  const logoBase64 = `data:${logoFile.mimetype};base64,${logoFile.buffer.toString('base64')}`;  
 
-  const taxCardUpload = await cloudinary.uploader.upload(taxCardBase64, { folder: "vendors/taxCards" }); 
-  const logoUpload = await cloudinary.uploader.upload(logoBase64, { folder: "vendors/logos" }); 
+  const taxCardUpload = await cloudinary.uploader.upload(taxCardBase64, { folder: "vendors/taxCards" });  
+  const logoUpload = await cloudinary.uploader.upload(logoBase64, { folder: "vendors/logos" });  
 
-  newUser = new User({ 
-    email: email.toLowerCase(), 
-    passwordHash, 
-    role: "vendor", 
-    vendorProfile: { 
-      companyName, 
-      taxCard: taxCardUpload.secure_url, 
-      logo: logoUpload.secure_url, 
-    }, 
-    verified: true, 
-  }); 
+  newUser = new User({  
+    email: email.toLowerCase(),  
+    passwordHash,  
+    role: "vendor",  
+    vendorProfile: {  
+      companyName,  
+      taxCard: taxCardUpload.secure_url,  
+      logo: logoUpload.secure_url,  
+    },  
+    verified: true,  
+  });  
 
-  await newUser.save(); 
+  await newUser.save();  
 
-  // --- Save documents in Document collection --- 
-  const taxCardDoc = new Document({ 
-    ownerModel: "User", 
-    owner: newUser._id, 
-    filename: taxCardFile.originalname, 
-    url: taxCardUpload.secure_url, 
-    mimeType: taxCardFile.mimetype, 
-    meta: { cloudinaryId: taxCardUpload.public_id }, 
-  }); 
+  // --- Save documents in Document collection ---  
+  const taxCardDoc = new Document({  
+    ownerModel: "User",  
+    owner: newUser._id,  
+    filename: taxCardFile.originalname,  
+    url: taxCardUpload.secure_url,  
+    mimeType: taxCardFile.mimetype,  
+    meta: { cloudinaryId: taxCardUpload.public_id },  
+  });  
 
-  const logoDoc = new Document({ 
-    ownerModel: "User", 
-    owner: newUser._id, 
-    filename: logoFile.originalname, 
-    url: logoUpload.secure_url, 
-    mimeType: logoFile.mimetype, 
-    meta: { cloudinaryId: logoUpload.public_id }, 
-  }); 
+  const logoDoc = new Document({  
+    ownerModel: "User",  
+    owner: newUser._id,  
+    filename: logoFile.originalname,  
+    url: logoUpload.secure_url,  
+    mimeType: logoFile.mimetype,  
+    meta: { cloudinaryId: logoUpload.public_id },  
+  });  
 
-  await taxCardDoc.save(); 
-  await logoDoc.save(); 
+  await taxCardDoc.save();  
+  await logoDoc.save();  
 
-} else if (gucId && firstName && lastName) { 
-  // --- GUC Member Signup Logic --- 
-  if (role === "student" && email.endsWith("@student.guc.edu.eg")) { 
-    newUser = new User({ 
-      email: email.toLowerCase(), 
-      passwordHash, 
-      firstName, 
-      lastName, 
-      gucId, 
-      role: "student", 
-      verified: false, 
-    }); 
-  } else if (role !== "student" && email.endsWith("@guc.edu.eg")) { 
-    newUser = new User({ 
-      email: email.toLowerCase(), 
-      passwordHash, 
-      firstName, 
-      lastName, 
-      gucId, 
-      role: "pending", 
-      verified: false, 
-    }); 
-  } else { 
-    return res.status(400).json({ message: "Invalid Email Format" }); 
-  } 
-} else { 
-  return res.status(400).json({ 
-    message: "Invalid signup data. Provide either company name (for vendors) or GUC ID, first name, and last name (for GUC users)." 
-  }); 
-} 
+} else if (gucId && firstName && lastName) {  
+  // --- GUC Member Signup Logic ---  
+  if (role === "student" && email.endsWith("@student.guc.edu.eg")) {  
+    newUser = new User({  
+      email: email.toLowerCase(),  
+      passwordHash,  
+      firstName,  
+      lastName,  
+      gucId,  
+      role: "student",  
+      verified: false,  
+    });  
+  } else if (role !== "student" && email.endsWith("@guc.edu.eg")) {  
+    newUser = new User({  
+      email: email.toLowerCase(),  
+      passwordHash,  
+      firstName,  
+      lastName,  
+      gucId,  
+      role: "pending",  
+      verified: false,  
+    });  
+  } else {  
+    return res.status(400).json({ message: "Invalid Email Format" });  
+  }  
+} else {  
+  return res.status(400).json({  
+    message: "Invalid signup data. Provide either company name (for vendors) or GUC ID, first name, and last name (for GUC users)."  
+  });  
+}  
 
-// --- Handle pending GUC users --- 
-if (newUser.role === 'pending') { 
-  await newUser.save(); 
-  newUser.passwordHash = undefined; 
-  return res.status(201).json({ 
-    message: "Registration successful! Your account is now pending admin review and approval.", 
-    user: newUser, 
-  }); 
-} 
+// --- Handle pending GUC users ---  
+if (newUser.role === 'pending') {  
+  await newUser.save();  
+  newUser.passwordHash = undefined;  
+  return res.status(201).json({  
+    message: "Registration successful! Your account is now pending admin review and approval.",  
+    user: newUser,  
+  });  
+}  
 
-// --- Handle unverified GUC users --- 
-if (!newUser.verified) { 
-  const verificationToken = crypto.randomBytes(32).toString("hex"); 
-  newUser.emailVerificationToken = verificationToken; 
-  newUser.emailVerificationTokenExpires = Date.now() + 3600000; 
+// --- Handle unverified GUC users ---  
+if (!newUser.verified) {  
+  const verificationToken = crypto.randomBytes(32).toString("hex");  
+  newUser.emailVerificationToken = verificationToken;  
+  newUser.emailVerificationTokenExpires = Date.now() + 3600000;  
 
-  await newUser.save(); 
+  await newUser.save();  
 
-  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173'; 
-  const verificationUrl = `${frontendUrl}/verify-email/${verificationToken}`; 
-  const emailHtml = `<h3>Hello ${newUser.firstName},</h3> 
-    <p>Thank you for registering for the GUC Portal.</p> 
-    <p>Your role is: <b>${newUser.role}</b></p> 
-    <p>Please click the link below to verify your email address and activate your account:</p> 
-    <p><a href="${verificationUrl}">${verificationUrl}</a></p> 
-    <br /> 
-    <p>Best Regards,<br>Hexa Team</p>`; 
+  const frontendUrl = process.env.FRONTEND_URL || '[http://localhost:5173](http://localhost:5173)';  
+  const verificationUrl = `${frontendUrl}/verify-email/${verificationToken}`;  
+  const emailHtml = `<h3>Hello ${newUser.firstName},</h3>  
+    <p>Thank you for registering for the GUC Portal.</p>  
+    <p>Your role is: <b>${newUser.role}</b></p>  
+    <p>Please click the link below to verify your email address and activate your account:</p>  
+    <p><a href="${verificationUrl}">${verificationUrl}</a></p>  
+    <br />  
+    <p>Best Regards,<br>Hexa Team</p>`;  
 
-  await sendEmail(newUser.email, "Verify Your Email for GUC Portal", emailHtml); 
+  await sendEmail(newUser.email, "Verify Your Email for GUC Portal", emailHtml);  
 
-  newUser.passwordHash = undefined; 
-  return res.status(201).json({ 
-    message: "Registration successful! Please check your email to verify your account.", 
-    user: newUser, 
-  }); 
-} 
+  newUser.passwordHash = undefined;  
+  return res.status(201).json({  
+    message: "Registration successful! Please check your email to verify your account.",  
+    user: newUser,  
+  });  
+}  
 
-// --- Save verified vendor (if not saved yet) --- 
-if (!newUser._id) await newUser.save(); 
-newUser.passwordHash = undefined; 
+// --- Save verified vendor (if not saved yet) ---  
+if (!newUser._id) await newUser.save();  
+newUser.passwordHash = undefined;  
 
-res.status(201).json({ 
-  message: "✅ User registered successfully. You can now log in.", 
-  user: newUser, 
-}); 
+res.status(201).json({  
+  message: "✅ User registered successfully. You can now log in.",  
+  user: newUser,  
+});  
 
 
 } catch (error) {
@@ -181,7 +181,7 @@ export const login = async (req, res, next) => {
       return res.status(403).json({ message: "Your account has been blocked" });
     }
 
-    // --- Compare password (Using the 'main' branch's version) ---
+    // --- Compare password ---
     const isMatch = await bcrypt.compare(password, user.passwordHash);
     if (!isMatch) return res.status(400).json({ message: "❌ Invalid credentials." });
 

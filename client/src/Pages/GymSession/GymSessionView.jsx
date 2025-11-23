@@ -1,7 +1,6 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState } from "react";
 import "./GymSessionView.css";
 import { useNavigate } from 'react-router-dom';
-import Header from "../../components/Header"; // Import the Header
 
 const API_BASE_URL = "http://localhost:3000/api/gym-sessions";
 
@@ -25,11 +24,13 @@ function SessionRegistrationView() {
   const [successMessage, setSuccessMessage] = useState(null);
   const [actionLoading, setActionLoading] = useState({});
 
+  // Get auth details from localStorage
   const token = typeof localStorage !== 'undefined' ? localStorage.getItem("token") : null;
   const user = typeof localStorage !== 'undefined' ? JSON.parse(localStorage.getItem("user")) || {} : {};
   const currentUserId = user?._id || (typeof localStorage !== 'undefined' ? localStorage.getItem("userId") : null);
 
-  const fetchSessions = useCallback(async () => {
+  // Fetch all sessions
+  const fetchSessions = async () => {
     if (!token) {
       setLoading(false);
       return;
@@ -52,12 +53,13 @@ function SessionRegistrationView() {
     } finally {
       setLoading(false);
     }
-  }, [token]); // Added token dependency
+  };
 
   useEffect(() => {
     fetchSessions();
-  }, [fetchSessions]); // fetchSessions is now memoized
+  }, []);
 
+  // Register for a session
   const handleRegister = async (sessionId) => {
     if (!token) return;
     setError(null);
@@ -83,6 +85,7 @@ function SessionRegistrationView() {
     }
   };
 
+  // Cancel attendance
   const handleCancelAttendance = async (sessionId) => {
     if (!token) return;
     setError(null);
@@ -108,8 +111,31 @@ function SessionRegistrationView() {
     }
   };
 
+  // Not authenticated
+  if (!token) {
+    return (
+      <div className="session-dashboard">
+        <div className="message-box">
+          <h2>Authentication Required</h2>
+          <p>Please log in to view and register for gym sessions.</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="session-dashboard">
+        <div className="loader">
+          <div className="loader-spinner"></div>
+          <p className="loader-text">Loading gym sessions...</p>
+        </div>
+      </div>
+    );
+  }
   const handleBackNavigation = () => {
-    // Navigate to the appropriate dashboard based on user role
+    // Navigate to the appropriate dashboard based on user role for a more reliable UX
     switch (user.role) {
       case 'admin':
         navigate('/admin');
@@ -118,7 +144,7 @@ function SessionRegistrationView() {
         navigate('/eventsofficedashboard');
         break;
       case 'professor':
-        navigate('/professor/dashboard'); // Corrected path
+        navigate('/professor-dashboard');
         break;
       case 'student':
         navigate('/student-dashboard');
@@ -133,115 +159,90 @@ function SessionRegistrationView() {
         navigate('/staff-dashboard');
         break;
       default:
+        // Fallback for other roles or if history is preferred
         navigate(-1);
     }
   };
 
-  // Not authenticated
-  if (!token) {
-    return (
-      <div className="gs-view-container">
-        <Header />
-        <div className="gs-view-messagebox">
-          <h2>Authentication Required</h2>
-          <p>Please log in to view and register for gym sessions.</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Loading state
-  if (loading) {
-    return (
-      <div className="gs-view-container">
-        <Header />
-        <div className="loader">
-          <div className="loader-spinner"></div>
-          <p className="loader-text">Loading gym sessions...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="gs-view-container">
-      <Header />
-      <div className="gs-view-content">
-        <button 
-          className="gs-view-backbtn" 
+    <div className="session-dashboard">
+      <button 
+          className="events-back-button" 
           onClick={handleBackNavigation}
           aria-label="Go back"
         >
           ← Back
         </button>
-        
-        <h1 className="gs-view-title">Gym Sessions</h1>
+      
+      <h1>Gym Sessions</h1>
 
-        {successMessage && (
-          <div className="gs-view-success">
-            ✓ {successMessage}
-          </div>
-        )}
+      {/* Success Message */}
+      {successMessage && (
+        <div className="message-success">
+          ✓ {successMessage}
+        </div>
+      )}
 
-        {error && (
-          <div className="gs-view-error">
-            ✗ {error}
-          </div>
-        )}
+      {/* Error Message */}
+      {error && (
+        <div className="message-error">
+          ✗ {error}
+        </div>
+      )}
 
-        {sessions.length === 0 ? (
-          <div className="gs-view-messagebox">
-            <p>No gym sessions available at the moment.</p>
-          </div>
-        ) : (
-          <div className="gs-view-list">
-            {sessions.map((session) => {
-              const attendees = session.attendees || [];
-              const isRegistered = attendees.some(a => 
-                typeof a === 'string' ? a === currentUserId : a._id === currentUserId
-              );
-              const isFull = attendees.length >= session.maxParticipants;
-              const isLoading = actionLoading[session._id];
-              const { date, time } = formatDateTime(session.date, session.time);
+      {/* Sessions List */}
+      {sessions.length === 0 ? (
+        <div className="message-box">
+          <p>No gym sessions available at the moment.</p>
+        </div>
+      ) : (
+        <div className="sessions-list">
+          {sessions.map((session) => {
+            const attendees = session.attendees || [];
+            const isRegistered = attendees.some(a => 
+              typeof a === 'string' ? a === currentUserId : a._id === currentUserId
+            );
+            const isFull = attendees.length >= session.maxParticipants;
+            const isLoading = actionLoading[session._id];
+            const { date, time } = formatDateTime(session.date, session.time);
 
-              return (
-                <div key={session._id} className={`gs-view-card ${isRegistered ? 'registered' : ''}`}>
-                  <div className="gs-view-card-header">
-                    <div>
-                      <h3>{session.type}</h3>
-                      <div className="gs-view-card-info">
-                        <p>📅 Date: {date}</p>
-                        <p>🕐 Time: {time}</p>
-                        <p>⏱️ Duration: {session.duration} minutes</p>
-                      </div>
-                    </div>
-                    <div className="gs-view-header-right">
-                      <div className={`gs-view-participants ${isFull ? 'full' : 'available'}`}>
-                        {attendees.length} / {session.maxParticipants} participants
-                      </div>
-                      {isRegistered && (
-                        <div className="gs-view-registered-text">
-                          ✓ You're registered
-                        </div>
-                      )}
+            return (
+              <div key={session._id} className={`session-card ${isRegistered ? 'registered' : ''}`}>
+                <div className="session-card-header">
+                  <div>
+                    <h3>{session.type}</h3>
+                    <div className="session-card-info">
+                      <p>📅 Date: {date}</p>
+                      <p>🕐 Time: {time}</p>
+                      <p>⏱️ Duration: {session.duration} minutes</p>
                     </div>
                   </div>
-
-                  <div className="gs-view-card-footer">
-                    <button
-                      className={`session-btn ${isRegistered ? 'cancel' : isFull ? 'disabled' : 'register'}`}
-                      onClick={() => isRegistered ? handleCancelAttendance(session._id) : handleRegister(session._id)}
-                      disabled={isLoading || (isFull && !isRegistered)} // Can still cancel if full
-                    >
-                      {isLoading ? (isRegistered ? 'Canceling...' : 'Registering...') : (isRegistered ? 'Cancel Registration' : isFull ? 'Fully Booked' : 'Register Now')}
-                    </button>
+                  <div>
+                    <div className={`session-card-participants ${isFull ? 'full' : 'available'}`}>
+                      {attendees.length} / {session.maxParticipants} participants
+                    </div>
+                    {isRegistered && (
+                      <div className="text-green-600 font-semibold text-sm mt-2">
+                        ✓ You're registered
+                      </div>
+                    )}
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+
+                <div className="mt-4">
+                  <button
+                    className={`session-btn ${isRegistered ? 'cancel' : isFull ? 'disabled' : 'register'}`}
+                    onClick={() => isRegistered ? handleCancelAttendance(session._id) : handleRegister(session._id)}
+                    disabled={isLoading || isFull}
+                  >
+                    {isLoading ? (isRegistered ? 'Canceling...' : 'Registering...') : (isRegistered ? 'Cancel Registration' : isFull ? 'Fully Booked' : 'Register Now')}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

@@ -390,7 +390,6 @@ body {
   padding: 0 2.5rem 3.5rem 2.5rem;
   box-sizing: border-box;
   padding-top: 100px;
-  /* Pushed down below the fixed topbar */
 }
 
 /* === HERO / BANNER === */
@@ -471,10 +470,9 @@ body {
   display: flex;
   justify-self: end;
   gap: 1.2rem;
-  /* align-items: center; <-- This was removed in the JSX, but we'll remove it here too for consistency */
 }
 
-/* === STAT TILE FIX === */
+/* === STAT TILE === */
 .pd-stat {
   background: rgba(255, 255, 255, 0.03);
   padding: 0.8rem 1rem;
@@ -484,7 +482,6 @@ body {
   box-sizing: border-box;
   border: 1px solid rgba(100, 255, 218, 0.06);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-  /* ADD THESE 3 LINES to center content vertically */
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -538,6 +535,11 @@ body {
   color: var(--accent);
   font-weight: 700;
   cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pd-linkbtn:hover {
+  text-decoration: underline;
 }
 
 /* event list */
@@ -617,17 +619,27 @@ body {
   background: rgba(255, 0, 0, 0.04);
 }
 
-/* modal styles */
+/* Replace the existing .event-modal-overlay block with this: */
 .event-modal-overlay {
   position: fixed;
-  inset: 0;
+  /* Use explicit dimensions instead of inset: 0 */
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.7);
+  
+  /* Darker background for better contrast */
+  background: rgba(0, 0, 0, 0.8);
   backdrop-filter: blur(5px);
-  z-index: 140;
+  
+  /* Ultra-high z-index to sit above sidebar (z-130) and topbar (z-110) */
+  z-index: 99999 !important; 
   padding: 1rem;
+  box-sizing: border-box;
   animation: fadeIn 0.2s ease-out;
 }
 
@@ -722,58 +734,7 @@ body {
   border-color: rgba(255, 255, 255, 0.4);
 }
 
-/* responsive */
-@media (max-width: 980px) {
-  .pd-hero-content {
-    grid-template-columns: 1fr;
-    padding: 2.4rem 1.25rem;
-    text-align: center;
-  }
-
-  .pd-hero-left {
-    text-align: center;
-  }
-
-  .pd-hero {
-    min-height: 46vh;
-    margin-top: 18px;
-    border-radius: 10px;
-  }
-
-  .pd-hero-stats {
-    justify-self: center;
-    flex-wrap: wrap;
-    gap: 0.9rem;
-    margin-top: 1rem;
-    justify-content: center;
-  }
-
-  .pd-columns {
-    grid-template-columns: 1fr;
-    padding: 0 1rem;
-    gap: 1rem;
-  }
-
-  .pd-sidebar {
-    top: 0;
-    height: 100vh;
-    left: -100%;
-    width: 84%;
-  }
-
-  .pd-sidebar.open {
-    left: 0;
-  }
-
-  .pd-main {
-    padding: 0 1rem 2rem 1rem;
-    padding-top: 80px;
-  }
-}
-
-/* === ADDED: STYLES FOR WALLET MODAL === */
-
-/* Primary action button (for forms, etc.) */
+/* Primary action button */
 .event-primary-btn {
   background: var(--accent);
   color: #0a192f;
@@ -876,7 +837,6 @@ body {
   color: var(--muted);
 }
 
-/* Re-theme Stripe element box */
 .wallet-card-element {
   border: 1px solid rgba(100, 255, 218, 0.2);
   border-radius: 8px;
@@ -897,7 +857,6 @@ body {
   flex-direction: column;
   gap: 0.5rem;
   max-height: 45vh;
-  /* Give list a max height */
   overflow-y: auto;
   padding-right: 0.5rem;
 }
@@ -915,12 +874,10 @@ body {
 .wallet-transaction-item.deposit,
 .wallet-transaction-item.refund {
   border-left-color: #38a169;
-  /* Keep green for deposit */
 }
 
 .wallet-transaction-item.withdrawal {
   border-left-color: #e53e3e;
-  /* Keep red for withdrawal */
 }
 
 .wallet-transaction-details {
@@ -1039,8 +996,6 @@ body {
     padding-top: 80px;
   }
 
-/* Responsive Wallet */
-@media (max-width: 800px) {
   .wallet-grid-layout {
     grid-template-columns: 1fr;
   }
@@ -1067,6 +1022,4 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent); /* Brighter on hover */
-    /* Adjust height for smaller screens */
-  }
 }

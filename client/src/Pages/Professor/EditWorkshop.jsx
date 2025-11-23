@@ -1,114 +1,60 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useParams, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import "./EditWorkshop.css";
+import "./EditWorkshop.css"; 
 
 export default function EditWorkshop() {
   const { id } = useParams();
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
+  const [form, setForm] = useState(null);
 
-  const [form, setForm] = useState({
-    title: "",
-    description: "",
-    agenda: "",
-    startDate: "",
-    startTime: "",
-    endDate: "",
-    endTime: "",
-    location: { campus: "GUC Cairo", room: "" },
-    capacity: "",
-    registrationDeadline: "",
-    faculty: [],
-    professors: [],
-    budget: "",
-    fundingSource: "GUC",
-    resources: "",
-  });
-
-  const [professorList, setProfessorList] = useState([]);
-  const faculties = ["MET", "IET", "EMS", "ARCH", "CIVIL", "PHARMA", "DENTISTRY", "MNGMNT", "BI"];
-
-  // Fetch professors
   useEffect(() => {
-    const fetchProfessors = async () => {
-      try {
-        const res = await axios.get("http://localhost:3000/api/users/professors", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setProfessorList(res.data || []);
-      } catch (err) {
-        console.error("Error fetching professors:", err);
-        toast.error("Failed to load professors list");
-      }
-    };
-    fetchProfessors();
-  }, [token]);
-
-  // Fetch workshop details
-  useEffect(() => {
-    const fetchWorkshop = async () => {
-      try {
-        const res = await axios.get(`http://localhost:3000/api/professor/workshops/${id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const w = res.data.workshop;
-
+    axios
+      .get(`http://localhost:3000/api/professor/workshops/${id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .then((res) => {
+        const workshop = res.data.workshop;
         setForm({
-          title: w.title || "",
-          description: w.description || "",
-          agenda: w.meta?.agenda || "",
-          startDate: w.startDate?.slice(0, 10) || "",
-          startTime: w.meta?.startTime || "",
-          endDate: w.endDate?.slice(0, 10) || "",
-          endTime: w.meta?.endTime || "",
+          title: workshop.title || "",
+          description: workshop.description || "",
+          agenda: workshop.meta?.agenda || "",
+          startDate: workshop.startDate?.slice(0, 10) || "",
+          startTime: workshop.meta?.startTime || "",
+          endDate: workshop.endDate?.slice(0, 10) || "",
+          endTime: workshop.meta?.endTime || "",
           location: {
-            campus: w.location?.campus || "GUC Cairo",
-            room: w.location?.room || "",
+            campus: workshop.location?.campus || "GUC Cairo",
+            room: workshop.location?.room || "",
           },
-          capacity: w.capacity || "",
-          registrationDeadline: w.meta?.registrationDeadline?.slice(0, 10) || "",
-          faculty: w.meta?.faculty || [],
-          professors: w.meta?.professors || [],
-          budget: w.meta?.budget || "",
-          fundingSource: w.meta?.fundingSource || "GUC",
-          resources: w.meta?.resources || "",
+          capacity: workshop.capacity || "",
+          registrationDeadline: workshop.meta?.registrationDeadline?.slice(0, 10) || "",
+          faculty: workshop.meta?.faculty || "",
+          professors: (workshop.meta?.professors || []).join(", "),
+          budget: workshop.meta?.budget || "",
+          fundingSource: workshop.meta?.fundingSource || "GUC",
+          resources: workshop.meta?.resources || "",
         });
-      } catch (err) {
-        console.error("Error loading workshop:", err);
-        toast.error("Failed to load workshop details");
-      }
-    };
-    fetchWorkshop();
+      })
+      .catch((err) => console.error("Error loading workshop:", err));
   }, [id, token]);
 
-  // Form handler
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
+  if (!form) return <p className="loading-text">Loading workshop data...</p>;
 
+  const handleChange = (e) => {
+    const { name, value } = e.target;
     if (name.startsWith("location.")) {
       const field = name.split(".")[1];
       setForm((prev) => ({
         ...prev,
         location: { ...prev.location, [field]: value },
       }));
-    } else if (name === "faculty") {
-      const updated = checked
-        ? [...form.faculty, value]
-        : form.faculty.filter((f) => f !== value);
-      setForm((prev) => ({ ...prev, faculty: updated }));
-    } else if (name === "professors") {
-      const updated = checked
-        ? [...form.professors, value]
-        : form.professors.filter((id) => id !== value);
-      setForm((prev) => ({ ...prev, professors: updated }));
     } else {
       setForm((prev) => ({ ...prev, [name]: value }));
     }
   };
 
-  // Submit handler
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
@@ -116,6 +62,7 @@ export default function EditWorkshop() {
         ...form,
         startDate: `${form.startDate}T${form.startTime}:00`,
         endDate: `${form.endDate}T${form.endTime}:00`,
+        professors: form.professors.split(",").map((p) => p.trim()),
       };
 
       await axios.put(
@@ -124,134 +71,81 @@ export default function EditWorkshop() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      toast.success("Workshop updated successfully!", { position: "top-center" });
-      setTimeout(() => navigate("/professor/workshops"), 1500);
+      alert("✅ Workshop updated successfully!");
+      navigate("/professor/workshops");
     } catch (err) {
       console.error("Error updating workshop:", err);
-      toast.error(err.response?.data?.message || "Failed to update workshop", {
-        position: "top-center",
-      });
+      alert("❌ Failed to update workshop");
     }
   };
 
   return (
-    <div className="createworkshopdark-container">
-      <div className="createworkshopdark-card">
-        <button
-          className="createworkshopdark-backbtn"
-          onClick={() => navigate("/professor/workshops")}
-        >
-          ← Back to My Workshops
-        </button>
+    <div className="editworkshop-container">
+      <div className="editworkshop-card">
+        {/* Back Button*/}
+      <button
+        className="back-btn"
+        onClick={() => navigate("/professor/workshops")}
+      >
+        ← Back to My Workshops
+      </button>
+        <h2 className="editworkshop-title">Edit Workshop</h2>
+        <form className="editworkshop-form" onSubmit={handleSubmit}>
+          <label>Workshop Title</label>
+          <input name="title" value={form.title} onChange={handleChange} required />
 
-        <h2 className="createworkshopdark-title">Edit Workshop</h2>
+          <label>Description</label>
+          <textarea name="description" value={form.description} onChange={handleChange} required />
 
-        <form className="createworkshopdark-form" onSubmit={handleSubmit}>
-          {/* LEFT COLUMN */}
-          <div className="createworkshopdark-column">
-            <h3 className="createworkshopdark-sectiontitle">Workshop Info</h3>
+          <label>Agenda / Topics</label>
+          <textarea name="agenda" value={form.agenda} onChange={handleChange} required />
 
-            <input name="title" placeholder="Workshop Title" value={form.title} onChange={handleChange} required />
-            <textarea name="description" placeholder="Short Description" value={form.description} onChange={handleChange} required />
-            <textarea name="agenda" placeholder="Agenda / Topics" value={form.agenda} onChange={handleChange} required />
+          <label>Start Date</label>
+          <input type="date" name="startDate" value={form.startDate} onChange={handleChange} required />
 
-            <h3 className="createworkshopdark-sectiontitle">Schedule</h3>
+          <label>Start Time</label>
+          <input type="time" name="startTime" value={form.startTime} onChange={handleChange} required />
 
-            <div className="createworkshopdark-row">
-              <div>
-                <label>Start Date</label>
-                <input type="date" name="startDate" value={form.startDate} onChange={handleChange} required />
-              </div>
-              <div>
-                <label>Start Time</label>
-                <input type="time" name="startTime" value={form.startTime} onChange={handleChange} required />
-              </div>
-            </div>
+          <label>End Date</label>
+          <input type="date" name="endDate" value={form.endDate} onChange={handleChange} required />
 
-            <div className="createworkshopdark-row">
-              <div>
-                <label>End Date</label>
-                <input type="date" name="endDate" value={form.endDate} onChange={handleChange} required />
-              </div>
-              <div>
-                <label>End Time</label>
-                <input type="time" name="endTime" value={form.endTime} onChange={handleChange} required />
-              </div>
-            </div>
+          <label>End Time</label>
+          <input type="time" name="endTime" value={form.endTime} onChange={handleChange} required />
 
-            <label>Registration Deadline</label>
-            <input type="date" name="registrationDeadline" value={form.registrationDeadline} onChange={handleChange} required />
-          </div>
+          <label>Campus</label>
+          <select name="location.campus" value={form.location.campus} onChange={handleChange}>
+            <option value="GUC Cairo">GUC Cairo</option>
+            <option value="GUC Berlin">GUC Berlin</option>
+          </select>
 
-          {/* RIGHT COLUMN */}
-          <div className="createworkshopdark-column">
-            <h3 className="createworkshopdark-sectiontitle">Logistics</h3>
+          <label>Room / Hall</label>
+          <input name="location.room" value={form.location.room} onChange={handleChange} />
 
-            <label>Campus</label>
-            <select name="location.campus" value={form.location.campus} onChange={handleChange}>
-              <option value="GUC Cairo">GUC Cairo</option>
-              <option value="GUC Berlin">GUC Berlin</option>
-            </select>
+          <label>Capacity</label>
+          <input type="number" name="capacity" value={form.capacity} onChange={handleChange} required />
 
-            <label>Room / Hall</label>
-            <select name="location.room" value={form.location.room} onChange={handleChange} required>
-              <option value="">Select Room / Hall</option>
-              {Array.from({ length: 20 }, (_, i) => (
-                <option key={i} value={`H${i + 1}`}>H{i + 1}</option>
-              ))}
-            </select>
+          <label>Registration Deadline</label>
+          <input type="date" name="registrationDeadline" value={form.registrationDeadline} onChange={handleChange} required />
 
-            <input type="number" name="capacity" placeholder="Capacity" value={form.capacity} onChange={handleChange} required />
+          <label>Faculty</label>
+          <input name="faculty" value={form.faculty} onChange={handleChange} required />
 
-            <h3 className="createworkshopdark-sectiontitle">Management</h3>
+          <label>Professors (comma separated)</label>
+          <input name="professors" value={form.professors} onChange={handleChange} required />
 
-            <label>Faculties</label>
-            <div className="faculty-checkboxes">
-              {faculties.map((f) => (
-                <label key={f} className="faculty-item">
-                  <input type="checkbox" name="faculty" value={f} checked={form.faculty.includes(f)} onChange={handleChange} />
-                  {f}
-                </label>
-              ))}
-            </div>
+          <label>Budget</label>
+          <input type="number" name="budget" value={form.budget} onChange={handleChange} />
 
-            <label>Professors</label>
-            <div className="faculty-checkboxes">
-              {professorList.length > 0 ? (
-                professorList.map((prof) => (
-                  <label key={prof._id} className="faculty-item">
-                    <input
-                      type="checkbox"
-                      name="professors"
-                      value={prof._id}
-                      checked={form.professors.includes(prof._id)}
-                      onChange={handleChange}
-                    />
-                    {prof.name || `${prof.firstName} ${prof.lastName}`}
-                  </label>
-                ))
-              ) : (
-                <p className="loading-professors">Loading professors...</p>
-              )}
-            </div>
+          <label>Funding Source</label>
+          <select name="fundingSource" value={form.fundingSource} onChange={handleChange}>
+            <option value="GUC">GUC</option>
+            <option value="external">External</option>
+          </select>
 
-            <input type="number" name="budget" placeholder="Budget" value={form.budget} onChange={handleChange} />
+          <label>Resources / Equipment</label>
+          <textarea name="resources" value={form.resources} onChange={handleChange} />
 
-            <label>Funding Source</label>
-            <select name="fundingSource" value={form.fundingSource} onChange={handleChange}>
-              <option value="GUC">GUC</option>
-              <option value="external">External</option>
-            </select>
-
-            <textarea name="resources" placeholder="Resources / Equipment" value={form.resources} onChange={handleChange} />
-          </div>
-
-          {/* FOOTER BUTTON */}
-          <div className="createworkshopdark-footer">
-            <button type="submit" className="createworkshopdark-createbtn">
-              💾 Save Changes
-            </button>
-          </div>
+          <button type="submit" className="save-btn">Save Changes</button>
         </form>
       </div>
     </div>

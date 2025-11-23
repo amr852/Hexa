@@ -3,13 +3,13 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
-// Route Guards (from Main)
+// Route Guards
 import AdminRoute from "./components/AdminRoute.jsx";
 import ProfessorRoute from "./components/ProfessorRoute.jsx";
 import ViewParticipants from "./Pages/Professor/ViewParticipants.jsx";
 import AccessDenied from "./components/AccessDenied.jsx";
 
-// Auth Pages (from Main)
+// Auth Pages
 import Signup from "./Pages/Signup.jsx";
 import Login from "./Pages/Login.jsx";
 import ForgotPassword from "./Pages/ForgotPassword.jsx";
@@ -17,22 +17,17 @@ import ResetPassword from "./Pages/ResetPassword.jsx";
 import VerifyEmail from "./pages/VerifyEmail.jsx";
 import AccountNotVerified from "./pages/AccountNotVerified.jsx";
 
-// Dashboards (from Main)
+// Dashboards
 import AdminDashboard from "./Pages/Admin/AdminDashboard.jsx";
 import AdminDashboard2 from "./Pages/Admin/Admin-Dashboard.jsx";
-// Old ProfessorDashboard (ProfessorDashBoard) is no longer directly used
+import ProfessorDashBoard from "./Pages/Professor/ProfessorDashboard.jsx";
 import StudentDashboard from "./Pages/Student/StudentDashboard.jsx";
 import TADashboard from "./Pages/TA/TA-Dashboard.jsx";
 import StaffDashboard from "./Pages/Staff/Staff-Dashboard.jsx";
 import VendorDashboard from "./Pages/Vendor/vendor-dashboard";
 import EventsOfficeDashboard from "./Pages/Event/EventsOfficeDashboard.jsx";
 
-// --- NEW PROFESSOR IMPORTS (FROM YOUR BRANCH) ---
-// 1. DELETED: import ProfessorLayout from "./Pages/Professor/ProfessorLayout.jsx";
-import ProfessorDashboard from "./Pages/Professor/ProfessorDashboard.jsx"; // This is your new dashboard
-// --- END NEW IMPORTS ---
-
-// Professor (Workshop pages)
+// Professor
 import MyWorkshops from "./Pages/Professor/MyWorkshops.jsx";
 import CreateWorkshop from "./Pages/Professor/CreateWorkshop.jsx";
 import EditWorkshop from "./Pages/Professor/EditWorkshop.jsx";
@@ -45,7 +40,7 @@ import AllUsers from "./Pages/Admin/AllUsers.jsx";
 import AdminLoyaltyProgramApplications from "./Pages/Admin/AdminLoyaltyProgramApplications.jsx";
 import AllVendors from "./Pages/Event/AllVendors.jsx";
 
-// Events (from Main)
+// Events
 import Events from "./Pages/Event/Events.jsx";
 import CreateEventPage from "./Pages/Event/CreateEventPage.jsx";
 import ManageVendorApplications from "./Pages/Event/ManageVendorApplications.jsx";
@@ -68,14 +63,14 @@ import VendorsList from "./Pages/Event/VendorsList.jsx";
 import GymSession from "./Pages/GymSession/GymSession.jsx";
 import GymSessionView from "./Pages/GymSession/GymSessionView.jsx";
 
-// Poll Pages (from Main)
+// Poll Pages
 import PollView from "./Pages/Poll/PollView.jsx"; // Members only
 import PollManagement from "./Pages/Poll/PollManagement.jsx"; // Events Office only
 
 // Components
 import Header from "./components/Header.jsx";
 
-// ------------------ Role Guards (from Main) ------------------
+// ------------------ Role Guards ------------------
 const userRole = () => JSON.parse(localStorage.getItem("user"))?.role;
 
 const ProtectedRole = (roles, children) => {
@@ -116,24 +111,45 @@ function App() {
         <Route path="/admindashboard" element={<AdminRoute><Header /><AdminDashboard /></AdminRoute>} />
         <Route path="/admin/loyalty-program" element={<AdminRoute><Header /><AdminLoyaltyProgramApplications /></AdminRoute>} />
 
-        
-        {/* === PROFESSOR ROUTES (NOW STANDALONE) === */}
-        {/* Route for /professor redirecting to /professor/dashboard */}
-        <Route path="/professor" element={<ProfessorRoute><Navigate to="/professor/dashboard" replace /></ProfessorRoute>} />
-        
-        {/* Professor Dashboard (uses its own Header) */}
-        <Route path="/professor/dashboard" element={<ProfessorRoute><ProfessorDashboard /></ProfessorRoute>} />
-        
-        {/* Other pages linked from the dashboard */}
-        <Route path="/professor/workshops" element={<ProfessorRoute><MyWorkshops /></ProfessorRoute>} />
-        <Route path="/professor/workshops/new" element={<ProfessorRoute><CreateWorkshop /></ProfessorRoute>} />
-        <Route path="/professor/workshops/edit/:id" element={<ProfessorRoute><EditWorkshop /></ProfessorRoute>} />
-        <Route path="/professor/workshops/:workshopId/participants" element={<ProfessorRoute><ViewParticipants/></ProfessorRoute>} /> 
-        
-        {/* This redirects the OLD link from 'main' to the NEW one */}
-        <Route path="/professor-dashboard" element={<Navigate to="/professor/dashboard" replace />} />
-        {/* --- End of Professor Routes --- */}
-
+        {/* --------------------- PROFESSOR ROUTES --------------------- */}
+        <Route path="/professor-dashboard" element={<ProfessorDashBoard />} />
+        <Route
+          path="/professor/workshops"
+          element={
+            <ProfessorRoute>
+              <Header />
+              <MyWorkshops />
+            </ProfessorRoute>
+          }
+          
+        />
+        <Route
+         path="/professor/workshops/:workshopId/participants"
+         element={
+           <ProfessorRoute>
+              <Header />
+              < ViewParticipants/>
+           </ProfessorRoute>
+          }
+        />
+        <Route
+          path="/professor/workshops/new"
+          element={
+            <ProfessorRoute>
+              <Header />
+              <CreateWorkshop />
+            </ProfessorRoute>
+          }
+        />
+        <Route
+          path="/professor/workshops/edit/:id"
+          element={
+            <ProfessorRoute>
+              <Header />
+              <EditWorkshop />
+            </ProfessorRoute>
+          }
+        />
 
         {/* Student Routes */}
         <Route path="/student-dashboard" element={<StudentRoute><StudentDashboard /></StudentRoute>} />
@@ -156,27 +172,8 @@ function App() {
         <Route path="/events-office/loyalty-program" element={<EventsOfficeRoute><Header /><LoyaltyProgramApplications /></EventsOfficeRoute>} />
         <Route path="/events-office/all-vendors" element={<EventsOfficeRoute><Header /><AllVendors /></EventsOfficeRoute>} />
         <Route path="/events-office/archived-events" element={<EventsOfficeRoute><ArchivedEvents /></EventsOfficeRoute>} />
-        
-        {/* Poll Management */}
-        <Route 
-          path="/events-office/polls" 
-          element={
-            <EventsOfficeRoute>
-              <PollManagement />
-            </EventsOfficeRoute>
-          } 
-        />
-        
-        {/* Reports */}
-        <Route path="/events-attendees-report" element={<EventsOfficeRoute><EventAttendeesReport /></EventsOfficeRoute>} />
-        <Route path="/sales-report" element={<EventsOfficeRoute><SalesReport /></EventsOfficeRoute>} />
 
-        {/* Gym Management */}
-        <Route path="/gymsessions/manage" element={<EventsOfficeRoute><GymSession /></EventsOfficeRoute>} />
-
-
-        {/* --- SHARED GUC MEMBER ROUTES --- */}
-        {/* (Links from Professor Sidebar will point here) */}
+        {/* Event Routes for Members */}
         <Route path="/events" element={<GucMemberRoute><Events /></GucMemberRoute>} />
         <Route path="/my-registrations" element={<GucMemberRoute><MyRegistrations /></GucMemberRoute>} />
         <Route path="/my-favorites" element={<GucMemberRoute><MyFavorites /></GucMemberRoute>} />
@@ -188,12 +185,22 @@ function App() {
 
         {/* Gym Routes */}
         <Route path="/gymsessions" element={<GucMemberRoute><GymSessionView /></GucMemberRoute>} />
+        <Route path="/gymsessions/manage" element={<EventsOfficeRoute><GymSession /></EventsOfficeRoute>} />
 
         {/* Poll Routes */}
+        {/* Members can view and vote */}
         <Route path="/polls/event/:eventId" element={<GucMemberRoute><PollView /></GucMemberRoute>} />
         <Route path="/polls/:pollId" element={<GucMemberRoute><PollView /></GucMemberRoute>} />
         <Route path="/polls" element={<GucMemberRoute><PollView /></GucMemberRoute>} />
-        
+        {/* Event Officers manage polls */}
+       <Route 
+  path="/events-office/polls" 
+  element={
+    <EventsOfficeRoute>
+      <PollManagement />
+    </EventsOfficeRoute>
+  } 
+/>
 
         {/* Access Denied */}
         <Route path="/access-denied" element={<AccessDenied />} />

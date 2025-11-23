@@ -36,192 +36,148 @@ export default function MyWorkshops() {
   }, [fetchWorkshops]);
 
   const handleDelete = (workshopId) => {
-    const toastId = toast(
-      ({ closeToast }) => (
-        <div style={{ color: "#e6f1ff" }}>
-          <p style={{ marginBottom: "10px" }}>
-            Are you sure you want to delete this workshop?
-          </p>
-          <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
-            <button
-              style={{
-                backgroundColor: "#ef4444",
-                color: "#fff",
-                border: "none",
-                padding: "6px 12px",
-                borderRadius: "6px",
-                fontWeight: "600",
-                cursor: "pointer",
-              }}
-              onClick={async () => {
-                try {
-                  toast.update(toastId, {
-                    render: "Deleting workshop...",
-                    type: "info",
-                    autoClose: false,
-                    closeButton: false,
-                  });
-
-                  await axios.delete(
-                    `http://localhost:3000/api/professor/workshops/${workshopId}`,
-                    {
-                      headers: { Authorization: `Bearer ${token}` },
-                    }
-                  );
-
-                  toast.update(toastId, {
-                    render: "Workshop deleted successfully!",
-                    type: "success",
-                    autoClose: 2000,
-                    closeButton: true,
-                    isLoading: false,
-                  });
-
-                  fetchWorkshops();
-                } catch (err) {
-                  toast.update(toastId, {
-                    render:
-                      err.response?.data?.message ||
-                      "Failed to delete workshop.",
-                    type: "error",
-                    autoClose: 3000,
-                    closeButton: true,
-                    isLoading: false,
-                  });
-                }
-              }}
-            >
-              Yes
-            </button>
-            <button
-              style={{
-                backgroundColor: "#6c757d",
-                color: "#fff",
-                border: "none",
-                padding: "6px 12px",
-                borderRadius: "6px",
-                fontWeight: "600",
-                cursor: "pointer",
-              }}
-              onClick={closeToast}
-            >
-              No
-            </button>
-          </div>
+    toast.info(
+      <div>
+        <p>Are you sure you want to delete this workshop?</p>
+        <div style={{ display: "flex", gap: "10px", marginTop: "8px" }}>
+          <button
+            style={{
+              backgroundColor: "#d9534f",
+              color: "white",
+              border: "none",
+              padding: "5px 10px",
+              borderRadius: "4px",
+              cursor: "pointer",
+            }}
+            onClick={async () => {
+              try {
+                await axios.delete(`http://localhost:3000/api/professor/workshops/${workshopId}`, {
+                  headers: { Authorization: `Bearer ${token}` },
+                });
+                toast.success("Workshop deleted successfully!");
+                fetchWorkshops();
+              } catch (err) {
+                console.error("Error deleting workshop:", err);
+                toast.error(err.response?.data?.message || "Failed to delete workshop.");
+              }
+            }}
+          >
+            Yes
+          </button>
+          <button
+            style={{
+              backgroundColor: "#6c757d",
+              color: "white",
+              border: "none",
+              padding: "5px 10px",
+              borderRadius: "4px",
+              cursor: "pointer",
+            }}
+            onClick={() => toast.dismiss()}
+          >
+            No
+          </button>
         </div>
-      ),
-      {
-        autoClose: false,
-        closeOnClick: false,
-        draggable: false,
-        position: "top-center",
-        style: {
-          background: "#112240",
-          border: "1px solid #64ffda",
-          borderRadius: "10px",
-        },
-      }
+      </div>,
+      { autoClose: false }
     );
   };
 
+  // Helper function to format status text
   const formatStatus = (status) => {
-    if (!status) return "Pending";
-    if (status === "change-requested") return "Changes Requested";
+    if (!status) return 'Pending';
+    if (status === 'change-requested') return 'Changes Requested';
     return status.charAt(0).toUpperCase() + status.slice(1);
   };
 
-  if (loading)
-    return (
-      <div className="profworkshops-container">
-        <p className="profworkshops-loading">Loading workshops...</p>
-      </div>
-    );
+  if (loading) return <p>Loading workshops...</p>;
 
   return (
-    <div className="profworkshops-container">
-      <button
-        className="profworkshops-backbtn"
+    <div className="professor-page">
+      {/* Back Button */}
+      <button 
+        className="back-btn" 
         onClick={() => navigate("/professor-dashboard")}
         aria-label="Go back"
       >
         ← Back
       </button>
 
-      <h2 className="profworkshops-title">My Workshops</h2>
+      <h2 className="title">My Workshops</h2>
 
       <button
-        className="profworkshops-createbtn"
+        className="create-btn"
         onClick={() => navigate("/professor/workshops/new")}
       >
         + Create New Workshop
       </button>
 
-      <div className="profworkshops-table-wrapper">
-        <table className="profworkshops-table">
-          <thead>
-            <tr>
-              <th>Title</th>
-              <th>Location</th>
-              <th>Start</th>
-              <th>End</th>
-              <th>Capacity</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {workshops.length > 0 ? (
-              workshops.map((w) => (
-                <tr key={w._id}>
-                  <td>{w.title}</td>
-                  <td>
-                    {w.location?.campus} - {w.location?.room}
-                  </td>
-                  <td>{new Date(w.startDate).toLocaleString()}</td>
-                  <td>{new Date(w.endDate).toLocaleString()}</td>
-                  <td>{w.capacity}</td>
-                  <td>
-                    <span className={`profworkshops-status profworkshops-status-${w.status}`}>
-                      {formatStatus(w.status)}
-                    </span>
-                  </td>
-                  <td className="actions-cell">
-                    <div className="profworkshops-actions">
-                      <button
-                        className="profworkshops-editbtn"
-                        onClick={() => navigate(`/professor/workshops/edit/${w._id}`)}
-                        disabled={w.status === "approved" || w.status === "rejected"}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className="profworkshops-deletebtn"
-                        onClick={() => handleDelete(w._id)}
-                        disabled={w.status === "approved"}
-                      >
-                        Delete
-                      </button>
-                      <button
-                        className="profworkshops-participantsbtn"
-                        onClick={() => navigate(`/professor/workshops/${w._id}/participants`)}
-                        disabled={w.status !== "approved"}
-                      >
-                        View Participants
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan="7" className="profworkshops-empty">
-                  No workshops found.
+      <table className="professor-table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Location</th>
+            <th>Start</th>
+            <th>End</th>
+            <th>Capacity</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {workshops.length > 0 ? (
+            workshops.map((w) => (
+              <tr key={w._id}>
+                <td>{w.title}</td>
+                <td>{w.location?.campus} - {w.location?.room}</td>
+                <td>{new Date(w.startDate).toLocaleString()}</td>
+                <td>{new Date(w.endDate).toLocaleString()}</td>
+                <td>{w.capacity}</td>
+                <td>
+                  <span className={`status-badge status-${w.status}`}>
+                    {formatStatus(w.status)}
+                  </span>
                 </td>
+              <td className="actions-cell">
+  <div className="actions-row">
+    <button
+      className="edit-btn"
+      onClick={() => navigate(`/professor/workshops/edit/${w._id}`)}
+      disabled={w.status === "approved" || w.status === "rejected"}
+    >
+      Edit
+    </button>
+
+    <button
+      className="delete-btn"
+      onClick={() => handleDelete(w._id)}
+      disabled={w.status === "approved"}
+    >
+      Delete
+    </button>
+  </div>
+
+<button
+  className="participants-btn"
+  onClick={() =>
+    navigate(`/professor/workshops/${w._id}/participants`)
+  }
+  disabled={w.status !== "approved"}
+>
+  View Participants
+</button>
+
+</td>
+
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            ))
+          ) : (
+            <tr>
+              <td colSpan="7">No workshops found.</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
     </div>
   );
 }

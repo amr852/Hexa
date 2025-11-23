@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import Header from '../../components/Header';
 import EventCard from '../../components/EventCard';
-import './Events.css'; // This CSS file now contains all our dark styles
+import './Events.css'; // Reusing styles from Events page
 
 const MyFavorites = () => {
   const navigate = useNavigate();
@@ -40,31 +40,31 @@ const MyFavorites = () => {
 
   if (loading) {
     return (
-      <div className="events-dark-container">
+      <div className="events-container">
         <Header />
-        <div className="events-dark-loading"><strong>Loading Favorites...</strong></div>
+        <div className="events-loading"><strong>Loading Favorites...</strong></div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="events-dark-container">
+      <div className="events-container">
         <Header />
-        <div className="events-dark-error">{error}</div>
+        <div className="events-error">{error}</div>
       </div>
     );
   }
 
   return (
-    <div className="events-dark-container">
+    <div className="events-container">
       <Header />
-      <div className="events-dark-content">
-        <button className="events-dark-backbtn" onClick={() => navigate(-1)}>← Back</button>
-        <h1 className="events-dark-title">My Favorite Events</h1>
-        <div className="events-dark-grid">
+      <div className="events-content">
+        <button className="events-back-button" onClick={() => navigate(-1)}>← Back</button>
+        <h1 className="events-title">My Favorite Events</h1>
+        <div className="events-grid">
           {favoriteEvents.length === 0 ? (
-            <div className="events-dark-empty">You haven't favorited any events yet.</div>
+            <div className="events-empty">You haven't favorited any events yet.</div>
           ) : (
             favoriteEvents.map((event) => (
               <EventCard 
