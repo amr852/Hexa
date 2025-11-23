@@ -1,6 +1,6 @@
 import { Router } from "express";
 import {createConference ,getAllConferences ,getConference ,updateConference ,deleteConference} from "../controllers/ConferencesController.js";
-import { getWorkshops, getBooths, getVendorApplications, deleteEvent, getAllVendors, sendQRCodeToVendor, getPendingVendorApplications } from "../controllers/EventOfficeController.js";
+import { getWorkshops, getBooths, getVendorApplications, deleteEvent, getAllVendors, sendQRCodeToVendor } from "../controllers/EventOfficeController.js";
 import { authMiddleware, isEventsOffice } from "../middleware/auth.js";
 import { acceptApplication, rejectApplication } from "../controllers/VendorApplicationStatusController.js";
 import workshopStatusRoutes from './workshopRoutes.js'; // Import the workshop status routes
@@ -25,8 +25,6 @@ router.use('/workshops', workshopStatusRoutes);
 router.get('/vendor-applications', authMiddleware, isEventsOffice, getVendorApplications);
 router.put('/vendor-applications/:appId/accept', authMiddleware, isEventsOffice, acceptApplication);
 router.put('/vendor-applications/:appId/reject', authMiddleware, isEventsOffice, rejectApplication);
-router.get('/vendor-applications/pending', authMiddleware, isEventsOffice, getPendingVendorApplications);
-
 
 // Generic route for Events Office to delete any event
 router.delete('/events/:id', authMiddleware, isEventsOffice, deleteEvent);
@@ -58,6 +56,23 @@ router.get("/search", async (req, res, next) => {
   }
 });
 
+// Send QR code to a vendor
+router.post('/vendor-applications/:id/send-qr', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await sendQRCodeToVendor(id);
+    
+    res.json({
+      success: true,
+      message: `QR code sent to ${result.vendorName} (${result.vendorEmail})`
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      success: false, 
+      error: error.message 
+    });
+  }
+});
 
 // Get vendor applications by status
 router.get('/vendor-applications', async (req, res) => {
