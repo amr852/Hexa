@@ -87,7 +87,12 @@ const VendorApplicationSchema = new Schema({
   qrCodeSentBy: { 
     type: Schema.Types.ObjectId, 
     ref: 'User' 
-  }
+  },
+  currentPollId: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: 'Poll',
+  default: null
+}
 });
 
 // Validate that bazaar applications have a bazaar reference

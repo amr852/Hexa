@@ -16,7 +16,7 @@ const VendorsList = () => {
     setFetchingVendors(true);
     setError(null);
     try {
-      const response = await fetch('/api/events-office/vendor-applications', {
+      const response = await fetch('/api/events-office/vendor-applications/accepted', {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }

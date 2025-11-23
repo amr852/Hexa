@@ -1,170 +1,298 @@
-/* ====== Page Container ====== */
-.admin-container {
+/* === NIGHT THEME WRAPPER === */
+.night-admin {
+  min-height: 100vh;
+  background: linear-gradient(145deg, #0a192f 0%, #020c1b 100%);
+  font-family: "Poppins", sans-serif;
+  color: #e6f1ff;
+  padding: 3rem 2rem;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  min-height: 100vh;
-  background: linear-gradient(135deg, #eaf4fc, #ffffff);
-  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  padding: 2rem;
   animation: fadeIn 0.8s ease-in-out;
 }
 
-/* ====== Card ====== */
-.admin-card {
-  background: #ffffff;
-  padding: 2.5rem 3rem;
-  border-radius: 16px;
-  box-shadow: 0 8px 28px rgba(30, 58, 138, 0.15);
-  width: 100%;
+/* === PANEL CONTAINER === */
+.admin-panel {
+  background: rgba(17, 34, 64, 0.92);
+  border-radius: 20px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+  padding: 2rem 2.5rem;
   max-width: 1200px;
-  transform: translateY(15px);
-  animation: slideUp 0.8s ease-out;
+  width: 100%;
+  backdrop-filter: blur(10px);
 }
 
-/* ====== Page Title ====== */
-.admin-card h2 {
+/* === HEADER === */
+.top-bar {
   text-align: center;
-  color: #1E3A8A;
-  font-size: 2rem;
+  margin-bottom: 2rem;
+  position: relative;
+}
+.top-bar h1 {
+  font-size: 1.8rem;
+  color: #64ffda;
   font-weight: 700;
-  margin-bottom: 1rem;
+  text-shadow: 0 0 10px rgba(100, 255, 218, 0.4);
+}
+.subtitle {
+  color: #a8b2d1;
+  font-size: 1rem;
+  letter-spacing: 0.3px;
+  margin-top: 0.3rem;
 }
 
-/* ====== Back Button ====== */
-.back-btn {
-  display: inline-block;
-  background: linear-gradient(90deg, #1E3A8A, #3B82F6);
-  color: #fff;
-  padding: 0.8rem 1.5rem;
+/* === BACK BUTTON === */
+.back-btn-admin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: #1f2a2e;
+  color: #64ffda;
   border: none;
-  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  border-radius: 10px;
   font-weight: 600;
   cursor: pointer;
-  margin-bottom: 1.5rem;
-  transition: transform 0.2s ease, box-shadow 0.3s ease;
+  transition: all 0.3s ease;
 }
-
 .back-btn:hover {
+  background: #64ffda;
+  color: #0a192f;
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.25);
 }
 
-/* ====== Table Styling ====== */
-.admin-table {
+/* === SUMMARY BOX === */
+.summary-box {
+  background: rgba(100, 255, 218, 0.1);
+  border: 1px solid rgba(100, 255, 218, 0.3);
+  border-radius: 12px;
+  padding: 0.8rem 1.2rem;
+  margin-bottom: 1.5rem;
+  display: inline-block;
+}
+.summary-box h3 {
+  color: #e6f1ff;
+  font-weight: 500;
+}
+.summary-box span {
+  color: #64ffda;
+  font-weight: 700;
+}
+
+/* === TABLE === */
+.table-container {
+  overflow-x: auto;
+  border-radius: 14px;
+}
+.night-table {
   width: 100%;
   border-collapse: collapse;
-  border-radius: 10px;
+  border-radius: 14px;
   overflow: hidden;
-  box-shadow: 0 4px 16px rgba(30, 58, 138, 0.08);
-  background-color: #ffffff;
+  background: rgba(17, 34, 64, 0.8);
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.25);
 }
 
-.admin-table th,
-.admin-table td {
-  padding: 0.9rem 1rem;
-  text-align: center;
-  border-bottom: 1px solid #E2E8F0;
+.night-table th,
+.night-table td {
+  padding: 1rem 1.2rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.night-table th {
+  background: rgba(100, 255, 218, 0.12);
+  color: #64ffda;
+  font-weight: 600;
   font-size: 0.95rem;
-  color: #1E293B;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.admin-table th {
-  background-color: #DBEAFE;
-  color: #1E3A8A;
-  font-weight: 700;
-  text-transform: uppercase;
+.night-table tr {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.admin-table tr:hover {
-  background-color: #F9FAFB;
-  transition: background-color 0.3s ease;
+.night-table tr:hover {
+  background: rgba(100, 255, 218, 0.08);
+  transition: background 0.25s ease;
 }
 
-/* ====== Status Colors ====== */
-.status-active {
-  color: #10B981;
+/* === STATUS COLORS === */
+.status-cell {
   font-weight: 600;
-}
-
-.status-pending {
-  color: #F59E0B;
-  font-weight: 600;
-}
-
-.status-blocked {
-  color: #DC2626;
-  font-weight: 600;
-}
-
-/* ====== Empty State ====== */
-.admin-table-empty {
+  text-transform: capitalize;
   text-align: center;
-  padding: 2rem;
-  color: #6B7280;
-  font-style: italic;
+}
+.status-active {
+  color: #64ffda;
+}
+.status-pending {
+  color: #f1c40f;
+}
+.status-blocked {
+  color: #e74c3c;
 }
 
-/* ====== Loading State ====== */
-.loading-text {
-  font-size: 1.2rem;
-  color: #1E3A8A;
-  font-weight: 600;
+/* === SCROLLBAR === */
+.table-container::-webkit-scrollbar {
+  height: 8px;
+}
+.table-container::-webkit-scrollbar-thumb {
+  background: rgba(100, 255, 218, 0.3);
+  border-radius: 10px;
+}
+.table-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 255, 218, 0.5);
 }
 
-/* ====== Animations ====== */
+/* === SUMMARY BOXES GROUP === */
+.summary-boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.summary-box.total {
+  background: rgba(100, 255, 218, 0.12);
+  border: 1px solid rgba(100, 255, 218, 0.3);
+  border-radius: 12px;
+  padding: 0.8rem 1.2rem;
+  text-align: center;
+}
+
+.summary-box.total h3 {
+  color: #e6f1ff;
+  font-weight: 500;
+}
+.summary-box.total span {
+  color: #64ffda;
+  font-weight: 700;
+}
+
+/* === ROLE COUNT BOXES === */
+.summary-box-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.summary-box.small {
+  background: rgba(10, 25, 47, 0.8);
+  border: 1px solid rgba(100, 255, 218, 0.25);
+  border-radius: 10px;
+  padding: 0.6rem 1rem;
+  flex: 1 1 140px;
+  text-align: center;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.summary-box.small:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0 10px rgba(100, 255, 218, 0.3);
+}
+
+.role-name {
+  color: #a8b2d1;
+  font-size: 0.9rem;
+  margin-bottom: 0.2rem;
+  text-transform: capitalize;
+}
+
+.role-count {
+  color: #64ffda;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+/* === FILTER BAR === */
+.filter-bar {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(17, 34, 64, 0.8);
+  border: 1px solid rgba(100, 255, 218, 0.25);
+  border-radius: 12px;
+  padding: 0.8rem 1rem;
+  margin-bottom: 1.8rem;
+}
+
+.filter-bar input {
+  flex: 1;
+  background: rgba(10, 25, 47, 0.8);
+  color: rgba(10, 25, 47, 0.9);;
+  border: 1px solid rgba(100, 255, 218, 0.3);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.3s ease, background 0.3s ease;
+}
+
+.filter-bar input:focus {
+  border-color: #64ffda;
+  background: rgba(10, 25, 47, 0.9);
+}
+/* === FILTER DROPDOWN (Full Dark Override, Independent of Browser Defaults) === */
+.filter-bar select {
+  background-color: #0a192f !important;   /* exact match with page background */
+  color: #e6f1ff !important;
+  border: 1px solid rgba(100, 255, 218, 0.3);
+  border-radius: 8px;
+  padding: 0.55rem 0.9rem;
+  cursor: pointer;
+  font-weight: 500;
+  outline: none;
+  appearance: none;            /* removes native arrow/UI */
+  -webkit-appearance: none;    /* Safari */
+  -moz-appearance: none;       /* Firefox */
+  box-shadow: none;
+  transition: all 0.3s ease;
+}
+
+.filter-bar select:hover,
+.filter-bar select:focus {
+  background-color: #0a192f !important;
+  border-color: #64ffda;
+  color: #64ffda;
+}
+
+/* Dropdown options inside the menu */
+.filter-bar select option {
+  background-color: #0a192f !important;
+  color: #e6f1ff !important;
+  border: none;
+}
+
+/* Highlight on hover/selection (some browsers support this) */
+.filter-bar select option:hover,
+.filter-bar select option:focus,
+.filter-bar select option:checked {
+  background-color: #102a43 !important;
+  color: #64ffda !important;
+}
+
+
+/* === SORTABLE HEADERS === */
+.night-table th {
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.2s ease;
+}
+.night-table th:hover {
+  color: #64ffda;
+}
+
+
+/* === ANIMATION === */
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes slideUp {
   from {
     opacity: 0;
-    transform: translateY(40px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-/* ====== Responsive Design ====== */
-@media (max-width: 992px) {
-  .admin-card {
-    padding: 2rem;
-  }
-
-  .admin-table th,
-  .admin-table td {
-    padding: 0.7rem;
-    font-size: 0.9rem;
-  }
-
-  .back-btn {
-    width: 100%;
-  }
-}
-
-@media (max-width: 768px) {
-  .admin-card h2 {
-    font-size: 1.6rem;
-  }
-
-  .admin-table {
-    display: block;
-    overflow-x: auto;
-    white-space: nowrap;
-    border-radius: 12px;
-  }
-}
-
-@media (max-width: 480px) {
-  .admin-card {
-    padding: 1.5rem;
-  }
-
-  .admin-card h2 {
-    font-size: 1.4rem;
   }
 }

@@ -436,3 +436,55 @@ export const sendQRCodeToVendor = async (applicationId) => {
     throw error;
   }
 };
+
+/**
+ * @desc    Update vendor applications to in_poll status and link them to a poll
+ * @route   PUT /api/events-office/vendor-applications/update-poll-status
+ * @access  Private (Events Office)
+ */
+export async function updateApplicationsPollStatus(req, res, next) {
+  try {
+    const { applicationIds, pollId } = req.body;
+
+    // Validate input
+    if (!applicationIds || !Array.isArray(applicationIds) || applicationIds.length === 0) {
+      return res.status(400).json({ 
+        message: 'applicationIds is required and must be a non-empty array' 
+      });
+    }
+
+    if (!pollId) {
+      return res.status(400).json({ 
+        message: 'pollId is required' 
+      });
+    }
+
+    // Update all applications in the array
+    const result = await VendorApplication.updateMany(
+      { 
+        _id: { $in: applicationIds },
+        status: 'pending' // Only update if currently pending
+      },
+      { 
+        $set: { 
+          status: 'in_poll',
+          currentPollId: pollId
+        } 
+      }
+    );
+
+    if (result.modifiedCount === 0) {
+      return res.status(404).json({ 
+        message: 'No applications were updated. They may not exist or are not in pending status.' 
+      });
+    }
+
+    res.status(200).json({
+      message: `Successfully updated ${result.modifiedCount} application(s) to in_poll status`,
+      modifiedCount: result.modifiedCount,
+      pollId: pollId
+    });
+  } catch (error) {
+    next(error);
+  }
+}

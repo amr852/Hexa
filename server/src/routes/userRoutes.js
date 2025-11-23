@@ -4,13 +4,14 @@ import {
   unregisterFromEvent,
   getUserById,
   registerForEvent,
-  createPaymentIntent,
-  sendWorkshopCertificates,
-  rateEvent, // Import the new controller function
-  getRatingsForEvent,
-  addFavoriteEvent,
-  removeFavoriteEvent,
-  getFavoriteEvents,
+  getProfessors, // Kept from your branch
+  createPaymentIntent, // Kept from main
+  sendWorkshopCertificates, // Kept from main
+  rateEvent, // Kept from main
+  getRatingsForEvent, // Kept from main
+  addFavoriteEvent, // Kept from main
+  removeFavoriteEvent, // Kept from main
+  getFavoriteEvents, // Kept from main
 } from "../controllers/UserController.js";
 import { getLoyaltyProgramPartners } from "../controllers/LoyaltyProgramAdminController.js";
 import { authMiddleware, isGucMember, canViewLoyaltyPartners } from "../middleware/auth.js";
@@ -18,16 +19,21 @@ import { get } from "http";
 
 const router = express.Router();
 
-// ... (existing routes)
+// ✅ Fetch all professors (from your branch)
+router.get(
+  "/professors",
+  authMiddleware, // Protect to avoid public data exposure
+  getProfessors
+);
 
-// Route for a user to rate an event
+// Route for a user to rate an event (from main)
 router.post(
   "/events/:eventId/rate",
   authMiddleware, // Protect the route
   rateEvent
 );
 
-// Route to get all ratings for a specific event
+// Route to get all ratings for a specific event (from main)
 router.get(
   "/events/:eventId/ratings",
   authMiddleware, // Protect the route
@@ -48,7 +54,7 @@ router.post(
   registerForEvent
 );
 
-// This route handles creating a payment intent for card payments
+// This route handles creating a payment intent for card payments (from main)
 router.post(
   "/events/create-payment-intent",
   authMiddleware,
@@ -62,13 +68,14 @@ router.delete(
   unregisterFromEvent
 );
 
-// This route handles sending workshop certificates
+// This route handles sending workshop certificates (from main)
 router.post(
   "/workshops/:id/send-certificates",
   authMiddleware, // Protects the route
   sendWorkshopCertificates
 );
-// Favorites routes
+
+// Favorites routes (from main)
 router.post('/favorites', authMiddleware, isGucMember, addFavoriteEvent);
 router.delete('/favorites/:eventId', authMiddleware, isGucMember, removeFavoriteEvent);
 router.get('/favorites', authMiddleware, isGucMember, getFavoriteEvents);
@@ -79,6 +86,5 @@ router.get('/loyalty-program/partners', authMiddleware, canViewLoyaltyPartners, 
 // get details of a user with their id
 // IMPORTANT: This parameterized route must be last to avoid capturing other GET routes.
 router.get("/:id", authMiddleware, getUserById);
-
 
 export default router;
