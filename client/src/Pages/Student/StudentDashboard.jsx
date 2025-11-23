@@ -62,11 +62,11 @@ function StudentDashboard() {
     { label: "View Events", icon: CalendarCheck, path: "/events" },
     { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
     { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
-    { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
-    { type: "divider" },
-    { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
-    { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
     { label: "Courts", icon: Activity, path: "/student/courts", muted: true },
+    { type: "divider" },
+    { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
+    { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
+    { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
   ];
 
   // Fetch balance
