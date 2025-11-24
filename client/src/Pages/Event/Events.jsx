@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -15,11 +15,48 @@ const Events = () => {
   const [query, setQuery] = useState('');
   const [favoriteIds, setFavoriteIds] = useState(new Set());
   const [type, setType] = useState('');
-  const [location, setLocation] = useState('');
-  const [date, setDate] = useState('');
+  const [selectedOrganizer, setSelectedOrganizer] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [sortOrder, setSortOrder] = useState('newest');
+  const [showAdvancedSearch, setShowAdvancedSearch] = useState(false);
   const user = JSON.parse(localStorage.getItem("user")) || {};
   const allowedToFavorite = ['student', 'staff', 'ta', 'professor'].includes(user?.role);
+
+  const activeFilterCount = [type, selectedOrganizer, selectedLocation, startDate, endDate].filter(Boolean).length;
+
+  const clearFilters = () => {
+    setType('');
+    setSelectedOrganizer('');
+    setSelectedLocation('');
+    setStartDate('');
+    setEndDate('');
+    setQuery('');
+  };
+
+  const uniqueOrganizers = useMemo(() => {
+    const organizers = new Set();
+    events.forEach(event => {
+      if ((event.type === 'workshop' || event.type === 'conference') && event.organizer) {
+        organizers.add(`${event.organizer.firstName} ${event.organizer.lastName}`);
+      }
+    });
+    return ['All Organizers', ...Array.from(organizers).sort()];
+  }, [events]);
+
+  const uniqueLocations = useMemo(() => {
+    const locations = new Set();
+    events.forEach(event => {
+      if (event.location?.campus) {
+        locations.add(event.location.campus);
+      }
+      if (event.location?.city) {
+        locations.add(event.location.city);
+      }
+    });
+    return ['All Locations', ...Array.from(locations).sort()];
+  }, [events]);
 
   const fetchEvents = useCallback(async () => {
     setLoading(true);
@@ -79,26 +116,33 @@ const Events = () => {
   useEffect(() => {
     const filtered = events.filter(event => {
       const lowerCaseQuery = query.toLowerCase();
-      const lowerCaseLocation = location.toLowerCase();
-
       const matchesTitle = event.title?.toLowerCase().includes(lowerCaseQuery);
 
-      let matchesOrganizer = false;
-      if (event.type === 'workshop' && event.organizer) {
-        const fullName = `${event.organizer.firstName} ${event.organizer.lastName}`.toLowerCase();
-        matchesOrganizer = fullName.includes(lowerCaseQuery);
+      let matchesOrganizer = true;
+      if (selectedOrganizer) {
+        if ((event.type === 'workshop' || event.type === 'conference') && event.organizer) {
+          const fullName = `${event.organizer.firstName} ${event.organizer.lastName}`;
+          matchesOrganizer = fullName === selectedOrganizer;
+        } else {
+          matchesOrganizer = false;
+        }
       }
 
-      const matchesQuery = matchesTitle || matchesOrganizer;
       const matchesType = type ? event.type === type : true;
-      const matchesLocation = location ?
-        (event.location?.campus?.toLowerCase().includes(lowerCaseLocation) ||
-          event.location?.city?.toLowerCase().includes(lowerCaseLocation))
-        : true;
 
-      const matchesDate = date ? (event.startDate && event.startDate.substring(0, 10) === date) : true;
+      let matchesLocation = true;
+      if (selectedLocation) {
+        matchesLocation = event.location?.campus === selectedLocation || event.location?.city === selectedLocation;
+      }
 
-      return matchesQuery && matchesType && matchesLocation && matchesDate;
+      const eventStart = event.startDate ? event.startDate.substring(0, 10) : null;
+      const eventEnd = event.endDate ? event.endDate.substring(0, 10) : eventStart;
+
+      const matchesDate =
+        (!startDate || (eventEnd && eventEnd >= startDate)) &&
+        (!endDate || (eventStart && eventStart <= endDate));
+
+      return matchesTitle && matchesOrganizer && matchesType && matchesLocation && matchesDate;
     });
 
     const sorted = filtered.sort((a, b) => {
@@ -108,7 +152,8 @@ const Events = () => {
     });
 
     setFilteredEvents(sorted);
-  }, [query, type, location, date, events, sortOrder]);
+  }, [query, type, selectedOrganizer, selectedLocation, startDate, endDate, events, sortOrder]);
+
 
   // --- THIS IS THE FIX for the page freezing ---
   const handleEventDelete = useCallback(() => {
@@ -206,45 +251,91 @@ const Events = () => {
 
         <h1 className="events-dark-title">Campus Events</h1>
 
-        <div className="events-dark-filter-bar">
+        <div className="events-dark-search-bar">
           <input
             type="text"
-            placeholder="Search by name or professor..."
+            placeholder="Search by event name..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="events-dark-input"
-          />
-          <select
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            className="events-dark-input"
-          >
-            <option value="">All Types</option>
-            <option value="trip">Trip</option>
-            <option value="bazaar">Bazaar</option>
-            <option value="conference">Conference</option>
-            <option value="workshop">Workshop</option>
-            <option value="booth">Booth</option>
-          </select>
-          <input
-            type="text"
-            placeholder="Search by location..."
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            className="events-dark-input"
-          />
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="events-dark-input"
+            className="events-dark-input events-dark-search-input"
           />
           <button
-            onClick={() => setSortOrder(sortOrder === 'newest' ? 'oldest' : 'newest')}
+            onClick={() => setShowAdvancedSearch(!showAdvancedSearch)}
             className="events-dark-button"
           >
-            Sort by date {sortOrder === 'newest' ? '↓' : '↑'}
+            Advanced {activeFilterCount > 0 ? `(${activeFilterCount})` : ''} {showAdvancedSearch ? '▲' : '▼'}
           </button>
+          {activeFilterCount > 0 && (
+            <button
+              onClick={clearFilters}
+              className="events-dark-button clear-filters-btn"
+            >
+              <span className="clear-icon">×</span> Clear Filters
+            </button>
+          )}
+        </div>
+
+        <div className={`advanced-filters ${!showAdvancedSearch ? 'hidden' : ''}`}>
+          <div className="events-dark-filter-controls">
+            <select
+              value={selectedOrganizer}
+              onChange={(e) => setSelectedOrganizer(e.target.value)}
+              className="events-dark-input"
+            >
+              {uniqueOrganizers.map(organizer => (
+                <option key={organizer} value={organizer === 'All Organizers' ? '' : organizer}>{organizer}</option>
+              ))}
+            </select>
+            <select
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+              className="events-dark-input"
+            >
+              <option value="">All Types</option>
+              <option value="trip">Trip</option>
+              <option value="bazaar">Bazaar</option>
+              <option value="conference">Conference</option>
+              <option value="workshop">Workshop</option>
+              <option value="booth">Booth</option>
+            </select>
+            <select
+              value={selectedLocation}
+              onChange={(e) => setSelectedLocation(e.target.value)}
+              className="events-dark-input"
+            >
+              {uniqueLocations.map(loc => (
+                <option key={loc} value={loc === 'All Locations' ? '' : loc}>{loc}</option>
+              ))}
+            </select>
+          </div>
+          <div className="events-dark-filter-controls">
+            <div className="events-dark-date-filter">
+              <label htmlFor="end-date">Before</label>
+              <input
+                id="end-date"
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="events-dark-input"
+              />
+            </div>
+            <div className="events-dark-date-filter">
+              <label htmlFor="start-date">After</label>
+              <input
+                id="start-date"
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="events-dark-input"
+              />
+            </div>
+            <button
+              onClick={() => setSortOrder(sortOrder === 'newest' ? 'oldest' : 'newest')}
+              className="events-dark-button"
+            >
+              Sort by date {sortOrder === 'newest' ? '↓' : '↑'}
+            </button>
+          </div>
         </div>
 
         <div className="events-dark-grid">

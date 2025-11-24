@@ -370,36 +370,46 @@ const EventCard = ({
 
   return (
     <>
-      <div className="event-card">
-        <div className="event-card-border" style={{ backgroundColor: color }}></div>
-
-        <div className="event-header">
+      <div className="event-card" style={{ borderTopColor: color }}>
+        <div className="event-card-header">
           <h3 className="event-title">{event.title}</h3>
+          {["student", "staff", "ta", "professor"].includes(userRole) && (
+            <button
+              className={`event-favorite-btn ${isFavorite ? "favorited" : ""}`}
+              onClick={handleToggleFavorite}
+            >
+              {isFavorite ? "★" : "☆"}
+            </button>
+          )}
         </div>
 
-        <div className="event-type-summary">
-          <strong>{capitalize(type)}</strong>
-          <span className={`event-status-tag ${eventStatus}`}>
-            {capitalize(eventStatus)}
-          </span>
+        <div className="event-card-body">
+          <div className="event-card-tag-container">
+            <span className="event-card-tag" style={{ backgroundColor: color }}>
+              {capitalize(type)}
+            </span>
+            <span className={`event-status-tag ${eventStatus}`}>
+              {capitalize(eventStatus)}
+            </span>
+          </div>
+          
+          <p className="event-description">{event.description}</p>
+
+          <div className="event-details">
+            {summaryDetails.map((d) => (
+              <div key={d.label} className="event-detail-item">
+                <span className="event-detail-label">{d.label}:</span>
+                <span className="event-detail-value">{d.value}</span>
+              </div>
+            ))}
+          </div>
         </div>
 
-        <p className="event-description-summary">{event.description}</p>
-
-        <div className="event-summary">
-          {summaryDetails.map((d) => (
-            <div key={d.label} className="event-detail">
-              <span className="event-detail-label">{d.label}:</span>
-              <span className="event-detail-value">{d.value}</span>
-            </div>
-          ))}
-        </div>
-
-        <div className="event-footer-fixed">
-          <div className="event-actions-left">
+        <div className="event-card-footer">
+          <div className="event-actions">
             {userRole === "events_office" && (
               <button
-                className="event-edit-btn"
+                className="btn-edit"
                 onClick={() => setIsEditModalOpen(true)}
                 disabled={!isEditable}
               >
@@ -408,7 +418,7 @@ const EventCard = ({
             )}
 
             {(userRole === "admin" || userRole === "events_office") && (
-              <button className="event-delete-btn" onClick={handleDelete}>
+              <button className="btn-delete" onClick={handleDelete}>
                 Delete
               </button>
             )}
@@ -416,7 +426,7 @@ const EventCard = ({
             {userRole === "events_office" &&
               eventStatus === "passed" &&
               !isArchivedView && (
-                <button className="event-archive-btn" onClick={handleArchive}>
+                <button className="btn-archive" onClick={handleArchive}>
                   Archive
                 </button>
               )}
@@ -425,7 +435,7 @@ const EventCard = ({
               event.type !== "conference" &&
               onExport && (
                 <button
-                  className="event-export-btn"
+                  className="btn-export"
                   onClick={() => onExport(event._id, event.title)}
                 >
                   Export
@@ -434,23 +444,13 @@ const EventCard = ({
 
             {canRegister && (
               <button
-                className="event-register-btn"
+                className="btn-register"
                 onClick={() => setIsRegisterModalOpen(true)}
               >
                 Register
               </button>
             )}
           </div>
-
-          {["student", "staff", "ta", "professor"].includes(userRole) && (
-            <button
-              className={`event-favorite-btn ${isFavorite ? "favorited" : ""
-                }`}
-              onClick={handleToggleFavorite}
-            >
-              {isFavorite ? "★ Favorited" : "☆ Favorite"}
-            </button>
-          )}
         </div>
       </div>
 
@@ -462,11 +462,10 @@ const EventCard = ({
           onUpdate={handleUpdateEvent}
         />
       )}
-
       {isRegisterModalOpen && (
         <RegistrationModal
           event={event}
-          isOpen={isRegisterModalOpen} 
+          isOpen={isRegisterModalOpen}
           onClose={() => setIsRegisterModalOpen(false)}
           onSubmit={handleRegisterSubmit}
         >
