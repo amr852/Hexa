@@ -15,7 +15,6 @@ const Sidebar = ({
     if (path) {
       navigate(path);
     }
-    onClose();
   };
 
   return (
@@ -56,7 +55,11 @@ const Sidebar = ({
               <button
                 key={index}
                 className={`sidebar-item ${item.muted ? "muted" : ""}`}
-                onClick={() => handleNavigation(item.path)}
+                onClick={
+                  item.onClick
+                    ? item.onClick // Use the custom onClick directly if it exists
+                    : () => handleNavigation(item.path) // Otherwise, create a handler for navigation
+                }
               >
                 {Icon && <Icon size={18} />}
                 {item.label}

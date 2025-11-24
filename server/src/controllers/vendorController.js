@@ -383,7 +383,7 @@ export const payWithWallet = async (req, res, next) => {
     const vendorId = req.user.id;
 
     // 1. Find the application and the vendor's wallet
-    const application = await VendorApplication.findById(applicationId);
+    const application = await VendorApplication.findById(applicationId).populate('bazaar', 'title');
     const wallet = await Wallet.findOne({ user: vendorId }).populate('user', 'email firstName lastName');
 
     if (!application) {
