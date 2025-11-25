@@ -12,7 +12,8 @@ const PaymentSchema = new Schema({
 
 const AttendeeSchema = new Schema({
   name: { type: String, required: true },
-  email: { type: String, required: true, lowercase: true, trim: true }
+  email: { type: String, required: true, lowercase: true, trim: true },
+  idImage: { type: String } // URL for the uploaded ID image
 }, { _id: false });
 
 const VendorApplicationSchema = new Schema({

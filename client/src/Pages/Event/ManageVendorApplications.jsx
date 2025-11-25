@@ -2,12 +2,15 @@ import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import { IdentificationCard, X } from "phosphor-react";
 import "./ManageVendorApplications.css";
 
 const ManageVendorApplications = () => {
   const [applications, setApplications] = useState([]);
   const [selectedApp, setSelectedApp] = useState(null);
   const [actionType, setActionType] = useState(null); // 'accept' or 'reject'
+  const [isIdModalOpen, setIsIdModalOpen] = useState(false); // State for the new ID modal
+  const [selectedAppForIds, setSelectedAppForIds] = useState(null); // App data for the ID modal
   const [inputValue, setInputValue] = useState(""); // For fee or reason
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false); // New state for modal submission
@@ -15,7 +18,7 @@ const ManageVendorApplications = () => {
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
 
-  const isModalOpen = !!actionType;
+  const isActionModalOpen = !!actionType;
 
   const fetchPendingApplications = useCallback(async () => {
     setLoading(true);
@@ -52,6 +55,16 @@ const ManageVendorApplications = () => {
     setSelectedApp(null);
     setActionType(null);
     setInputValue("");
+  };
+
+  // Handlers for the new Attendee ID modal
+  const openIdModal = (app) => {
+    setSelectedAppForIds(app);
+    setIsIdModalOpen(true);
+  };
+
+  const closeIdModal = () => {
+    setSelectedAppForIds(null);
   };
 
   const handleModalSubmit = async () => {
@@ -106,7 +119,7 @@ const ManageVendorApplications = () => {
 
   return (
     <>
-      {isModalOpen && (
+      {isActionModalOpen && (
         <div className="action-modal-overlay">
           <div className="action-modal">
             <h3>{actionType === 'accept' ? 'Set Participation Fee' : 'Provide Rejection Reason'}</h3>
@@ -137,6 +150,46 @@ const ManageVendorApplications = () => {
                 {isSubmitting ? 'Processing...' : 'Confirm'}
               </button>
               <button className="cancel-btn" onClick={closeModal}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Attendee ID Viewer Modal */}
+      {isIdModalOpen && selectedAppForIds && (
+        <div className="action-modal-overlay" onClick={closeIdModal}>
+          <div className="attendee-viewer-modal" onClick={(e) => e.stopPropagation()}>
+            <button className="attendee-viewer-close" onClick={closeIdModal}>
+              <X size={20} weight="bold" />
+            </button>
+            <h3>
+              Attendee IDs for{" "}
+              <strong>
+                {selectedAppForIds.vendor?.vendorProfile?.companyName || "Vendor"}
+              </strong>
+            </h3>
+            <div className="attendee-viewer-body">
+              <div className="attendee-id-grid">
+                {selectedAppForIds.attendees
+                  .filter((att) => att.idImage)
+                  .map((attendee, idx) => (
+                    <div key={idx} className="attendee-id-item">
+                      <a href={attendee.idImage} target="_blank" rel="noopener noreferrer">
+                        <img
+                          src={attendee.idImage}
+                          alt={`ID for ${attendee.name}`}
+                          className="attendee-id-thumbnail"
+                        />
+                      </a>
+                      <div className="attendee-id-info">
+                        <span className="attendee-name">{attendee.name}</span>
+                        <span className="attendee-email">
+                          {attendee.email}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+              </div>
             </div>
           </div>
         </div>
@@ -176,12 +229,19 @@ const ManageVendorApplications = () => {
                   <td>{app.boothSize}</td>
                   <td>{app.applicationType === 'booth' ? `${app.duration} week(s)` : 'N/A'}</td>
                   <td>
-                    <details>
-                      <summary>{app.attendees.length} attendee(s)</summary>
-                      <ul>
-                        {app.attendees.map((attendee, i) => <li key={i}>{attendee.name} ({attendee.email})</li>)}
-                      </ul>
-                    </details>
+                    <div className="attendee-cell">
+                      <span>{app.attendees.length} attendee(s)</span>
+                      {app.attendees.some(att => att.idImage) && (
+                        <button
+                          className="view-ids-btn"
+                          onClick={() => openIdModal(app)}
+                          title="View Attendee IDs"
+                        >
+                          <IdentificationCard size={16} />
+                          <span>View IDs</span>
+                        </button>
+                      )}
+                    </div>
                   </td>
                   <td>{new Date(app.appliedAt).toLocaleDateString()}</td>
                   <td className="action-buttons">

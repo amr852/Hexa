@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { DownloadSimple, Image } from "phosphor-react";
+import { DownloadSimple, Image, IdentificationCard, X } from "phosphor-react";
 import "./AllVendors.css";
 
 const AllVendors = () => {
@@ -12,6 +12,7 @@ const AllVendors = () => {
   const navigate = useNavigate();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
+  const [selectedVendor, setSelectedVendor] = useState(null); // For the new attendee modal
   const token = localStorage.getItem("token");
 
   const fetchAllVendors = useCallback(async () => {
@@ -48,6 +49,14 @@ const AllVendors = () => {
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setSelectedImage(null);
+  };
+
+  const openAttendeeModal = (vendor) => {
+    setSelectedVendor(vendor);
+  };
+
+  const closeAttendeeModal = () => {
+    setSelectedVendor(null);
   };
 
   const handleDownload = async (imageUrl) => {
@@ -131,8 +140,67 @@ const AllVendors = () => {
                   </button>
                 )}
               </div>
+              {/* Attendee IDs Section */}
+              {vendor.applications && vendor.applications.length > 0 && (
+                <div className="vendor-actions-footer">
+                  <button
+                    className="document-link"
+                    onClick={() => openAttendeeModal(vendor)}
+                  >
+                    <IdentificationCard size={20} />
+                    <span>Attendee IDs</span>
+                  </button>
+                </div>
+              )}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Attendee IDs Modal */}
+      {selectedVendor && (
+        <div className="attendee-modal-overlay" onClick={closeAttendeeModal}>
+          <div className="attendee-modal-content" onClick={(e) => e.stopPropagation()}>
+            <button className="attendee-modal-close" onClick={closeAttendeeModal}>
+              <X size={20} weight="bold" />
+            </button>
+            <h3>
+              Attendee IDs for{" "}
+              <strong>{selectedVendor.vendorProfile?.companyName}</strong>
+            </h3>
+            <div className="attendee-modal-body">
+              {selectedVendor.applications.map((app) => (
+                <div key={app._id} className="attendee-app-group">
+                  <h5 className="app-group-title">
+                    {app.applicationType === "bazaar"
+                      ? `Bazaar: ${app.bazaar?.title || "N/A"}`
+                      : `Booth: ${app.location}`}
+                  </h5>
+                  <div className="attendee-id-grid">
+                    {app.attendees
+                      .filter((att) => att.idImage)
+                      .map((attendee, idx) => (
+                        <div
+                          key={`${app._id}-${idx}`}
+                          className="attendee-id-item"
+                          onClick={() => handleViewImage(attendee.idImage)}
+                        >
+                          <img
+                            src={attendee.idImage}
+                            alt={`ID for ${attendee.name}`}
+                            className="attendee-id-thumbnail"
+                          />
+                          <div className="attendee-id-info">
+                            <span className="attendee-name">{attendee.name}</span>
+                            <span className="attendee-email">{attendee.email}</span>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
