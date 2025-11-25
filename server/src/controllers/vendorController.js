@@ -10,6 +10,12 @@ import Wallet from "../models/Wallet.js";
 import Transaction from "../models/Transaction.js";
 import { sendPaymentReceipt } from "../utils/sendEmail.js";
 
+const formatLocation = (loc) => {
+  if (!loc) return "N/A";
+  const parts = [loc.room, loc.building, loc.campus, loc.city].filter(Boolean);
+  return parts.join(", ");
+};
+
 /**
  * Get all upcoming/published bazaars
  * GET /api/vendor/bazaars
@@ -25,12 +31,6 @@ export const getUpcomingBazaars = async (req, res, next) => {
     })
     .select('title description startDate endDate location capacity')
     .sort({ startDate: 1 });
-
-    const formatLocation = (loc) => { // ✅ MOVED a few lines up
-      if (!loc) return "N/A";
-      const parts = [loc.room, loc.building, loc.campus, loc.city].filter(Boolean);
-      return parts.join(", ");
-    };
     
     res.json({
       message: "Bazaars retrieved successfully",
@@ -887,3 +887,23 @@ export const getAttendeeIdsGrouped = async (req, res, next) => {
     next(err);
   }
 };
+
+/**
+ * @desc    Get all reserved booth locations
+ * @route   GET /api/vendor/booths/reserved
+ * @access  Private (Vendor)
+ */
+export const getReservedBooths = asyncHandler(async (req, res) => {
+  // Find all applications for standalone booths that are either accepted or confirmed
+  const reservedApplications = await VendorApplication.find({
+    applicationType: 'booth',
+    status: { $in: ['accepted', 'confirmed'] }
+  }).select('location');
+
+  // Extract just the location strings
+  const reservedLocations = reservedApplications.map(app => app.location);
+
+  res.status(200).json({
+    reservedLocations
+  });
+});

@@ -1278,6 +1278,33 @@ tr:hover {
   pointer-events: none;
 }
 
+.booth-cell.reserved {
+  background: rgba(239, 68, 68, 0.2); /* Red background */
+  border-color: #ef4444; /* Red border */
+  color: #ef4444;
+  cursor: not-allowed;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.booth-cell.building-block {
+  background: rgba(168, 178, 209, 0.1); /* Muted background */
+  border-color: rgba(168, 178, 209, 0.2); /* Muted border */
+  color: var(--muted);
+  cursor: default;
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.booth-cell.center-text {
+  background: transparent;
+  border-color: transparent;
+  cursor: default;
+  grid-column: 2;
+  grid-row: 3;
+  text-align: center;
+}
+
 .booth-selected-text {
   margin-top: 12px;
   color: var(--accent);

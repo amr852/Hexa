@@ -518,3 +518,25 @@ export async function updateApplicationsPollStatus(req, res, next) {
     next(error);
   }
 }
+
+/**
+ * @desc    Get all reserved booth locations from the Event model
+ * @route   GET /api/events-office/booths/reserved-locations
+ * @access  Private (Vendor, Events Office, Admin)
+ */
+export const getReservedBoothLocations = async (req, res, next) => {
+  try {
+    // Find all events of type 'booth' that are approved or published
+    const reservedBooths = await Event.find({
+      type: 'booth',
+      status: { $in: ['approved', 'published'] }
+    }).select('location.room');
+
+    // Extract just the location strings (e.g., "A1", "B2")
+    const reservedLocations = reservedBooths.map(booth => booth.location?.room).filter(Boolean);
+
+    res.status(200).json({ reservedLocations });
+  } catch (error) {
+    next(error);
+  }
+};

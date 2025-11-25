@@ -66,6 +66,7 @@ function VendorDashboard() {
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [reservedBooths, setReservedBooths] = useState([]);
   const [balance, setBalance] = useState(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
@@ -110,6 +111,7 @@ function VendorDashboard() {
         fetchRequests();
         fetchAccepted();
         fetchLoyaltyProgramStatus();
+        fetchReservedBooths();
         break;
       case "viewUpcomingBazaars":
         fetchBazaars();
@@ -119,6 +121,7 @@ function VendorDashboard() {
       case "viewRequests": fetchRequests(); break;
       case "viewAccepted": fetchAccepted(); break;
       case "viewUploads": fetchUploads(); break;
+      case "applyBooth": fetchReservedBooths(); break;
       case "loyaltyProgram": fetchLoyaltyProgramStatus(); break;
       default: break; // No specific fetch needed for apply forms
     }
@@ -209,6 +212,20 @@ function VendorDashboard() {
     }
   };
 
+  const fetchReservedBooths = async () => {
+    try {
+      const response = await fetch("/api/events-office/booths/reserved-locations", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to fetch reserved booths");
+      setReservedBooths(data.reservedLocations || []);
+    } catch (err) {
+      console.error("Error fetching reserved booths:", err.message);
+      toast.error("Could not load reserved booth data.");
+    }
+  };
+
   // --- Handlers from StudentDashboard ---
   const fetchBalance = useCallback(async () => {
     if (!canHaveWallet || !token) return;
@@ -283,6 +300,7 @@ function VendorDashboard() {
     fetchAccepted();
     fetchUploads();
     fetchLoyaltyProgramStatus();
+    fetchReservedBooths();
     fetchNotifications();
     if (canHaveWallet) fetchBalance();
     const interval = setInterval(fetchNotifications, 60000);
@@ -946,18 +964,26 @@ function VendorDashboard() {
                 <label>Select Booth Location</label>
                 <div className="booth-map-container compact">
                   <div className="booth-map-grid compact">
-                    {["A", "B", "C"].map((col) =>
-                      [1, 2, 3, 4, 5].map((row) => {
-                        const location = `${col}${row}`;
-                        const isMiddle = col === "B" && row === 3 || col === "C" && row === 1 || col === "A" && row === 5;
-                        const isSelected = boothForm.location === location;
+                    {["A", "B", "C"].map((col) => {
+                      const staticNames = {
+                        A1: "Friends",
+                        A3: "Pronto Cafe",
+                        C3: "Am Saad",
+                        C5: "L'Aroma",
+                      };
 
-                        if (isMiddle) {
+                      return [1, 2, 3, 4, 5].map((row) => {
+                        const location = `${col}${row}`;
+                        const isStatic = (col === 'A' || col === 'C') && (row === 1 || row === 3 || row === 5);
+                        const isCenter = col === 'B' && row === 3;
+                        const isSelected = boothForm.location === location;
+                        const isReserved = reservedBooths.includes(location);
+                        
+                        if (isCenter) {
                           return (
-                            <div
-                              key={location}
-                              className="booth-cell empty"
-                            />
+                            <div key="center-text" className="booth-cell center-text">
+                              This is a top view of the platform
+                            </div>
                           );
                         }
 
@@ -965,14 +991,15 @@ function VendorDashboard() {
                           <button
                             key={location}
                             type="button"
-                            className={`booth-cell ${isSelected ? "selected" : ""}`}
+                            className={`booth-cell ${isSelected ? "selected" : ""} ${isStatic ? "empty" : ""} ${isReserved ? "reserved" : ""}`}
                             onClick={() => setBoothForm({ ...boothForm, location })}
+                            disabled={isStatic || isReserved}
                           >
-                            {location}
+                            {isReserved ? "Reserved" : isStatic ? staticNames[location] : location}
                           </button>
                         );
-                      })
-                    )}
+                      });
+                    })}
                   </div>
                   {boothForm.location && (
                     <p className="booth-selected-text">
