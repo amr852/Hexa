@@ -3,157 +3,154 @@ import {
   Box,
   Button,
   CssBaseline,
-  FormLabel,
-  FormControl,
   Link,
   TextField,
   Typography,
   Checkbox,
   FormControlLabel,
   Alert,
+  Divider,
+  CircularProgress // <--- Imported
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { useState } from 'react';
 import axios from 'axios';
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
-// import ColorModeSelect from '../theme/ColorModeSelect'; // <-- REMOVED
 import ForgotPassword from '../components/ForgotPassword'; 
-import { SitemarkIcon } from '../components/CustomIcons'; 
 
-/* === PAGE BACKGROUND (Copied from Signup.jsx) === */
-const AuthPageContainer = styled('div')(({ theme }) => ({
-  display: 'flex',
-  justifyContent: 'center',
-  alignItems: 'center',
-  minHeight: '100vh',
-  background: 'linear-gradient(135deg, #020617 0%, #0a1744 100%)',
-  backgroundSize: 'cover',
-  backgroundPosition: 'center',
-  overflow: 'auto',
-  padding: '2rem',
-}));
+// --- IMPORT IMAGE HERE ---
+import hexaLogo from '../assets/logo.png'; 
 
-/* === CARD WRAPPER (Copied from Signup.jsx) === */
-const AuthCardWrapper = styled(Box)(({ theme }) => ({
+// --- DASHBOARD COLOR PALETTE ---
+const THEME = {
+  bgStart: '#020617',
+  bgEnd: '#0a1744',
+  accent: '#64ffda', // Teal
+  textMain: '#e6f1ff',
+  textMuted: '#a8b2d1',
+  inputBg: 'rgba(255, 255, 255, 0.03)',
+  inputBorder: 'rgba(100, 255, 218, 0.2)',
+};
+
+// --- STYLED COMPONENTS ---
+
+const RootContainer = styled('div')({
+  height: '100vh',
   display: 'flex',
-  flexDirection: 'row',
-  width: 'min(1200px, 95%)',
-  height: '760px', 
-  background: 'rgba(255, 255, 255, 0.08)',
-  backdropFilter: 'blur(20px) saturate(180%)',
-  WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-  borderRadius: '28px',
-  boxShadow: '0 12px 60px rgba(0, 0, 0, 0.6)',
   overflow: 'hidden',
-  border: '1px solid rgba(255,255,255,0.2)',
-  [theme.breakpoints.down('sm')]: {
-    flexDirection: 'column',
-    height: 'auto',
-  },
-}));
+  background: `linear-gradient(135deg, ${THEME.bgStart} 0%, ${THEME.bgEnd} 100%)`,
+  fontFamily: "'Poppins', sans-serif",
+});
 
-/* === LEFT SIDE (Copied from Signup.jsx) === */
-const AuthImageSection = styled('div')(({ theme }) => ({
-  flex: 0.8, 
+const LeftSection = styled(Box)(({ theme }) => ({
+  flex: 1.2,
   position: 'relative',
-  background:
-    'url("https://images.unsplash.com/photo-1522199755839-a2bacb67c546?auto=format&fit=crop&w=900&q=80") center/cover no-repeat',
-  '&::after': {
-    content: '""',
-    position: 'absolute',
-    inset: 0,
-    background:
-      'linear-gradient(135deg, rgba(0,0,0,0.65), rgba(60,40,180,0.5))',
-    backdropFilter: 'blur(8px)',
-    WebkitBackdropFilter: 'blur(8px)',
-  },
-  [theme.breakpoints.down('sm')]: {
-    height: '220px',
-  },
-}));
-
-/* === RIGHT SIDE (Copied from Signup.jsx) === */
-const AuthFormSection = styled('div')(({ theme }) => ({
-  flex: 1.7, 
-  backgroundColor:
-    theme.palette.mode === 'dark'
-      ? 'rgba(20,20,20,0.85)'
-      : 'rgba(255,255,255,0.85)',
-  backdropFilter: 'blur(15px) saturate(180%)',
-  WebkitBackdropFilter: 'blur(15px) saturate(180%)',
-  padding: '3.5rem 3.5rem',
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'center',
-  overflowY: 'auto',
-  maxHeight: '100%',
-  '&::-webkit-scrollbar': {
-    width: '6px',
+  padding: '4rem',
+  background: `radial-gradient(circle at 50% 50%, #112240 0%, ${THEME.bgStart} 100%)`,
+  overflow: 'hidden',
+  [theme.breakpoints.down('md')]: {
+    display: 'none',
   },
-  '&::-webkit-scrollbar-thumb': {
-    background: 'rgba(0,0,0,0.25)',
-    borderRadius: '10px',
-  },
-}));
-
-/* === TEXT (Copied from Signup.jsx) === */
-const StyledTitle = styled(Typography)(({ theme }) => ({
-  fontSize: '2.5rem',
-  fontWeight: 600,
-  textAlign: 'center',
-  color: theme.palette.mode === 'dark' ? '#f9fafb' : '#0a0a0a',
-  marginBottom: '0.75rem',
-  marginTop: '1.5rem',
-  fontFamily: '"Poppins ExtraLight", "Poppins Light", sans-serif',
-  letterSpacing: '1px',
-  lineHeight: 1.1,
-}));
-
-const StyledSubtitle = styled(Typography)(({ theme }) => ({
-  textAlign: 'center',
-  color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#4b5563',
-  marginBottom: '2.5rem',
-  fontSize: '1rem',
-  fontFamily: '"Poppins Light", sans-serif',
-}));
-
-/* === INPUTS & BUTTONS (Copied from Signup.jsx) === */
-const StyledInput = styled(TextField)(({ theme }) => ({
-  '& .MuiOutlinedInput-root': {
-    borderRadius: '12px',
-    backgroundColor:
-      theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.7)',
-    backdropFilter: 'blur(5px)',
-  },
-  '& .MuiInputLabel-root': {
-    color: theme.palette.mode === 'dark' ? '#d1d5db' : '#111827',
-  },
-  '& .MuiOutlinedInput-input': {
-    color: theme.palette.mode === 'dark' ? '#f3f4f6' : '#111827',
+  '&::before': {
+    content: '""',
+    position: 'absolute',
+    inset: 0,
+    backgroundImage: `linear-gradient(rgba(100, 255, 218, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(100, 255, 218, 0.05) 1px, transparent 1px)`,
+    backgroundSize: '50px 50px',
+    opacity: 0.3,
+    zIndex: 1,
   },
 }));
 
-const StyledButton = styled(Button)(({ theme }) => ({
-  marginTop: '1.75rem',
-  borderRadius: '12px',
-  padding: '0.9rem',
-  fontSize: '1.05rem',
-  textTransform: 'none',
-  fontWeight: 600,
-  fontFamily: '"Poppins Light", sans-serif',
-  background: 'linear-gradient(90deg, #6366f1, #3b82f6)',
-  boxShadow: '0 4px 20px rgba(99,102,241,0.4)',
+// Hexa Brand Container (Top Left)
+const BrandLogoContainer = styled(Box)({
+  position: 'absolute',
+  top: '2rem', // Slightly higher
+  left: '2rem',
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0.8rem',
+  zIndex: 10,
+});
+
+const FeatureItem = styled(Box)({
+  marginBottom: '2rem',
+  position: 'relative',
+  zIndex: 2,
+  paddingLeft: '1.5rem',
+  borderLeft: `2px solid ${THEME.accent}`, 
+  transition: 'transform 0.3s ease',
   '&:hover': {
-    background: 'linear-gradient(90deg, #4f46e5, #2563eb)',
+      transform: 'translateX(10px)',
+  }
+});
+
+const RightSection = styled(Box)(({ theme }) => ({
+  flex: 1,
+  display: 'flex',
+  flexDirection: 'column',
+  justifyContent: 'center',
+  alignItems: 'center',
+  padding: '2rem 4rem',
+  backgroundColor: '#020617', 
+  borderLeft: `1px solid rgba(255,255,255,0.02)`,
+  position: 'relative',
+  zIndex: 2,
+  [theme.breakpoints.down('sm')]: {
+    padding: '2rem',
   },
 }));
 
-/* === MERGED COMPONENT === */
+const StyledInput = styled(TextField)({
+  marginBottom: '1.5rem',
+  '& .MuiOutlinedInput-root': {
+    color: THEME.textMain,
+    backgroundColor: THEME.inputBg,
+    borderRadius: '12px',
+    fontFamily: "'Poppins', sans-serif",
+    transition: 'all 0.2s',
+    '& fieldset': { borderColor: 'rgba(100, 255, 218, 0.1)' },
+    '&:hover': { backgroundColor: 'rgba(100, 255, 218, 0.05)' },
+    '&.Mui-focused': {
+      backgroundColor: 'rgba(100, 255, 218, 0.05)',
+      '& fieldset': { borderColor: THEME.accent },
+    },
+  },
+  '& .MuiInputLabel-root': { color: THEME.textMuted, fontFamily: "'Poppins', sans-serif" },
+  '& .MuiInputLabel-root.Mui-focused': { color: THEME.accent },
+});
+
+const AccentButton = styled(Button)({
+  padding: '12px',
+  borderRadius: '12px',
+  fontSize: '1rem',
+  fontWeight: 600,
+  textTransform: 'none',
+  fontFamily: "'Poppins', sans-serif",
+  background: THEME.accent,
+  color: '#0a192f',
+  marginTop: '1rem',
+  boxShadow: '0 4px 20px rgba(100, 255, 218, 0.15)',
+  '&:hover': {
+    background: '#4cdbb9',
+    transform: 'translateY(-2px)',
+    boxShadow: '0 6px 25px rgba(100, 255, 218, 0.25)',
+  },
+  '&:disabled': {
+    background: 'rgba(100, 255, 218, 0.3)',
+    color: 'rgba(10, 25, 47, 0.5)',
+  }
+});
+
 function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false); // <--- Loading State
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false); 
+  const [open, setOpen] = useState(false);
 
   const handleClickOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
@@ -165,10 +162,10 @@ function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setLoading(true); // <--- Start loading
 
     try {
       const res = await axios.post("/api/auth/login", form);
-
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
       localStorage.setItem('userId', res.data.user._id); 
@@ -186,12 +183,11 @@ function Login() {
       else if (role === "staff") redirectPath = "/staff-dashboard";
 
       window.location.href = redirectPath; 
-      
     } catch (err) {
+      setLoading(false); // <--- Stop loading only on error
       if (err.response?.status === 403 && err.response?.data?.code === 'ACCOUNT_NOT_VERIFIED') {
         navigate('/account-not-verified', { state: { email: form.email } });
       } else {
-        console.error(err);
         setError(err.response?.data?.message || "Login failed");
       }
     }
@@ -199,83 +195,99 @@ function Login() {
 
   return (
     <>
-      <CssBaseline enableColorScheme />
-      <AuthPageContainer>
-        {/* <ColorModeSelect sx={{ position: 'fixed', top: '1rem', right: '1rem' }} /> <-- REMOVED */}
-        <AuthCardWrapper>
-          <AuthImageSection />
-          <AuthFormSection>
-            {/* <SitemarkIcon sx={{ mx: 'auto', mb: 1.5 }} /> */}
-            <StyledTitle>Sign In</StyledTitle>
-            
-            <StyledSubtitle>
-              Don't have an account?{' '}
-              <Link component={RouterLink} to="/signup" underline="hover">
-                Sign up
-              </Link>
-            </StyledSubtitle>
-
-            <Box
-              component="form"
-              onSubmit={handleSubmit}
-              noValidate
-              sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
-            >
-              {error && (
-                <Alert
-                  severity="error"
-                  variant="outlined"
-                >
-                  {error}
-                </Alert>
-              )}
-
-              <StyledInput
-                name="email"
-                label="Email Address"
-                type="email"
-                required
-                fullWidth
-                autoComplete="email"
-                autoFocus
-                value={form.email}
-                onChange={handleChange}
-              />
-              <StyledInput
-                name="password"
-                label="Password"
-                type="password"
-                required
-                fullWidth
-                autoComplete="current-password"
-                value={form.password}
-                onChange={handleChange}
-              />
-              
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <FormControlLabel
-                  control={<Checkbox value="remember" color="primary" />}
-                  label="Remember me"
+      <CssBaseline />
+      <RootContainer>
+        {/* === LEFT SIDE (Visuals) === */}
+        <LeftSection>
+            <BrandLogoContainer>
+                <img 
+                    src={hexaLogo} 
+                    alt="Hexa Logo" 
+                    style={{ width: 50, height: 50, objectFit: 'contain' }} 
                 />
-                <Link
-                  component="button"
-                  type="button"
-                  onClick={handleClickOpen}
-                  variant="body2"
-                >
-                  Forgot your password?
-                </Link>
+                <Box sx={{ lineHeight: 1 }}>
+                    <Typography variant="h5" sx={{ color: THEME.textMain, fontWeight: 700, fontFamily: "'Poppins', sans-serif", letterSpacing: '2px', mb: -0.5, fontSize: '1.5rem' }}>
+                        HEXA
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: THEME.accent, fontWeight: 600, fontFamily: "'Poppins', sans-serif", fontSize: '0.65rem', letterSpacing: '2px' }}>
+                        SYSTEM
+                    </Typography>
+                </Box>
+            </BrandLogoContainer>
+
+            <Box sx={{ position: 'absolute', top: -100, left: -100, width: 400, height: 400, background: '#7c3aed', filter: 'blur(120px)', opacity: 0.15 }} />
+            <Box sx={{ position: 'absolute', bottom: -100, right: -100, width: 400, height: 400, background: THEME.accent, filter: 'blur(120px)', opacity: 0.1 }} />
+
+            <Typography variant="h2" fontWeight="800" sx={{ color: '#fff', mb: 1, letterSpacing: '-2px', zIndex: 2, fontFamily: "'Poppins', sans-serif" }}>
+                One Portal. <br/>
+                <span style={{ color: THEME.accent }}>Every Experience.</span>
+            </Typography>
+            <Typography variant="h6" sx={{ color: THEME.textMuted, mb: 6, fontWeight: 300, zIndex: 2, fontFamily: "'Poppins', sans-serif" }}>
+                Streamlining campus life from academic conferences to international trips.
+            </Typography>
+
+            <FeatureItem>
+                <Typography variant="h6" sx={{ color: '#fff', fontWeight: 700, fontFamily: "'Poppins', sans-serif" }}>Trips & Bazaars</Typography>
+                <Typography variant="body2" sx={{ color: THEME.textMuted, fontFamily: "'Poppins', sans-serif" }}>Register for Berlin/Cairo trips or book stalls for campus bazaars.</Typography>
+            </FeatureItem>
+            
+            <FeatureItem sx={{ borderLeftColor: '#d946ef' }}> 
+                <Typography variant="h6" sx={{ color: '#fff', fontWeight: 700, fontFamily: "'Poppins', sans-serif" }}>Academic Workshops</Typography>
+                <Typography variant="body2" sx={{ color: THEME.textMuted, fontFamily: "'Poppins', sans-serif" }}>Doctors can propose conferences; Students can track approval.</Typography>
+            </FeatureItem>
+
+            <FeatureItem sx={{ borderLeftColor: '#8b5cf6' }}> 
+                <Typography variant="h6" sx={{ color: '#fff', fontWeight: 700, fontFamily: "'Poppins', sans-serif" }}>Unified Management</Typography>
+                <Typography variant="body2" sx={{ color: THEME.textMuted, fontFamily: "'Poppins', sans-serif" }}>TAs, Staff, and Events Office on a single synchronized dashboard.</Typography>
+            </FeatureItem>
+        </LeftSection>
+
+        {/* === RIGHT SIDE (Form) === */}
+        <RightSection>
+          <Box sx={{ width: '100%', maxWidth: '400px' }}>
+            <Typography variant="h4" sx={{ color: '#fff', fontWeight: 700, fontFamily: "'Poppins', sans-serif", mb: 1 }}>
+                Welcome Back
+            </Typography>
+            <Typography variant="body2" sx={{ color: THEME.textMuted, fontFamily: "'Poppins', sans-serif", mb: 4 }}>
+                Enter your credentials to access the dashboard.
+            </Typography>
+
+            {error && <Alert severity="error" sx={{ mb: 3, borderRadius: '10px', bgcolor: 'rgba(239, 68, 68, 0.1)', color: '#fca5a5', border: '1px solid rgba(239, 68, 68, 0.2)' }}>{error}</Alert>}
+
+            <Box component="form" onSubmit={handleSubmit} noValidate>
+              <StyledInput name="email" label="Email Address" type="email" required fullWidth value={form.email} onChange={handleChange} />
+              <StyledInput name="password" label="Password" type="password" required fullWidth value={form.password} onChange={handleChange} />
+
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
+                <FormControlLabel 
+                    control={<Checkbox value="remember" sx={{ color: THEME.textMuted, '&.Mui-checked': { color: THEME.accent } }} />} 
+                    label={<Typography sx={{ color: THEME.textMuted, fontSize: '0.9rem', fontFamily: "'Poppins', sans-serif" }}>Remember me</Typography>} 
+                />
+                <Link component="button" type="button" onClick={handleClickOpen} variant="body2" sx={{ color: THEME.accent, textDecoration: 'none', fontFamily: "'Poppins', sans-serif", '&:hover':{textDecoration: 'underline'} }}>Forgot password?</Link>
               </Box>
 
-              <ForgotPassword open={open} handleClose={handleClose} />
-              
-              <StyledButton type="submit" variant="contained" fullWidth>
-                Sign In
-              </StyledButton>
+              <AccentButton type="submit" fullWidth disabled={loading}>
+                {loading ? (
+                    <CircularProgress size={24} sx={{ color: '#0a192f' }} />
+                ) : (
+                    "Sign In"
+                )}
+              </AccentButton>
+
+              <Box sx={{ mt: 4, textAlign: 'center' }}>
+                 <Divider sx={{ borderColor: 'rgba(255,255,255,0.05)', mb: 3 }}>
+                    <Typography variant="caption" sx={{ color: THEME.textMuted, px: 1, fontFamily: "'Poppins', sans-serif" }}>NO ACCOUNT?</Typography>
+                 </Divider>
+                <Typography variant="body2" sx={{ color: THEME.textMuted, fontFamily: "'Poppins', sans-serif" }}>
+                  Join the platform. <Link component={RouterLink} to="/signup" sx={{ color: THEME.accent, fontWeight: 600, textDecoration: 'none' }}>Register Here</Link>
+                </Typography>
+              </Box>
             </Box>
-          </AuthFormSection>
-        </AuthCardWrapper>
-      </AuthPageContainer>
+          </Box>
+        </RightSection>
+      </RootContainer>
+      
+      <ForgotPassword open={open} handleClose={handleClose} />
     </>
   );
 }
