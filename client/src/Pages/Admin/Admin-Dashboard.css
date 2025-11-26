@@ -1,146 +1,354 @@
-/* === Night Theme Base === */
-.night-dashboard {
+/* ===========================================
+   ADMIN DASHBOARD FULL CSS (FIXED VERSION)
+   Matches Professor Dashboard UI + works with Sidebar
+   =========================================== */
+
+/* ROOT LAYOUT */
+.pd-layout {
   min-height: 100vh;
-  padding: 3rem 2rem;
-  background: linear-gradient(145deg, #0a192f 0%, #020c1b 100%);
+  width: 100vw;
+  background: linear-gradient(135deg, #020617 0%, #0a1744 100%);
   font-family: "Poppins", sans-serif;
   color: #e6f1ff;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  animation: fadeIn 0.8s ease-in-out;
-}
+  overflow-x: hidden;
 
-/* === Header === */
-.night-header {
-  text-align: center;
-  margin-bottom: 3rem;
-}
-
-.night-header h1 {
-  font-size: 2.2rem;
-  font-weight: 700;
-  color: #64ffda;
-  margin-bottom: 0.5rem;
-  text-shadow: 0 0 10px rgba(100, 255, 218, 0.4);
-}
-
-.night-header p {
-  color: #8892b0;
-  font-size: 1rem;
-  letter-spacing: 0.5px;
-}
-
-/* === Grid === */
-.night-grid {
-  display: grid;
-  gap: 2rem;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: 100%;
-  max-width: 1200px;
-  padding: 0 1rem;
-}
-
-@media (max-width: 1024px) {
-  .night-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .night-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* === Card === */
-.night-card {
-  background: rgba(17, 34, 64, 0.85);
-  border: 1px solid rgba(100, 255, 218, 0.1);
-  border-radius: 18px;
-  padding: 2rem 1.6rem;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(8px);
-  transition: all 0.3s ease;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  text-align: left;
+  /* IMPORTANT FIX — dashboard must stay BELOW sidebar */
   position: relative;
 }
 
-.night-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 15px 35px rgba(100, 255, 218, 0.2);
-  border-color: rgba(100, 255, 218, 0.4);
+/* TOPBAR */
+.pd-topbar {
+  width: 100%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1200; /* safe */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.8rem 1.5rem;
+  background: rgba(10, 25, 47, 0.28);
+  backdrop-filter: blur(6px) saturate(120%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
 }
 
-/* === Icon === */
-.night-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
-  background: rgba(100, 255, 218, 0.1);
+.pd-menu-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.04);
   color: #64ffda;
-  display: flex;
+  padding: 0.6rem;
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 1rem;
-  font-size: 1.8rem;
-  box-shadow: inset 0 0 15px rgba(100, 255, 218, 0.3);
-  transition: all 0.3s ease;
+  transition: all 0.18s ease;
+  min-width: 40px;
+  min-height: 40px;
 }
 
-.night-card:hover .night-icon {
-  background: rgba(100, 255, 218, 0.2);
-  transform: scale(1.1);
-  box-shadow: 0 0 20px rgba(100, 255, 218, 0.5);
+.pd-menu-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
 }
 
-/* === Card Title & Description === */
-.night-card h2 {
-  font-size: 1.4rem;
-  color: #e6f1ff;
-  margin-bottom: 0.6rem;
-  font-weight: 600;
+.pd-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.06),
+    rgba(0, 0, 0, 0.1)
+  );
+  display: grid;
+  place-items: center;
+  color: #64ffda;
+  font-weight: 700;
+  cursor: pointer;
 }
 
-.night-card p {
+/* MAIN */
+.pd-main {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 110px 2.5rem 4rem;
+  box-sizing: border-box;
+}
+
+/* ===========================================
+   HERO SECTION
+   =========================================== */
+.pd-hero-modern {
+  position: relative;
+  width: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  margin-bottom: 2.5rem;
+}
+
+.pd-hero-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(-45deg, #0a192f, #172a45, #102a43, #0b1d3a);
+  background-size: 400% 400%;
+  animation: gradientShift 35s ease infinite;
+}
+
+@keyframes gradientShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.pd-hero-content-modern {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 3.5rem 2.5rem;
+}
+
+.hexa-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: rgba(100, 255, 218, 0.08);
+  padding: 0.6rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid rgba(100, 255, 218, 0.2);
+  margin-bottom: 1.5rem;
+  color: #64ffda;
+  font-weight: 700;
+}
+
+.pd-hero-title-modern {
+  font-size: 3rem;
+  margin: 0 0 1rem;
+  font-weight: 700;
+  color: white;
+}
+
+.pd-hero-subtitle-modern {
+  color: #a8b2d1;
+  max-width: 600px;
+  margin: 0 auto 2.5rem;
+  font-size: 1.1rem;
+}
+
+/* ===========================================
+   STATS GRID
+   =========================================== */
+.pd-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.5rem;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.pd-stat-card {
+  background: rgba(255, 255, 255, 0.03);
+  padding: 1.5rem;
+  border-radius: 16px;
+  border: 1px solid rgba(100, 255, 218, 0.06);
+  text-align: center;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.pd-stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 25px rgba(100, 255, 218, 0.15);
+}
+
+.pd-stat-icon {
+  color: #64ffda;
+  margin-bottom: 0.5rem;
+}
+
+.pd-stat-value {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #64ffda;
+}
+
+.pd-stat-label {
+  font-size: 0.95rem;
+  color: #a8b2d1;
+}
+
+/* ===========================================
+   EVENTS SECTION
+   =========================================== */
+.pd-events-section {
+  margin-top: 2.5rem;
+}
+
+.pd-section-header-modern {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.pd-section-header-modern h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.7rem;
+  margin: 0;
+  color: white;
+}
+
+.pd-view-all-btn {
+  background: transparent;
+  border: none;
+  color: #64ffda;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+.pd-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.5rem;
+}
+
+.pd-event-card-modern {
+  background: rgba(17, 34, 64, 0.6);
+  padding: 1.5rem;
+  border-radius: 16px;
+  border: 1px solid rgba(100, 255, 218, 0.1);
+  cursor: pointer;
+  transition: 0.25s ease;
+  position: relative;
+}
+
+.pd-event-card-modern:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 40px rgba(100, 255, 218, 0.2);
+}
+
+.pd-capacity-bar {
+  height: 4px;
+  width: 100%;
+  background: rgba(100, 255, 218, 0.1);
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.pd-capacity-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #64ffda, #38a169);
+}
+
+.pd-event-type-badge {
+  position: absolute;
+  right: 1rem;
+  top: 1rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(100, 255, 218, 0.15);
+  color: #64ffda;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.pd-event-card-title {
+  font-size: 1.3rem;
+  color: #fff;
+  margin: 0 0 0.7rem;
+}
+
+.pd-event-date {
+  display: flex;
+  gap: 0.5rem;
   color: #a8b2d1;
   font-size: 0.95rem;
-  line-height: 1.5;
-  flex: 1;
 }
 
-/* === Action Button === */
-.night-card button {
-  margin-top: 1.2rem;
-  background: #64ffda;
-  color: #0a192f;
-  border: none;
-  padding: 0.75rem 1.2rem;
-  font-weight: 600;
+/* Modal */
+.event-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 4000;
+}
+
+.event-modal {
+  background: #0a192f;
+  width: 100%;
+  max-width: 640px;
   border-radius: 12px;
+  border: 1px solid rgba(100, 255, 218, 0.2);
+  padding: 1.5rem;
+}
+
+.event-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.event-modal-close-btn {
+  background: transparent;
+  border: none;
+  color: #a8b2d1;
+  font-size: 1.6rem;
   cursor: pointer;
-  font-size: 0.95rem;
-  transition: all 0.25s ease;
-  box-shadow: 0 4px 12px rgba(100, 255, 218, 0.25);
 }
 
-.night-card button:hover {
-  background: #5ceac7;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(100, 255, 218, 0.4);
+/* ===========================================
+   SIDEBAR FIXES (IMPORTANT!)
+   =========================================== */
+
+/* Overlay must cover dashboard */
+.sidebar-overlay {
+  z-index: 1500 !important;
 }
 
-/* === Animation === */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
+/* Sidebar must appear ON TOP of everything */
+.sidebar-container {
+  z-index: 2000 !important;
+}
+
+/* Fix sidebar layering */
+.sidebar-overlay {
+  z-index: 3000 !important;
+}
+
+.sidebar-container {
+  z-index: 3500 !important;
+}
+
+.pd-topbar {
+  z-index: 2000 !important;
+}
+
+/* ===========================================
+   RESPONSIVE
+   =========================================== */
+@media (max-width: 900px) {
+  .pd-hero-title-modern {
+    font-size: 2.4rem;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  .pd-cards-grid {
+    grid-template-columns: 1fr;
   }
 }

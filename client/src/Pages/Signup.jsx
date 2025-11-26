@@ -362,18 +362,46 @@ function Signup() {
                       size="small" 
                       onChange={handleChange}
                       sx={{ 
-                        borderRadius: '10px', color: THEME.textMain, backgroundColor: 'rgba(17, 34, 64, 0.4)',
+                        borderRadius: '10px', 
+                        color: THEME.textMain, 
+                        backgroundColor: THEME.inputBg,
                         fontFamily: "'Poppins', sans-serif",
                         '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(100, 255, 218, 0.1)' },
-                        '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: THEME.accent },
+                        '&:hover': { backgroundColor: 'rgba(100, 255, 218, 0.05)' },
+                        '&.Mui-focused': {
+                          backgroundColor: 'rgba(100, 255, 218, 0.05)',
+                          '& .MuiOutlinedInput-notchedOutline': { borderColor: THEME.accent }
+                        },
                         '& .MuiSvgIcon-root': { color: THEME.textMuted }
+                      }}
+                      MenuProps={{
+                        PaperProps: {
+                          sx: {
+                            bgcolor: '#0a1744',
+                            borderRadius: '10px',
+                            border: '1px solid rgba(100, 255, 218, 0.1)',
+                            mt: 0.5,
+                            '& .MuiMenuItem-root': {
+                              color: THEME.textMain,
+                              fontFamily: "'Poppins', sans-serif",
+                              '&:hover': {
+                                backgroundColor: 'rgba(100, 255, 218, 0.1)',
+                              },
+                              '&.Mui-selected': {
+                                backgroundColor: 'rgba(100, 255, 218, 0.15)',
+                                '&:hover': {
+                                  backgroundColor: 'rgba(100, 255, 218, 0.2)',
+                                }
+                              }
+                            }
+                          }
+                        }
                       }}
                     >
                       <MenuItem value="student">Student</MenuItem>
-                      <MenuItem value="professor">Professor (Doctor)</MenuItem>
-                      <MenuItem value="ta">Teaching Assistant</MenuItem>
-                      <MenuItem value="staff">Administrative Staff</MenuItem>
-                      <MenuItem value="events_office">Events Office (Request)</MenuItem>
+                      <MenuItem value="ta">TA</MenuItem>
+                      <MenuItem value="professor">Professor</MenuItem>
+                      <MenuItem value="staff">Staff</MenuItem>
                     </Select>
                   </FormControl>
                 </>
