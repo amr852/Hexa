@@ -111,7 +111,7 @@ function App() {
         <Route path="/reset-password/:token" element={<ResetPassword />} />
 
         {/* Admin Routes */}
-        <Route path="/admin" element={<AdminRoute><Header /><AdminDashboard2 /></AdminRoute>} />
+        <Route path="/admin" element={<AdminRoute><AdminDashboard2 /></AdminRoute>} />
         <Route path="/admin/users" element={<AdminRoute><Header /><AllUsers /></AdminRoute>} />
         <Route path="/admindashboard" element={<AdminRoute><Header /><AdminDashboard /></AdminRoute>} />
         <Route path="/admin/loyalty-program" element={<AdminRoute><Header /><AdminLoyaltyProgramApplications /></AdminRoute>} />
