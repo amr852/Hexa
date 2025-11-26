@@ -359,7 +359,7 @@ const VendorsList = () => {
         <div className="vendors-container">
           <div className="vl-page-header">
             <button className="vl-back-btn" onClick={() => navigate("/eventsofficedashboard")}>
-              <ArrowLeft size={20} /> Back
+              <ArrowLeft size={20} /> 
             </button>
           </div>
           <div className="vendors-header">

@@ -1,16 +1,47 @@
-import React, { useState, useEffect } from 'react';
-import axios from 'axios';
-import { ArrowLeft } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import axios from 'axios'; // Added for backend communication
+import { useNavigate } from 'react-router-dom';
+import { 
+  ArrowLeft, 
+  Download, 
+  RotateCcw, 
+  Calendar, 
+  Filter, 
+  CreditCard, 
+  Layers, 
+  DollarSign,
+  PieChart
+} from 'lucide-react';
+import {
+  List,
+  Bell,
+  Users,
+  // Re-using icons for the menu config
+  CalendarCheck, Buildings, Activity, ChalkboardTeacher, Storefront, Handshake, ArchiveBox, Users as UsersIcon
+} from 'phosphor-react';
+
+import Sidebar from '../components/Sidebar.jsx';
 import './SalesReport.css';
 
 const SalesReport = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [salesData, setSalesData] = useState(null);
-  const [breakdown, setBreakdown] = useState(null);
+  const [breakdownData, setBreakdownData] = useState(null);
   const [showBreakdown, setShowBreakdown] = useState(false);
+  const navigate = useNavigate();
 
-  // Filter states
+  // --- Header & Sidebar State ---
+  const [showSidebar, setShowSidebar] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const notificationRef = useRef(null);
+  const avatarRef = useRef(null);
+  const user = JSON.parse(localStorage.getItem("user")) || {};
+
   const [filters, setFilters] = useState({
     eventType: '',
     startDate: '',
@@ -18,28 +49,59 @@ const SalesReport = () => {
     sortBy: 'desc'
   });
 
-  // Fetch sales report
-  const fetchSalesReport = async () => {
+  // --- Menu Configuration (using Events Office config) ---
+  const menuConfig = [
+    { label: "All Upcoming Events", icon: CalendarCheck, path: "/events" },
+    { label: "All Vendors", icon: UsersIcon, path: "/events-office/all-vendors" },
+    { label: "Create Events", icon: Buildings, path: "/create-event" },
+    { label: "Poll Management", icon: Activity, path: "/events-office/polls" },
+    { label: "Gym Sessions", icon: Activity, path: "/gymsessions/manage" },
+    { label: "Professor Workshops", icon: ChalkboardTeacher, path: "/events-office/workshops" },
+    { label: "Vendor Applications", icon: Storefront, path: "/events-office/vendor-applications" },
+    { label: "Loyalty Program", icon: Handshake, path: "/loyalty-program/partners" },
+    { label: "Archived Events", icon: ArchiveBox, path: "/events-office/archived-events" },
+    { type: "divider" },
+    { label: "Attendees Report", icon: Users, path: "/events-attendees-report" },
+    { label: "Sales Report", icon: DollarSign, path: "/sales-report" },
+    { label: "Vendors List", icon: Users, path: "/vendors-list" },
+  ];
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    localStorage.removeItem("userRole");
+    navigate("/login");
+  };
+
+  // Click away handler for profile menu
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target) && avatarRef.current && !avatarRef.current.contains(event.target)) setIsProfileMenuOpen(false);
+      if (notificationRef.current && !notificationRef.current.contains(event.target)) setIsDropdownOpen(false);
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    fetchNotifications();
+  }, []);
+
+  // Fetch main sales report data
+  const fetchSalesReport = useCallback(async () => {
     setLoading(true);
     setError(null);
-    
     try {
       const queryParams = new URLSearchParams();
-      
       if (filters.eventType) queryParams.append('eventType', filters.eventType);
       if (filters.startDate) queryParams.append('startDate', filters.startDate);
       if (filters.endDate) queryParams.append('endDate', filters.endDate);
       queryParams.append('sortBy', filters.sortBy);
 
       const response = await axios.get(
-        `/api/reports/sales?${queryParams.toString()}`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('token')}`
-          }
-        }
+        `http://localhost:3000/api/reports/sales?${queryParams.toString()}`,
+        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
       );
-
       setSalesData(response.data.data);
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to fetch sales report');
@@ -47,62 +109,67 @@ const SalesReport = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters]);
 
-  // Fetch breakdown by type
-  const fetchBreakdown = async () => {
+  // Fetch breakdown data
+  const fetchBreakdown = useCallback(async () => {
     try {
       const queryParams = new URLSearchParams();
       if (filters.startDate) queryParams.append('startDate', filters.startDate);
       if (filters.endDate) queryParams.append('endDate', filters.endDate);
 
       const response = await axios.get(
-        `/api/reports/sales/breakdown?${queryParams.toString()}`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('token')}`
-          }
-        }
+        `http://localhost:3000/api/reports/sales/breakdown?${queryParams.toString()}`,
+        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
       );
-
-      setBreakdown(response.data.data);
+      setBreakdownData(response.data.data);
     } catch (err) {
       console.error('Error fetching breakdown:', err);
+      // Non-critical, so we don't set a page-level error
     }
+  }, [filters.startDate, filters.endDate]);
+
+  const fetchNotifications = useCallback(async () => {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    try {
+        const res = await axios.get("http://localhost:3000/api/notifications", {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        setNotifications(res.data.notifications || []);
+        setUnreadCount(res.data.unreadCount || 0);
+    } catch (error) {
+        console.error("Failed to fetch notifications:", error);
+    }
+  }, []);
+
+  const handleNotificationClick = async (notification) => {
+    if (notification.data?.link) navigate(notification.data.link);
+    if (!notification.read) {
+      try {
+        await axios.put(
+          `http://localhost:3000/api/notifications/${notification._id}/read`,
+          {},
+          { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        );
+        fetchNotifications();
+      } catch (error) {
+        console.error("Failed to mark notification read:", error);
+      }
+    }
+    setIsDropdownOpen(false);
   };
 
-  // Auto-apply filters whenever they change
   useEffect(() => {
     fetchSalesReport();
     fetchBreakdown();
-  }, [filters]);
+  }, [fetchSalesReport, fetchBreakdown]);
 
-  // Handle filter changes
   const handleFilterChange = (e) => {
     const { name, value } = e.target;
-    setFilters(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFilters(prev => ({ ...prev, [name]: value }));
   };
 
-  // Reset filters
-  const handleResetFilters = () => {
-    setFilters({
-      eventType: '',
-      startDate: '',
-      endDate: '',
-      sortBy: 'desc'
-    });
-  };
-
-  // Back button handler
-  const handleBack = () => {
-    window.history.back();
-    // Alternative: if using React Router, you can use navigate(-1)
-  };
-
-  // Export to CSV
   const handleExportCSV = () => {
     if (!salesData || !salesData.events || salesData.events.length === 0) {
       alert('No data to export');
@@ -111,7 +178,7 @@ const SalesReport = () => {
 
     const headers = ['Event Title', 'Event Type', 'Start Date', 'Total Revenue', 'Transaction Count', 'Status'];
     const rows = salesData.events.map(event => [
-      event.eventTitle,
+      `"${event.eventTitle.replace(/"/g, '""')}"`, // Handle quotes in title
       event.eventType,
       new Date(event.eventStartDate).toLocaleDateString(),
       event.totalRevenue,
@@ -119,290 +186,316 @@ const SalesReport = () => {
       event.eventStatus
     ]);
 
-    let csvContent = headers.join(',') + '\n';
-    rows.forEach(row => {
-      csvContent += row.join(',') + '\n';
-    });
-
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `sales_report_${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
+    let csvContent = headers.join(',') + '\n' + rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `sales_report_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
-  // Format currency
-  const formatCurrency = (amount, currency = 'EGP') => {
-    return `${amount.toLocaleString()} ${currency}`;
+  const handleResetFilters = () => {
+    setFilters({ eventType: '', startDate: '', endDate: '', sortBy: 'desc' });
   };
 
-  // Format date
+  const formatCurrency = (amount) => {
+    return `${amount?.toLocaleString() ?? 0} EGP`;
+  };
+
   const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
     return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
+      year: 'numeric', month: 'short', day: 'numeric'
     });
   };
 
-  // Get event type badge class
-  const getEventTypeBadge = (type) => {
-    const badges = {
-      workshop: 'badge-workshop',
-      trip: 'badge-trip',
-      bazaar: 'badge-bazaar',
-      booth: 'badge-booth'
-    };
-    return badges[type] || 'badge-default';
+  // Helper for colors
+  const getTypeColor = (type) => {
+    const map = { trip: '#f472b6', workshop: '#64ffda', bazaar: '#fbbf24', booth: '#a78bfa' };
+    return map[type] || '#a8b2d1';
   };
 
   return (
-    <div className="sales-report-container">
-      <div className="sales-report-header">
-        <div className="header-content">
-          <button onClick={handleBack} className="btn-back">
-            <ArrowLeft size={20} />
-            Back
-          </button>
-          <div className="header-text">
-            <h1>Sales Report</h1>
+    <div className="pd-root">
+      <Sidebar
+        isOpen={showSidebar}
+        onClose={() => setShowSidebar(false)}
+        role={user.role}
+        menuConfig={menuConfig}
+      />
+
+      {/* Topbar Header */}
+      <header className="pd-topbar">
+        <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
+          <List size={22} weight="bold" />
+        </button>
+        <div className="pd-topbar-right">
+          <div className="notification-container" ref={notificationRef}>
+            <button className="notification-bell" aria-label="Notifications" onClick={() => setIsDropdownOpen(s => !s)}>
+              <Bell size={20} />
+              {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+            </button>
+            {isDropdownOpen && (
+              <div className="notification-dropdown">
+                <div className="dropdown-header"><h3>Notifications</h3></div>
+                <div className="dropdown-body">
+                  {notifications.length > 0 ? (
+                    notifications.map(notif => (
+                      <div key={notif._id} className={`notification-item ${notif.read ? "read" : "unread"}`} onClick={() => handleNotificationClick(notif)}>
+                        <p className="notification-title">{notif.title}</p>
+                        <p className="notification-message">{notif.message}</p>
+                        <span className="notification-time">{new Date(notif.createdAt).toLocaleString()}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="no-notifications">No notifications yet.</p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+          <div style={{ position: 'relative' }}>
+            <button
+              className="pd-avatar"
+              aria-label="Open profile menu"
+              ref={avatarRef}
+              onClick={() => setIsProfileMenuOpen((p) => !p)}
+            >
+              <Users size={20} weight="duotone" />
+            </button>
+            {isProfileMenuOpen && (
+              <div className="pd-profile-menu" ref={profileMenuRef}>
+                <button className="pd-logout-btn" onClick={handleLogout}>
+                  Log Out
+                </button>
+              </div>
+            )}
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Filters Section */}
-      <div className="filters-section">
-        <div className="filters-card">
-          <div className="filters-horizontal">
-            <div className="filter-group">
-              <label htmlFor="eventType">Event Type</label>
-              <select
-                id="eventType"
-                name="eventType"
-                value={filters.eventType}
-                onChange={handleFilterChange}
-              >
+      <main className="pd-main">
+        
+        {/* Header */}
+        <div className="pd-section-header-modern">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <button onClick={() => window.history.back()} className="sr-back-button">
+              <ArrowLeft size={20} />
+            </button>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '2rem' }}>Sales Overview</h2>
+              <span className="pd-hero-subtitle-modern" style={{ margin: 0, fontSize: '0.9rem' }}>
+                Financial performance and transaction history
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Advanced Filters */}
+        <div className="advanced-filters">
+          <div className="events-dark-filter-controls">
+            <select
+              name="eventType"
+              value={filters.eventType}
+              onChange={handleFilterChange}
+              className="events-dark-input"
+            >
                 <option value="">All Types</option>
                 <option value="workshop">Workshop</option>
                 <option value="trip">Trip</option>
                 <option value="bazaar">Bazaar</option>
                 <option value="booth">Booth</option>
-              </select>
-            </div>
-
-            <div className="filter-group">
-              <label htmlFor="startDate">Start Date</label>
+                <option value="conference">Conference</option>
+            </select>
+          </div>
+          <div className="events-dark-filter-controls">
+            <div className="events-dark-date-filter">
+              <label htmlFor="start-date">From</label>
               <input
+                id="start-date"
                 type="date"
-                id="startDate"
                 name="startDate"
                 value={filters.startDate}
                 onChange={handleFilterChange}
+                className="events-dark-input"
               />
             </div>
-
-            <div className="filter-group">
-              <label htmlFor="endDate">End Date</label>
+            <div className="events-dark-date-filter">
+              <label htmlFor="end-date">To</label>
               <input
+                id="end-date"
                 type="date"
-                id="endDate"
                 name="endDate"
                 value={filters.endDate}
                 onChange={handleFilterChange}
+                className="events-dark-input"
               />
             </div>
-
-            <div className="filter-group">
-              <label htmlFor="sortBy">Sort By Revenue</label>
+            {/* New Sort By Dropdown */}
+            <div className="events-dark-filter-controls">
               <select
-                id="sortBy"
                 name="sortBy"
                 value={filters.sortBy}
                 onChange={handleFilterChange}
+                className="events-dark-input"
               >
-                <option value="desc">Highest to Lowest</option>
-                <option value="asc">Lowest to Highest</option>
+                <option value="desc">Sort: Highest Revenue</option>
+                <option value="asc">Sort: Lowest Revenue</option>
               </select>
             </div>
-
-            <div className="filter-actions-horizontal">
-              <button onClick={handleResetFilters} className="btn btn-secondary">
-                Reset Filters
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Error Message */}
-      {error && (
-        <div className="error-message">
-          <span className="error-icon">⚠️</span>
-          {error}
-        </div>
-      )}
-
-      {/* Loading State */}
-      {loading && (
-        <div className="loading-container">
-          <div className="spinner"></div>
-          <p>Loading sales report...</p>
-        </div>
-      )}
-
-      {/* Sales Summary */}
-      {!loading && salesData && (
-        <>
-          <div className="summary-section">
-            <div className="summary-card">
-              <div className="summary-icon">💰</div>
-              <div className="summary-content">
-                <h3>Total Revenue</h3>
-                <p className="summary-value">
-                  {formatCurrency(salesData.summary.totalRevenue, salesData.summary.currency)}
-                </p>
-              </div>
-            </div>
-
-            <div className="summary-card">
-              <div className="summary-icon">📊</div>
-              <div className="summary-content">
-                <h3>Total Events</h3>
-                <p className="summary-value">{salesData.summary.totalEvents}</p>
-              </div>
-            </div>
-
-            <div className="summary-card">
-              <div className="summary-icon">💳</div>
-              <div className="summary-content">
-                <h3>Total Transactions</h3>
-                <p className="summary-value">{salesData.summary.totalTransactions}</p>
-              </div>
-            </div>
-
-            <div className="summary-card">
-              <div className="summary-icon">📈</div>
-              <div className="summary-content">
-                <h3>Average per Event</h3>
-                <p className="summary-value">
-                  {salesData.summary.totalEvents > 0
-                    ? formatCurrency(
-                        Math.round(salesData.summary.totalRevenue / salesData.summary.totalEvents),
-                        salesData.summary.currency
-                      )
-                    : '0 EGP'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="action-buttons">
-            <button onClick={handleExportCSV} className="btn btn-export">
-              📥 Export to CSV
+            <button onClick={handleResetFilters} className="events-dark-button clear-filters-btn">
+              <span className="clear-icon">×</span> Reset
             </button>
-            <button
-              onClick={() => setShowBreakdown(!showBreakdown)}
-              className="btn btn-breakdown"
-            >
-              {showBreakdown ? '📋 Show Events' : '📊 Show Breakdown by Type'}
+            <button onClick={handleExportCSV} className="events-dark-button">
+              <Download size={16} /> Export CSV
             </button>
           </div>
+        </div>
 
-          {/* Breakdown View */}
-          {showBreakdown && breakdown && (
-            <div className="breakdown-section">
-              <h2>Revenue Breakdown by Event Type</h2>
-              <div className="breakdown-grid">
-                {breakdown.breakdown.map((item, index) => (
-                  <div key={index} className="breakdown-card">
-                    <div className={`breakdown-header ${getEventTypeBadge(item.eventType)}`}>
-                      <h3>{item.eventType.charAt(0).toUpperCase() + item.eventType.slice(1)}</h3>
+        {/* Top Stats */}
+        {!loading && salesData && (
+          <div className="pd-stats-grid" style={{ maxWidth: '100%', marginBottom: '2.5rem' }}>
+            <div className="pd-stat-card">
+              <div className="pd-stat-icon"><DollarSign size={28} /></div>
+              <div className="pd-stat-value">{formatCurrency(salesData.summary?.totalRevenue)}</div>
+              <span className="pd-stat-label">Total Revenue</span>
+            </div>
+            <div className="pd-stat-card">
+              <div className="pd-stat-icon"><Layers size={28} /></div>
+              <div className="pd-stat-value">{salesData.summary?.totalEvents}</div>
+              <span className="pd-stat-label">Total Events</span>
+            </div>
+            <div className="pd-stat-card">
+              <div className="pd-stat-icon"><CreditCard size={28} /></div>
+              <div className="pd-stat-value">{salesData.summary?.totalTransactions}</div>
+              <span className="pd-stat-label">Transactions</span>
+            </div>
+            <div className="pd-stat-card">
+              <div className="pd-stat-icon"><PieChart size={28} /></div>
+              <div className="pd-stat-value">
+                {salesData.summary?.totalEvents > 0
+                  ? formatCurrency(
+                      Math.round(salesData.summary.totalRevenue / salesData.summary.totalEvents)
+                    )
+                  : '0 EGP'}
+              </div>
+              <span className="pd-stat-label">Average Per Event</span>
+            </div>
+          </div>
+        )}
+
+        {/* Toggle View */}
+        <div className="sr-section-toggle">
+          <button 
+            className={`sr-toggle-btn ${!showBreakdown ? 'active' : ''}`}
+            onClick={() => setShowBreakdown(false)}
+          >
+            All Events
+          </button>
+          <button 
+            className={`sr-toggle-btn ${showBreakdown ? 'active' : ''}`}
+            onClick={() => setShowBreakdown(true)}
+          >
+            Breakdown by Type
+          </button>
+        </div>
+
+        {/* Content Area */}
+        <div className="sr-content-area">
+          {loading && !salesData ? ( // Show loading only on initial load
+             <div className="pd-loading-state">Loading data...</div>
+          ) : showBreakdown && breakdownData ? (
+            
+            /* === THIS IS THE MISSING BREAKDOWN LOGIC === */
+            <div className="pd-cards-grid">
+              {breakdownData.breakdown.map((item, index) => {
+                const percentage = ((item.totalRevenue / breakdownData.grandTotal) * 100).toFixed(1);
+                return (
+                  <div key={index} className="pd-event-card-modern" style={{ minHeight: 'auto' }}>
+                    {/* Colored Top Bar */}
+                    <div className="pd-capacity-bar">
+                      <div 
+                        className="pd-capacity-fill" 
+                        style={{ width: `${percentage}%`, background: getTypeColor(item.eventType) }}
+                      ></div>
                     </div>
-                    <div className="breakdown-stats">
-                      <div className="breakdown-stat">
-                        <span className="stat-label">Revenue</span>
-                        <span className="stat-value">
-                          {formatCurrency(item.totalRevenue, 'EGP')}
-                        </span>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '1rem' }}>
+                       <div>
+                          <h3 className="pd-event-card-title" style={{ paddingRight: 0, marginBottom: '0.2rem', textTransform: 'capitalize' }}>
+                            {item.eventType}
+                          </h3>
+                          <span className="sr-text-muted">
+                            {percentage}% of Total Revenue
+                          </span>
+                       </div>
+                       <div className="pd-iconbtn" style={{ color: getTypeColor(item.eventType), cursor: 'default' }}>
+                          <PieChart size={20} />
+                       </div>
+                    </div>
+
+                    <div className="sr-breakdown-stats-row">
+                      <div className="sr-mini-stat">
+                         <span className="sr-label">Revenue</span>
+                         <span className="sr-value">{formatCurrency(item.totalRevenue)}</span>
                       </div>
-                      <div className="breakdown-stat">
-                        <span className="stat-label">Events</span>
-                        <span className="stat-value">{item.eventCount}</span>
+                      <div className="sr-mini-stat">
+                         <span className="sr-label">Events</span>
+                         <span className="sr-value">{item.eventCount}</span>
                       </div>
-                      <div className="breakdown-stat">
-                        <span className="stat-label">Transactions</span>
-                        <span className="stat-value">{item.transactionCount}</span>
-                      </div>
-                      <div className="breakdown-stat">
-                        <span className="stat-label">Percentage</span>
-                        <span className="stat-value">
-                          {((item.totalRevenue / breakdown.grandTotal) * 100).toFixed(1)}%
-                        </span>
+                      <div className="sr-mini-stat">
+                         <span className="sr-label">Sales</span>
+                         <span className="sr-value">{item.transactionCount}</span>
                       </div>
                     </div>
                   </div>
-                ))}
-              </div>
+                )
+              })}
             </div>
-          )}
+            /* === END BREAKDOWN LOGIC === */
 
-          {/* Events Table */}
-          {!showBreakdown && (
-            <div className="events-section">
-              <h2>Event Details</h2>
-              {salesData.events.length === 0 ? (
-                <div className="no-data">
-                  <p>No events found matching your criteria</p>
-                </div>
-              ) : (
-                <div className="table-container">
-                  <table className="events-table">
-                    <thead>
-                      <tr>
-                        <th>Event Title</th>
-                        <th>Type</th>
-                        <th>Start Date</th>
-                        <th>Location</th>
-                        <th>Revenue</th>
-                        <th>Transactions</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {salesData.events.map((event, index) => (
-                        <tr key={index}>
-                          <td className="event-title">{event.eventTitle}</td>
-                          <td>
-                            <span className={`badge ${getEventTypeBadge(event.eventType)}`}>
-                              {event.eventType}
-                            </span>
-                          </td>
-                          <td>{formatDate(event.eventStartDate)}</td>
-                          <td className="location-cell">
-                            {event.eventLocation?.campus || event.eventLocation?.city || 'N/A'}
-                          </td>
-                          <td className="revenue-cell">
-                            {formatCurrency(event.totalRevenue, event.currency)}
-                          </td>
-                          <td className="center-cell">{event.transactionCount}</td>
-                          <td>
-                            <span className={`status-badge status-${event.eventStatus}`}>
-                              {event.eventStatus}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+          ) : (
+            <div className="sr-table-container">
+              <table className="sr-table">
+                <thead>
+                  <tr>
+                    <th>Event Title</th>
+                    <th>Type</th>
+                    <th>Date</th>
+                    <th>Location</th>
+                    <th className="text-center">Transactions</th>
+                    <th className="text-right">Revenue</th>
+                    <th className="text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {salesData?.events && salesData.events.length > 0 ? (
+                    salesData.events.map((event, idx) => (
+                    <tr key={idx}>
+                      <td className="sr-text-highlight">{event.eventTitle}</td>
+                      <td><span className="sr-badge">{event.eventType}</span></td>
+                      <td className="sr-text-muted">{formatDate(event.eventStartDate)}</td>
+                      <td className="sr-text-muted">{event.eventLocation?.campus || event.eventLocation?.city || 'N/A'}</td>
+                      <td className="text-center sr-text-highlight">{event.transactionCount}</td>
+                      <td className="text-right sr-text-highlight">{formatCurrency(event.totalRevenue)}</td>
+                      <td className="text-center">
+                         <span className={`sr-status-dot ${event.eventStatus}`}></span>
+                         {event.eventStatus}
+                      </td>
+                    </tr>
+                  ))
+                  ) : (
+                    <tr><td colSpan="7" className="no-data"><p>No events found for the selected criteria.</p></td></tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           )}
-        </>
-      )}
+        </div>
+      </main>
     </div>
   );
 };

@@ -168,7 +168,7 @@ const ArchivedEvents = () => {
           {/* Back button positioned at the top-left of the section */}
           <div style={{ position: 'absolute', top: '1.5rem', left: '0', zIndex: 2 }}>
             <button className="pd-view-all-btn" onClick={() => navigate("/eventsofficedashboard")} style={{ background: 'rgba(100, 255, 218, 0.05)' }}>
-              <ArrowLeft size={18} /> Back
+              <ArrowLeft size={18} /> 
               </button>
           </div>
 
