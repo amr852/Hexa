@@ -1,15 +1,26 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
 import Header from "../../components/Header";
-import "./PollView.css"; // Import the new CSS file
+import { 
+  Calendar, 
+  Clock, 
+  MapPin, 
+  Tag, 
+  ChartBar, 
+  CheckCircle,
+  Buildings,
+  WarningCircle,
+  X,
+  ArrowLeft 
+} from "phosphor-react";
+import "./PollView.css"; 
 
 const PollView = () => {
   const [user, setUser] = useState(null);
   const [polls, setPolls] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  
+  const [pollMessages, setPollMessages] = useState({});
   const [votingPollId, setVotingPollId] = useState(null);
 
   useEffect(() => {
@@ -17,16 +28,45 @@ const PollView = () => {
     setUser(userData);
   }, []);
 
+  const setPollMessage = (pollId, type, msg) => {
+    setPollMessages(prev => ({
+      ...prev,
+      [pollId]: { type, msg }
+    }));
+    setTimeout(() => {
+      setPollMessages(prev => {
+        const newState = { ...prev };
+        delete newState[pollId];
+        return newState;
+      });
+    }, 5000);
+  };
+
+  const clearPollMessage = (pollId) => {
+    setPollMessages(prev => {
+      const newState = { ...prev };
+      delete newState[pollId];
+      return newState;
+    });
+  };
+
   const fetchActivePolls = async () => {
     try {
       const res = await axios.get(
         `http://localhost:3000/api/polls?status=active`,
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
-      setPolls(res.data.polls || []);
+      
+      // --- CHANGED: Filter out polls where time has ended ---
+      const now = new Date();
+      const validPolls = (res.data.polls || []).filter(poll => {
+        // Keep poll if it has no closing time OR closing time is in the future
+        return !poll.closesAt || new Date(poll.closesAt) > now;
+      });
+
+      setPolls(validPolls);
     } catch (err) {
       console.error("Error fetching polls:", err);
-      setError(err.response?.data?.message || "Failed to fetch polls");
     } finally {
       setLoading(false);
     }
@@ -40,12 +80,12 @@ const PollView = () => {
 
   const handleVote = async (pollId, vendorApplicationId) => {
     if (!user) {
-      setError("Please log in to vote");
+      setPollMessage(pollId, "error", "Please log in to vote");
       return;
     }
 
     setVotingPollId(pollId);
-    setError("");
+    clearPollMessage(pollId);
 
     try {
       const res = await axios.post(
@@ -54,18 +94,19 @@ const PollView = () => {
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
 
-      setSuccess(res.data.message || "Vote cast successfully!");
-      
+      setPollMessage(pollId, "success", res.data.message || "Vote cast successfully!");
       await fetchActivePolls();
-      
-      setTimeout(() => setSuccess(""), 3000);
     } catch (err) {
       console.error("Error voting:", err);
-      setError(err.response?.data?.message || "Failed to cast vote");
-      setTimeout(() => setError(""), 5000);
+      const errorMsg = err.response?.data?.message || "Failed to cast vote";
+      setPollMessage(pollId, "error", errorMsg);
     } finally {
       setVotingPollId(null);
     }
+  };
+
+  const handleBack = () => {
+    window.history.back();
   };
 
   const hasUserVoted = (poll) => {
@@ -84,160 +125,165 @@ const PollView = () => {
 
   if (loading) {
     return (
-      <div className="poll-view-container">
+      <div className="poll-container">
         <Header />
-        <div className="poll-view-loading">Loading polls...</div>
+        <div className="content-max-width">
+           <div className="poll-loading">Loading polls...</div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="poll-view-container">
+    <div className="poll-container">
       <Header />
-      <div className="poll-view-content">
-        <h2 className="poll-view-title">Active Vendor Polls</h2>
-        <p className="poll-view-subtitle">
-          Vote for your preferred vendor in each booth conflict resolution
-        </p>
+      
+      <div className="content-max-width">
+        <button className="back-btn" onClick={handleBack}>
+          <ArrowLeft size={20} weight="bold" />
+          Back
+        </button>
 
-        {error && (
-          <div className="poll-view-error">
-            {error}
+        <div className="page-header">
+          <div className="header-content">
+            <h2 className="poll-title">Active Vendor Polls</h2>
           </div>
-        )}
-
-        {success && (
-          <div className="poll-view-success">
-            {success}
-          </div>
-        )}
+        </div>
 
         {polls.length === 0 ? (
-          <div className="poll-view-empty">
-            <p style={{ fontSize: "18px", color: "#a8b2d1" }}>
-              No active polls at the moment
-            </p>
-            <p style={{ fontSize: "14px", color: "#8892b0", marginTop: "8px" }}>
-              Check back later for vendor booth voting opportunities
-            </p>
+          <div className="empty-state">
+            <ChartBar size={64} weight="thin" />
+            <h3>No active polls</h3>
+            <p>Check back later for voting opportunities</p>
           </div>
         ) : (
-          polls.map((poll) => {
-            const userVoted = hasUserVoted(poll);
-            const votedOption = getUserVotedOption(poll);
-            const totalVotes = poll.options?.reduce((sum, opt) => sum + (opt.votes?.length || 0), 0) || 0;
+          <div className="polls-grid">
+            {polls.map((poll) => {
+              const userVoted = hasUserVoted(poll);
+              const votedOption = getUserVotedOption(poll);
+              const totalVotes = poll.options?.reduce((sum, opt) => sum + (opt.votes?.length || 0), 0) || 0;
+              const message = pollMessages[poll._id];
 
-            return (
-              <div key={poll._id} className="poll-card">
-                {/* Poll Header */}
-                <div className="poll-header">
-                  <div className="poll-header-top">
-                    <h3 className="poll-title">
-                      {poll.question}
-                    </h3>
-                    {userVoted && (
-                      <span className="poll-badge-voted">
-                        ✓ Voted
-                      </span>
-                    )}
-                  </div>
-
-                  {poll.description && (
-                    <p className="poll-description">
-                      {poll.description}
-                    </p>
-                  )}
-
-                  <div className="poll-meta-details">
-                    <span>
-                      <strong>Location:</strong> {poll.conflictDetails?.location || "N/A"}
-                    </span>
-                    <span>
-                      <strong>Duration:</strong> {poll.conflictDetails?.duration || "N/A"}
-                    </span>
-                    <span>
-                      <strong>Total Votes:</strong> {totalVotes}
-                    </span>
-                  </div>
-
-                  {poll.closesAt && (
-                    <div className="poll-closes-at">
-                      Closes: {new Date(poll.closesAt).toLocaleString()}
-                    </div>
-                  )}
-                </div>
-
-                {/* Vendor Options */}
-                <div className="poll-options-grid">
-                  {poll.options && poll.options.map((option, idx) => {
-                    const app = option.vendorApplication;
-                    const voteCount = option.votes?.length || 0;
-                    const votePercentage = totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0;
-                    const isUserVote = votedOption?.vendorApplication?._id?.toString() === app?._id?.toString();
-                    
-                    return (
-                      <div key={idx} className={`poll-option ${isUserVote ? "voted" : ""}`}>
-                        {/* Vote percentage background bar */}
-                        {totalVotes > 0 && (
-                          <div 
-                            className="poll-option-bar"
-                            style={{ width: `${votePercentage}%` }} 
-                          />
+              return (
+                <div key={poll._id} className="poll-card-wrapper">
+                  
+                  <div className="poll-card">
+                    <div className="poll-header">
+                      <div className="poll-title-section">
+                        <h4 className="poll-question">{poll.question}</h4>
+                        {poll.description && (
+                          <p className="poll-description">{poll.description}</p>
                         )}
-
-                        <div className="poll-option-content">
-                          <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "8px" }}>
-                            <strong style={{ fontSize: "16px", color: "#f8fafc" }}>
-                              {app?.vendor?.firstName} {app?.vendor?.lastName}
-                            </strong>
-                            {isUserVote && (
-                              <span className="poll-badge-your-vote">
-                                YOUR VOTE
-                              </span>
-                            )}
-                          </div>
-                          
-                          <div className="poll-option-details">
-                            <span style={{ fontWeight: "500" }}>
-                              {app?.vendor?.vendorProfile?.companyName || "N/A"}
+                        
+                        <div className="poll-meta">
+                          <span className="meta-item">
+                            <Tag size={16} weight="duotone" />
+                            {poll.conflictType}
+                          </span>
+                          <span className="meta-item">
+                            <MapPin size={16} weight="duotone" />
+                            {poll.conflictDetails?.location || "N/A"}
+                          </span>
+                          <span className="meta-item">
+                            <Clock size={16} weight="duotone" />
+                            {poll.conflictDetails?.duration || "N/A"}
+                          </span>
+                          {userVoted && (
+                            <span className="meta-item meta-voted">
+                              <CheckCircle size={16} weight="fill" />
+                              Voted
                             </span>
-                            {" | "}
-                            <span>{app?.location || "N/A"}</span>
-                            {" | "}
-                            <span>Booth: {app?.boothSize || "N/A"}</span>
-                          </div>
-
-                          {totalVotes > 0 && (
-                            <div className="poll-option-votes">
-                              {voteCount} {voteCount === 1 ? "vote" : "votes"} ({votePercentage}%)
-                            </div>
                           )}
                         </div>
-
-                        <div style={{ position: "relative", zIndex: 1 }}>
-                          <button
-                            onClick={() => handleVote(poll._id, app._id)}
-                            disabled={userVoted || votingPollId === poll._id}
-                            className="poll-vote-button"
-                          >
-                            {votingPollId === poll._id ? "Voting..." : 
-                             userVoted ? "Voted" : 
-                             "Vote"}
-                          </button>
-                        </div>
                       </div>
-                    );
-                  })}
-                </div>
+                    </div>
 
-                {userVoted && !poll.allowMultipleVotes && (
-                  <div className="poll-vote-info">
-                    ℹ️ You have already voted in this poll. Your vote has been recorded.
+                    <div className="poll-options">
+                      <strong className="options-title">Vendor Options:</strong>
+                      
+                      {poll.options && poll.options.map((option, idx) => {
+                        const app = option.vendorApplication;
+                        const isUserVote = votedOption?.vendorApplication?._id?.toString() === app?._id?.toString();
+                        const voteCount = option.votes?.length || 0;
+                        const percentage = totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0;
+
+                        return (
+                          <div key={idx} className={`option-card ${isUserVote ? 'winner' : ''}`}>
+                            <div className="option-info">
+                              <div className="option-vendor">
+                                <strong>{app?.vendor?.firstName} {app?.vendor?.lastName}</strong>
+                                <span className="option-company">
+                                  <Buildings size={14} weight="duotone" />
+                                  {app?.vendor?.vendorProfile?.companyName || "N/A"}
+                                </span>
+                              </div>
+                              
+                              <span className="option-location">
+                                <MapPin size={14} weight="duotone" />
+                                Booth: {app?.boothSize || "N/A"}
+                              </span>
+
+                              {userVoted && (
+                                  <div className="vote-progress-container">
+                                      <div className="vote-progress-bar" style={{width: `${percentage}%`}}></div>
+                                      <span className="vote-percentage">{percentage}% ({voteCount} votes)</span>
+                                  </div>
+                              )}
+
+                              {isUserVote && (
+                                <span className="winner-badge">
+                                  <CheckCircle size={16} weight="fill" />
+                                  YOUR VOTE
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="option-actions">
+                              <button
+                                  onClick={() => handleVote(poll._id, app._id)}
+                                  disabled={userVoted || votingPollId === poll._id}
+                                  className={`btn-vote ${userVoted ? 'disabled' : ''}`}
+                              >
+                                  {votingPollId === poll._id ? "Voting..." : userVoted ? (isUserVote ? "Selected" : "Locked") : "Vote"}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {poll.closesAt && (
+                      <div className="poll-footer">
+                        <Clock size={16} weight="duotone" />
+                        <strong>Closes:</strong> {new Date(poll.closesAt).toLocaleString()}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            );
-          })
+                  
+                  {message && (
+                    <div className={`poll-toast toast-${message.type}`}>
+                      <div className="toast-content">
+                        {message.type === 'success' ? (
+                          <CheckCircle size={24} weight="fill" className="toast-icon" />
+                        ) : (
+                          <WarningCircle size={24} weight="fill" className="toast-icon" />
+                        )}
+                        <span>{message.msg}</span>
+                      </div>
+                      <button 
+                        className="toast-close"
+                        onClick={() => clearPollMessage(poll._id)}
+                      >
+                        <X size={14} weight="bold" />
+                      </button>
+                      <div className="toast-arrow"></div>
+                    </div>
+                  )}
+
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
     </div>
