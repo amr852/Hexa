@@ -2,14 +2,13 @@ import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import axios from "axios";
-// Import Sidebar and Wallet (from the Professor Dashboard context)
+// Import Sidebar and Wallet
 import Sidebar from "../../components/Sidebar";
 import WalletModal from "../../components/WalletModal";
 
-// Keep existing CSS for the specific gym functionality, but assume ProfessorDashboard.css is also available globally or imported here
 import "./GymSession.css"; 
 import "./GymSessionView.css";
-import "../Professor/ProfessorDashboard.css"; // Ensure styles for the new layout are applied
+import "../Professor/ProfessorDashboard.css";
 
 import {
   X,
@@ -29,76 +28,12 @@ import {
   Funnel,
   Bell,
   Wallet,
-  CalendarCheck,
-  Activity,
-  Storefront,
-  Handshake,
-  Sparkle
 } from "phosphor-react";
 
 const API_BASE_URL = "http://localhost:3000/api/gym-sessions";
 const SESSION_TYPES = ["yoga", "pilates", "aerobics", "zumba", "cross circuit", "kick-boxing"];
 
-// --- 1. Menu Configurations for Different Roles ---
-const ROLE_MENUS = {
-  professor: [
-    { label: "Dashboard", icon: CalendarCheck, path: "/professor/dashboard" },
-    { type: "divider" },
-    { label: "Manage Workshops", icon: CalendarCheck, path: "/professor/workshops" },
-    { label: "View Events", icon: CalendarCheck, path: "/events" },
-    { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
-    { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
-    { type: "divider" },
-    { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
-    { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
-  ],
-  student: [
-    { label: "Dashboard", icon: CalendarCheck, path: "/student-dashboard" },
-    { type: "divider" },
-    { label: "View Events", icon: CalendarCheck, path: "/events" },
-    { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
-    { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
-    { label: "Courts", icon: Activity, path: "/student/courts", muted: true },
-    { type: "divider" },
-    { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
-    { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
-    { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
-  ],
-  staff: [
-    { label: "Dashboard", icon: CalendarCheck, path: "/staff-dashboard" },
-    { type: "divider" },
-    { label: "View Events", icon: CalendarCheck, path: "/events" },
-    { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
-    { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
-    { type: "divider" },
-    { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
-    { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
-    { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
-  ],
-  ta: [
-    { label: "Dashboard", icon: CalendarCheck, path: "/ta-dashboard" },
-    { type: "divider" },
-    { label: "View Events", icon: CalendarCheck, path: "/events" },
-    { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
-    { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
-    { type: "divider" },
-    { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
-    { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
-    { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
-  ],
-  events_office: [
-    { label: "Dashboard", icon: Activity, path: "/eventsofficedashboard" },
-    { label: "Manage Events", icon: CalendarCheck, path: "/events/manage" },
-    { label: "Gym Sessions", icon: Activity, path: "/gymsessions" },
-  ],
-  // Fallback for other roles
-  default: [
-    { label: "Home", icon: Activity, path: "/" },
-    { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
-  ]
-};
-
-// --- 2. Existing SessionModal Component (Unchanged logic, kept for functionality) ---
+// --- SessionModal Component (Unchanged) ---
 const SessionModal = ({ show, onClose, formData, setFormData, onSubmit, isEditing }) => {
   if (!show) return null;
   const handleChange = (e) => {
@@ -128,7 +63,6 @@ const SessionModal = ({ show, onClose, formData, setFormData, onSubmit, isEditin
           </button>
         </div>
         <form onSubmit={handleSubmit} className="modal-form">
-          {/* ... Form Inputs (Kept concise for brevity, logic remains identical to source) ... */}
            <div className="form-group">
             <div className="form-icon-wrapper"><Tag size={20} weight="duotone" /></div>
             <div className="form-input-wrapper">
@@ -176,7 +110,7 @@ const SessionModal = ({ show, onClose, formData, setFormData, onSubmit, isEditin
   );
 };
 
-// --- 3. Main GymSession Component ---
+// --- Main GymSession Component ---
 function GymSession() {
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
@@ -190,10 +124,7 @@ function GymSession() {
   }, [token, user, navigate]);
 
   // -- Role & Access Logic --
-  // Determine if user is admin/staff (allowed to edit/create)
   const isEventsOffice = user?.role === "events_office";
-  // Select menu config based on role
-  const menuConfig = ROLE_MENUS[user?.role] || ROLE_MENUS.default;
 
   // -- Layout State (Sidebar/Header) --
   const [showSidebar, setShowSidebar] = useState(false);
@@ -230,7 +161,7 @@ function GymSession() {
   };
   const [formData, setFormData] = useState(initialFormData);
 
-  // --- HEADER ACTIONS (Copied & Adapted from Prof Dashboard) ---
+  // --- HEADER ACTIONS ---
   const ALLOWED_ROLES_FOR_WALLET = ["student", "staff", "ta", "professor", "vendor"];
   const canHaveWallet = user && ALLOWED_ROLES_FOR_WALLET.includes(user.role);
 
@@ -310,7 +241,6 @@ function GymSession() {
     try {
       setLoading(true);
       setError(null);
-      // If user is NOT events office, they should probably see "active" sessions by default, but existing logic uses filterStatus
       const url = filterStatus === "all" ? API_BASE_URL : `${API_BASE_URL}?status=${filterStatus}`;
       const res = await axios.get(url, { headers: { Authorization: `Bearer ${token}` } });
       setSessions(Array.isArray(res.data) ? res.data : []);
@@ -339,7 +269,7 @@ function GymSession() {
     return () => window.removeEventListener("walletUpdate", handleWalletUpdateEvent);
   }, [fetchBalance]);
 
-  // -- CRUD Operations (Only executed if user has permissions, enforced by UI hiding) --
+  // -- CRUD Operations --
   const handleCreate = async () => {
     try {
       await axios.post(API_BASE_URL, formData, { headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` } });
@@ -488,12 +418,11 @@ function GymSession() {
   // --- RENDER ---
   return (
     <div className="pd-root">
-        {/* Sidebar */}
+        {/* Sidebar - NEW IMPLEMENTATION: Just pass role, no menuConfig needed */}
         <Sidebar 
             isOpen={showSidebar}
             onClose={() => setShowSidebar(false)}
-            role={user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : "User"}
-            menuConfig={menuConfig}
+            role={user?.role || "student"}
         />
 
         {/* Topbar / Header */}
@@ -557,10 +486,8 @@ function GymSession() {
 
         {/* Main Content */}
         <main className="pd-main">
-            {/* Wrapper to maintain max width but respect side padding */}
             <div className="content-max-width" style={{margin: '0 auto'}}>
                 
-                {/* Back Button */}
                 <button className="gym-backbtn" onClick={() => navigate(-1)} style={{marginTop: '1rem'}}>
                     <CaretLeft size={18} weight="bold" />
                     <span>Back</span>
@@ -570,7 +497,6 @@ function GymSession() {
                     <div className="header-content">
                         <h2 className="gym-title">Gym Sessions</h2>
                     </div>
-                    {/* Only Show Create Button if Admin/Events Office */}
                     {isEventsOffice && (
                         <button className="gym-createbtn" onClick={() => { setFormData(initialFormData); setEditingSession(null); setShowModal(true); }}>
                             <Plus size={20} weight="bold" />
@@ -582,7 +508,6 @@ function GymSession() {
                 {successMessage && <div className="msg-success"><span className="msg-icon">✓</span>{successMessage}</div>}
                 {error && <div className="msg-error"><span className="msg-icon">⚠</span>{error}</div>}
 
-                {/* Filters and Controls */}
                 <div className="view-controls">
                     <div className="filter-section">
                         <Funnel size={18} weight="duotone" className="filter-icon" />
@@ -618,7 +543,6 @@ function GymSession() {
                     </div>
                 </div>
 
-                {/* Data Display */}
                 {loading ? (
                     <div className="loading-container">
                         <div className="loading-spinner"></div>
@@ -668,7 +592,6 @@ function GymSession() {
                                             <span className="capacity-percentage">{Math.round(attendancePercentage)}% Full</span>
                                         </div>
                                     </div>
-                                    {/* Actions: Only show if Events Office */}
                                     {isEventsOffice && (
                                         <div className="card-actions">
                                             {!isCancelled && (
@@ -694,7 +617,6 @@ function GymSession() {
             </div>
         </main>
 
-        {/* Create/Edit Modal (Only accessible if triggered via logic that requires admin check) */}
         <SessionModal
             show={showModal}
             onClose={closeModal}
@@ -704,7 +626,6 @@ function GymSession() {
             isEditing={!!editingSession}
         />
 
-        {/* Wallet Modal */}
         {canHaveWallet && (
             <WalletModal
                 isOpen={isWalletModalOpen}
