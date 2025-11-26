@@ -63,6 +63,7 @@ function VendorDashboard() {
   // --- State ported from StudentDashboard ---
   const [showSidebar, setShowSidebar] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false); // State for the new modal
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -98,8 +99,6 @@ function VendorDashboard() {
     { label: "Upcoming Bazaars", icon: List, viewId: "viewUpcomingBazaars" },
     { label: "Upcoming Participations", icon: CheckSquare, viewId: "viewAccepted" },
     { label: "My Requests", icon: ListChecks, viewId: "viewRequests" },
-    { type: "divider" },
-    { label: "My Uploads", icon: Upload, viewId: "viewUploads" },
     { label: "Loyalty Program", icon: Handshake, viewId: "loyaltyProgram" },
   ];
 
@@ -649,7 +648,13 @@ function VendorDashboard() {
               </button>
               {isProfileMenuOpen && (
                 <div className="pd-profile-menu" ref={profileMenuRef}>
-                  <button className="pd-logout-btn" onClick={handleLogout}>Log Out</button>
+                  <div className="pd-profile-menu-header">
+                    <p>Signed in as</p>
+                    <strong>{user?.vendorProfile?.companyName || user?.firstName || 'Vendor'}</strong>
+                  </div>
+                  {/* New "View Profile" button */}
+                  <button className="pd-profile-link" onClick={() => { setIsProfileModalOpen(true); setIsProfileMenuOpen(false); }}>View Profile</button>
+                  <button className="pd-logout-btn" onClick={handleLogout}>Log Out</button>                  
                 </div>
               )}
             </div>
@@ -1668,6 +1673,58 @@ function VendorDashboard() {
             onWalletUpdate={() => fetchBalance()}
           />
         )}
+      {/* --- NEW: Profile Modal --- */}
+      {isProfileModalOpen && createPortal(
+        <div className="profile-modal-overlay" onClick={() => setIsProfileModalOpen(false)}>
+          <div className="profile-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="profile-modal-header">
+              <h3>User Profile</h3>
+              <button className="profile-modal-close" onClick={() => setIsProfileModalOpen(false)}>&times;</button>
+            </div>
+            <div className="profile-modal-body">
+              <div className="profile-details-section">
+                <div className="profile-detail-item">
+                  <span>Company Name</span>
+                  <strong>{user?.vendorProfile?.companyName || user?.firstName || 'Vendor'}</strong>
+                </div>
+                <div className="profile-detail-item">
+                  <span>Email</span>
+                  <strong>{user.email}</strong>
+                </div>
+                <div className="profile-detail-item">
+                  <span>Role</span>
+                  <strong className="profile-role-badge">{user.role}</strong>
+                </div>
+              </div>
+
+              {user.role === 'vendor' && user.vendorProfile && (
+                <div className="vendor-docs-section">
+                  <h4>Vendor Documents</h4>
+                  <div className="vendor-docs-grid">
+                    {user.vendorProfile.logo && (
+                      <div className="vendor-doc-item" onClick={() => handleViewImage(user.vendorProfile.logo)}>
+                        <img src={user.vendorProfile.logo} alt="Company Logo" />
+                        <p>Company Logo</p>
+                      </div>
+                    )}
+                    {user.vendorProfile.taxCard && (
+                      <div className="vendor-doc-item" onClick={() => handleViewImage(user.vendorProfile.taxCard)}>
+                        <img src={user.vendorProfile.taxCard} alt="Tax Card" />
+                        <p>Tax Card</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="profile-modal-footer">
+              <button className="pd-logout-btn" onClick={handleLogout}>Logout</button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
         {isModalOpen && createPortal(
           <div className="image-modal-overlay" onClick={handleCloseModal}>
             <div className="image-modal-content" onClick={(e) => e.stopPropagation()}>
