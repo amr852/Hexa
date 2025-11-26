@@ -876,3 +876,31 @@
     font-size: 1.5rem;
   }
 }
+
+/* Only when a professor page is active */
+body.hexa-professor-scope {
+  overflow-x: hidden;             
+}
+
+/* Scoped dark scrollbar */
+body.hexa-professor-scope::-webkit-scrollbar {
+  width: 10px;
+}
+
+body.hexa-professor-scope::-webkit-scrollbar-track {
+  background: rgba(17, 34, 64, 0.4); /* dark blue track */
+  border-radius: 10px;
+}
+
+body.hexa-professor-scope::-webkit-scrollbar-thumb {
+  background: rgba(100, 255, 218, 0.35); /* accent */
+  border-radius: 10px;
+  border: 2px solid rgba(17, 34, 64, 0.9);
+}
+
+body.hexa-professor-scope::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 255, 218, 0.6);
+}
+html, body {
+  overflow-x: hidden !important;
+}

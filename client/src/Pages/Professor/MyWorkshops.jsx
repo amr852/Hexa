@@ -1,21 +1,62 @@
 import React, { useEffect, useState, useCallback } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+
 import { toast } from "react-toastify";
+import {
+  ArrowLeft,
+  Plus,
+  PencilSimple,
+  Trash,
+  Users,
+  MapPin,
+  Calendar,
+  Clock,
+  List,        // for sidebar toggle button
+  Activity,
+  Storefront,
+  Handshake,
+} from "phosphor-react";
+
 import "./MyWorkshops.css";
+import Sidebar from "../../components/Sidebar"; // same as ProfessorDashboard
 
 export default function MyWorkshops() {
   const [workshops, setWorkshops] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showSidebar, setShowSidebar] = useState(false); // sidebar state
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
+    useEffect(() => {
+    document.body.classList.add("hexa-professor-scope");
+    return () => {
+      document.body.classList.remove("hexa-professor-scope");
+    };
+  }, []);
+
+  // same menu config pattern as ProfessorDashboard
+  const professorMenuConfig = [
+    { label: "Dashboard", icon: Calendar, path: "/professor/dashboard" },
+    { type: "divider" },
+    { label: "Manage Workshops", icon: Calendar, path: "/professor/workshops" },
+    { label: "View Events", icon: Calendar, path: "/events" },
+    { label: "Registered Events", icon: Calendar, path: "/my-registrations" },
+    { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
+    { type: "divider" },
+    { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
+    { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
+    { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
+  ];
 
   const fetchWorkshops = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await axios.get("http://localhost:3000/api/professor/workshops/my", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await axios.get(
+        "http://localhost:3000/api/professor/workshops/my",
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
 
       let fetchedData = [];
       if (Array.isArray(res.data)) fetchedData = res.data;
@@ -32,8 +73,12 @@ export default function MyWorkshops() {
   }, [token]);
 
   useEffect(() => {
+    if (!token) {
+      navigate("/login");
+      return;
+    }
     fetchWorkshops();
-  }, [fetchWorkshops]);
+  }, [fetchWorkshops, navigate, token]);
 
   const handleDelete = (workshopId) => {
     const toastId = toast(
@@ -42,7 +87,13 @@ export default function MyWorkshops() {
           <p style={{ marginBottom: "10px" }}>
             Are you sure you want to delete this workshop?
           </p>
-          <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
+          <div
+            style={{
+              display: "flex",
+              gap: "10px",
+              justifyContent: "center",
+            }}
+          >
             <button
               style={{
                 backgroundColor: "#ef4444",
@@ -130,98 +181,195 @@ export default function MyWorkshops() {
     return status.charAt(0).toUpperCase() + status.slice(1);
   };
 
-  if (loading)
+  const getStatusClass = (status) => {
+    if (!status) return "pending";
+    if (status === "change-requested") return "change-requested";
+    return status;
+  };
+
+  // loading fallback
+  if (loading) {<main className="pd-main"></main>
     return (
-      <div className="profworkshops-container">
-        <p className="profworkshops-loading">Loading workshops...</p>
+      <div className="mw-root">
+        <p className="mw-loading-state">Loading workshops...</p>
       </div>
     );
+  }
 
   return (
-    <div className="profworkshops-container">
-      <button
-        className="profworkshops-backbtn"
-        onClick={() => navigate("/professor-dashboard")}
-        aria-label="Go back"
-      >
-        ← Back
-      </button>
+    <div className="mw-root">
+    
+      <Sidebar
+        isOpen={showSidebar}
+        onClose={() => setShowSidebar(false)}
+        role="Professor"
+        menuConfig={professorMenuConfig}
+      />
 
-      <h2 className="profworkshops-title">My Workshops</h2>
+   
+      <header className="pd-topbar">
+        <button
+          className="pd-iconbtn"
+          onClick={() => setShowSidebar(true)}
+          aria-label="Open menu"
+        >
+          <List size={22} weight="bold" />
+        </button>
 
-      <button
-        className="profworkshops-createbtn"
-        onClick={() => navigate("/professor/workshops/new")}
-      >
-        + Create New Workshop
-      </button>
+        <h2
+          style={{
+            color: "#e6f1ff",
+            fontSize: "1rem",
+            margin: 0,
+            fontWeight: 600,
+          }}
+        >
+          My Workshops
+        </h2>
 
-      <div className="profworkshops-table-wrapper">
-        <table className="profworkshops-table">
-          <thead>
-            <tr>
-              <th>Title</th>
-              <th>Location</th>
-              <th>Start</th>
-              <th>End</th>
-              <th>Capacity</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {workshops.length > 0 ? (
-              workshops.map((w) => (
-                <tr key={w._id}>
-                  <td>{w.title}</td>
-                  <td>
-                    {w.location?.campus} - {w.location?.room}
-                  </td>
-                  <td>{new Date(w.startDate).toLocaleString()}</td>
-                  <td>{new Date(w.endDate).toLocaleString()}</td>
-                  <td>{w.capacity}</td>
-                  <td>
-                    <span className={`profworkshops-status profworkshops-status-${w.status}`}>
-                      {formatStatus(w.status)}
+        {/* Right side filler (you can add profile / notifications later if you want) */}
+        <div style={{ width: 40 }} />
+      </header>
+
+      {/* Main page content inside pd-main to match layout */}
+      <main className="pd-main">
+        {/* Top bar with back + create buttons (your old mw-top-bar content) */}
+       <div className="mw-top-bar">
+  <button
+    className="mw-back-btn"
+    onClick={() => navigate("/professor/dashboard")}
+    aria-label="Go back"
+  >
+    <ArrowLeft size={18} weight="bold" />
+    <span>Back</span>
+  </button>
+</div>
+
+{/* Header with centered title + create button */}
+<div className="mw-header">
+  <h1 className="mw-title">My Workshops</h1>
+  <p className="mw-subtitle">Manage and track your workshops</p>
+
+  <button
+    className="mw-create-btn mw-create-center"
+    onClick={() => navigate("/professor/workshops/new")}
+  >
+    <Plus size={20} weight="bold" />
+    <span>Create New Workshop</span>
+  </button>
+</div>
+        {/* Cards */}
+        <div className="mw-cards-grid">
+          {workshops.length > 0 ? (
+            workshops.map((w) => (
+              <div key={w._id} className="mw-card">
+                {/* Status Badge */}
+                <div
+                  className={`mw-status-badge mw-status-${getStatusClass(
+                    w.status
+                  )}`}
+                >
+                  {formatStatus(w.status)}
+                </div>
+
+                {/* Card Body */}
+                <div className="mw-card-body">
+                  <h3 className="mw-card-title">{w.title}</h3>
+
+                  <div className="mw-card-info">
+                    <MapPin size={16} weight="duotone" />
+                    <span>
+                      {w.location?.campus} - {w.location?.room}
                     </span>
-                  </td>
-                  <td className="actions-cell">
-                    <div className="profworkshops-actions">
-                      <button
-                        className="profworkshops-editbtn"
-                        onClick={() => navigate(`/professor/workshops/edit/${w._id}`)}
-                        disabled={w.status === "approved" || w.status === "rejected"}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className="profworkshops-deletebtn"
-                        onClick={() => handleDelete(w._id)}
-                        disabled={w.status === "approved"}
-                      >
-                        Delete
-                      </button>
-                      <button
-                        className="profworkshops-participantsbtn"
-                        onClick={() => navigate(`/professor/workshops/${w._id}/participants`)}
-                        disabled={w.status !== "approved"}
-                      >
-                        View Participants
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan="7" className="profworkshops-empty">
-                  No workshops found.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+                  </div>
+
+                  <div className="mw-card-info">
+                    <Calendar size={16} weight="duotone" />
+                    <span>
+                      {w.startDate
+                        ? new Date(w.startDate).toLocaleDateString()
+                        : "TBA"}
+                    </span>
+                  </div>
+
+                  <div className="mw-card-info">
+                    <Clock size={16} weight="duotone" />
+                    <span>
+                      {w.startDate &&
+                        new Date(w.startDate).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}{" "}
+                      -{" "}
+                      {w.endDate &&
+                        new Date(w.endDate).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                    </span>
+                  </div>
+
+                  <div className="mw-card-info">
+                    <Users size={16} weight="duotone" />
+                    <span>Capacity: {w.capacity}</span>
+                  </div>
+                </div>
+
+                {/* Card Actions */}
+                <div className="mw-card-actions">
+                  <button
+                    className="mw-action-btn mw-edit-btn"
+                    onClick={() =>
+                      navigate(`/professor/workshops/edit/${w._id}`)
+                    }
+                    disabled={
+                      w.status === "approved" || w.status === "rejected"
+                    }
+                    title="Edit Workshop"
+                  >
+                    <PencilSimple size={18} weight="bold" />
+                    <span>Edit</span>
+                  </button>
+
+                  <button
+                    className="mw-action-btn mw-delete-btn"
+                    onClick={() => handleDelete(w._id)}
+                    disabled={w.status === "approved"}
+                    title="Delete Workshop"
+                  >
+                    <Trash size={18} weight="bold" />
+                    <span>Delete</span>
+                  </button>
+
+                  <button
+                    className="mw-action-btn mw-participants-btn"
+                    onClick={() =>
+                      navigate(`/professor/workshops/${w._id}/participants`)
+                    }
+                    disabled={w.status !== "approved"}
+                    title="View Participants"
+                  >
+                    <Users size={18} weight="bold" />
+                    <span>Participants</span>
+                  </button>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="mw-empty-state">
+              <Users size={48} weight="duotone" />
+              <p>No workshops found.</p>
+              <button
+                className="mw-create-empty-btn"
+                onClick={() => navigate("/professor/workshops/new")}
+              >
+                <Plus size={20} weight="bold" />
+                <span>Create Your First Workshop</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </main>
     </div>
   );
 }
