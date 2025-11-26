@@ -1,214 +1,262 @@
-.loyalty-partners-page {
-  min-height: 100vh;
-  background: linear-gradient(180deg, #fff 0%, #f3f4f6 100%);
-  padding: 24px;
+/* --- Loyalty Program Partners --- */
+
+/* Import font */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+/* --- Root Variables --- */
+:root {
+  --accent: #64ffda;
+  --muted: #a8b2d1;
+  --text-primary: #e6f1ff;
+  --bg-start: #020617;
+  --bg-end: #0a1744;
+  --card-bg: rgba(17, 34, 64, 0.6);
+  --card-border: 1px solid rgba(100, 255, 218, 0.1);
+  --input-bg: rgba(10, 25, 47, 0.9);
 }
 
-.loyalty-partners-container {
-  max-width: 1200px;
+/* --- Main Page Layout --- */
+.lp-page-dark {
+  min-height: 100vh;
+  background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+  color: var(--text-primary);
+  font-family: 'Poppins', sans-serif;
+  padding: 8rem 2rem 3rem; /* Added top padding */
+}
+
+.lp-container-dark {
+  max-width: 1400px;
   margin: 0 auto;
 }
 
-.loyalty-partners-header {
+/* --- Header Section --- */
+.lp-header-dark {
   text-align: center;
-  margin-bottom: 32px;
+  margin-bottom: 3.5rem;
 }
 
-.loyalty-partners-header h2 {
-  font-size: 32px;
-  color: #111827;
-  margin: 0 0 8px 0;
+.lp-header-dark h2 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 0 0 0.5rem 0;
+  text-shadow: 0 0 10px rgba(100, 255, 218, 0.4);
 }
 
-.loyalty-partners-header p {
-  color: #6b7280;
-  font-size: 16px;
+.lp-header-dark p {
+  font-size: 1.1rem;
+  color: var(--muted);
   margin: 0;
 }
 
-.partners-grid {
+/* --- Grid for Partner Cards --- */
+.lp-partners-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-  gap: 24px;
-  margin-top: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 2rem;
 }
 
-.partner-card {
-  background: #fff;
-  border: 1px solid #e5e7eb;
+/* --- Partner Card Styling --- */
+.lp-partner-card {
+  background: var(--card-bg);
+  border: var(--card-border);
   border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  padding: 1.75rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(8px);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  display: flex;
+  flex-direction: column;
 }
 
-.partner-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+.lp-partner-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  border-color: rgba(100, 255, 218, 0.3);
 }
 
-.partner-logo {
+/* --- Card Content --- */
+.lp-partner-logo {
   text-align: center;
-  margin-bottom: 16px;
+  margin-bottom: 1.5rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 12px;
+  padding: 1rem;
 }
 
-.partner-logo img {
-  max-width: 120px;
-  max-height: 120px;
+.lp-partner-logo img {
+  max-width: 150px;
+  max-height: 100px;
   object-fit: contain;
   border-radius: 8px;
 }
 
-.partner-info h3 {
-  font-size: 20px;
-  color: #111827;
-  margin: 0 0 16px 0;
+.lp-partner-info h3 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 1rem 0;
   text-align: center;
 }
 
-.discount-badge {
+/* Discount Badge */
+.lp-discount-badge {
   display: flex;
   align-items: baseline;
   justify-content: center;
-  gap: 4px;
-  margin-bottom: 20px;
-  padding: 12px;
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  padding: 0.75rem;
+  background: linear-gradient(135deg, rgba(100, 255, 218, 0.05), rgba(100, 255, 218, 0.15));
+  border: 1px solid rgba(100, 255, 218, 0.2);
   border-radius: 12px;
-  color: #fff;
+  color: var(--accent);
 }
 
-.discount-rate {
-  font-size: 36px;
+.lp-discount-rate {
+  font-size: 2.5rem;
   font-weight: 700;
   line-height: 1;
+  text-shadow: 0 0 8px rgba(100, 255, 218, 0.5);
 }
 
-.discount-label {
-  font-size: 16px;
+.lp-discount-label {
+  font-size: 1rem;
   font-weight: 600;
   opacity: 0.9;
 }
 
-.promo-code-section {
-  margin-bottom: 20px;
+/* Promo Code Section */
+.lp-promo-code-section {
+  margin-bottom: 1.5rem;
 }
 
-.promo-code-section label {
+.lp-promo-code-section label,
+.lp-terms-section label {
   display: block;
-  font-size: 13px;
-  color: #6b7280;
-  margin-bottom: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 0.5rem;
   font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
-.promo-code {
+.lp-promo-code {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px;
-  background: #f9fafb;
-  border: 2px solid #e5e7eb;
+  gap: 0.75rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
 }
 
-.promo-code strong {
-  font-size: 18px;
-  color: #111827;
+.lp-promo-code strong {
+  font-size: 1.25rem;
+  color: #fff;
   letter-spacing: 2px;
   flex: 1;
   text-align: center;
+  font-weight: 600;
 }
 
-.copy-btn {
-  padding: 6px 12px;
-  background: #2563eb;
-  color: #fff;
+.lp-copy-btn {
+  padding: 0.6rem 1rem;
+  background: var(--accent);
+  color: var(--bg-start);
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 0.8rem;
+  font-weight: 700;
   transition: background 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
-.copy-btn:hover {
-  background: #1d4ed8;
+.lp-copy-btn:hover {
+  background: #fff;
 }
 
-.terms-section {
-  margin-bottom: 16px;
-}
-
-.terms-section label {
-  display: block;
-  font-size: 13px;
-  color: #6b7280;
-  margin-bottom: 8px;
-  font-weight: 500;
-}
-
-.terms-text {
-  font-size: 14px;
-  color: #374151;
+/* Terms Section */
+.lp-terms-text {
+  font-size: 0.9rem;
+  color: var(--muted);
   line-height: 1.6;
   margin: 0;
-  padding: 12px;
-  background: #f9fafb;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.2);
   border-radius: 8px;
   white-space: pre-wrap;
   word-wrap: break-word;
+  max-height: 100px;
+  overflow-y: auto;
 }
 
-.partner-since {
-  font-size: 12px;
-  color: #9ca3af;
+/* Partner Since */
+.lp-partner-since {
+  font-size: 0.8rem;
+  color: var(--muted);
+  opacity: 0.7;
   text-align: center;
-  margin: 16px 0 0 0;
-  padding-top: 16px;
-  border-top: 1px solid #e5e7eb;
+  margin-top: auto; /* Pushes to the bottom */
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.no-partners {
+/* --- Status, Error, and Loading --- */
+.lp-status-message {
   text-align: center;
-  padding: 60px 20px;
-  background: #fff;
-  border: 1px solid #e5e7eb;
+  padding: 4rem 2rem;
+  margin: 2rem auto;
+  max-width: 600px;
+  background: var(--card-bg);
+  border: var(--card-border);
   border-radius: 16px;
-  color: #6b7280;
+  backdrop-filter: blur(5px);
 }
 
-.error-message {
-  text-align: center;
-  padding: 40px 20px;
-  background: #fff;
-  border: 1px solid #ef4444;
-  border-radius: 16px;
-  color: #ef4444;
+.lp-status-message p {
+  font-size: 1.1rem;
+  color: var(--muted);
+  margin: 0;
 }
 
-.retry-btn {
-  margin-top: 16px;
-  padding: 10px 20px;
-  background: #2563eb;
-  color: #fff;
-  border: none;
+.lp-error-message {
+  color: #ff6b6b;
+  border-color: rgba(255, 107, 107, 0.3);
+}
+
+.lp-retry-btn {
+  margin-top: 1.5rem;
+  padding: 0.7rem 1.5rem;
+  background: rgba(255, 107, 107, 0.1);
+  color: #ff8c8c;
+  border: 1px solid rgba(255, 107, 107, 0.3);
   border-radius: 8px;
   cursor: pointer;
   font-weight: 600;
+  transition: all 0.2s;
 }
 
-.retry-btn:hover {
-  background: #1d4ed8;
+.lp-retry-btn:hover {
+  background: #ff6b6b;
+  color: #fff;
 }
 
+/* --- Responsive Design --- */
 @media (max-width: 768px) {
-  .partners-grid {
+  .lp-partners-grid {
     grid-template-columns: 1fr;
   }
   
-  .loyalty-partners-header h2 {
-    font-size: 24px;
+  .lp-header-dark h2 {
+    font-size: 2rem;
+  }
+
+  .lp-page-dark {
+    padding-top: 6rem;
   }
 }
-

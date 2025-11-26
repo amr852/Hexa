@@ -97,102 +97,136 @@ const ManageVendorApplications = () => {
   };
 
   if (loading) {
-    return <div className="vendor-apps-container"><h2>Loading...</h2></div>;
+    return (
+      <div className="mva-container">
+        <div className="mva-status-box"><p>Loading applications...</p></div>
+      </div>
+    );
   }
 
   if (error) {
-    return <div className="vendor-apps-container error">{error}</div>;
+    return (
+      <div className="mva-container">
+        <div className="mva-status-box error"><p>{error}</p></div>
+      </div>
+    );
   }
 
   return (
     <>
       {isModalOpen && (
-        <div className="action-modal-overlay">
-          <div className="action-modal">
+        <div className="mva-modal-overlay" onClick={closeModal}>
+          <div className="mva-modal" onClick={(e) => e.stopPropagation()}>
             <h3>{actionType === 'accept' ? 'Set Participation Fee' : 'Provide Rejection Reason'}</h3>
             <p>For vendor: <strong>{selectedApp?.vendor?.vendorProfile?.companyName || 'N/A'}</strong></p>
+            
             {actionType === 'accept' ? (
-              <input
-                type="number"
-                placeholder="Enter fee in EGP"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                autoFocus
-              />
+              <>
+                <label htmlFor="feeInput">Participation Fee (EGP)</label>
+                <input
+                  id="feeInput"
+                  className="mva-modal-input"
+                  type="number"
+                  placeholder="e.g., 500"
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  autoFocus
+                />
+              </>
             ) : (
-              <textarea
-                placeholder="Enter reason for rejection"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                rows="4"
-                autoFocus
-              />
+              <>
+                <label htmlFor="reasonInput">Rejection Reason</label>
+                <textarea
+                  id="reasonInput"
+                  className="mva-modal-textarea"
+                  placeholder="Enter reason for rejection"
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  rows="4"
+                  autoFocus
+                />
+              </>
             )}
-            <div className="modal-actions">
+
+            <div className="mva-modal-actions">
+              <button className="mva-modal-btn cancel" onClick={closeModal}>Cancel</button>
               <button 
-                className="confirm-btn" 
+                className="mva-modal-btn confirm" 
                 onClick={handleModalSubmit}
                 disabled={isSubmitting}
               >
                 {isSubmitting ? 'Processing...' : 'Confirm'}
               </button>
-              <button className="cancel-btn" onClick={closeModal}>Cancel</button>
             </div>
           </div>
         </div>
       )}
 
-      <div className="vendor-apps-container">
-        <button className="back-btn" onClick={() => navigate(-1)}>
-          ← Back
-        </button>
-        <h1>Manage Vendor Applications</h1>
-        <p>Review, approve, or reject applications from vendors for bazaars and booths.</p>
+      <div className="mva-container">
+        <div className="mva-content-wrapper">
+          <button className="mva-back-btn" onClick={() => navigate(-1)}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+              <path fillRule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+            </svg>
+            Back
+          </button>
 
-        {applications.length === 0 ? (
-          <div className="no-requests">
-            <h3>No pending vendor applications at the moment.</h3>
+          <div className="mva-header">
+            <h1 className="mva-title">Manage Vendor Applications</h1>
+            <p className="mva-subtitle">Review, approve, or reject applications from vendors for bazaars and booths.</p>
           </div>
-        ) : (
-          <table className="vendor-apps-table">
-            <thead>
-              <tr>
-                <th>Vendor</th>
-                <th>Type</th>
-                <th>Event / Location</th>
-                <th>Booth Size</th>
-                <th>Duration</th>
-                <th>Attendees</th>
-                <th>Applied On</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {applications.map((app) => (
-                <tr key={app._id}>
-                  <td>{app.vendor?.vendorProfile?.companyName || `${app.vendor?.firstName} ${app.vendor?.lastName}`}</td>
-                  <td>{app.applicationType}</td>
-                  <td>{app.applicationType === 'bazaar' ? app.bazaar?.title : app.location}</td>
-                  <td>{app.boothSize}</td>
-                  <td>{app.applicationType === 'booth' ? `${app.duration} week(s)` : 'N/A'}</td>
-                  <td>
-                    <details>
-                      <summary>{app.attendees.length} attendee(s)</summary>
-                      <ul>
-                        {app.attendees.map((attendee, i) => <li key={i}>{attendee.name} ({attendee.email})</li>)}
-                      </ul>
-                    </details>
-                  </td>
-                  <td>{new Date(app.appliedAt).toLocaleDateString()}</td>
-                  <td className="action-buttons">
-                    <button className="approve" onClick={() => openModal("accept", app)}>Accept</button>
-                    <button className="reject" onClick={() => openModal("reject", app)}>Reject</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+
+          {applications.length === 0 ? (
+            <div className="mva-status-box">
+              <p>No pending vendor applications at the moment.</p>
+            </div>
+          ) : (
+            <div className="mva-table-container">
+              <table className="mva-table">
+                <thead>
+                  <tr>
+                    <th>Vendor</th>
+                    <th>Type</th>
+                    <th>Event / Location</th>
+                    <th>Details</th>
+                    <th>Applied On</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {applications.map((app) => (
+                    <tr key={app._id}>
+                      <td className="mva-text-highlight">{app.vendor?.vendorProfile?.companyName || `${app.vendor?.firstName} ${app.vendor?.lastName}`}</td>
+                      <td>{app.applicationType}</td>
+                      <td>{app.applicationType === 'bazaar' ? app.bazaar?.title : app.location}</td>
+                      <td>
+                        <details>
+                          <summary>View Details</summary>
+                          <ul>
+                            <li><strong>Booth Size:</strong> {app.boothSize}</li>
+                            {app.applicationType === 'booth' && <li><strong>Duration:</strong> {app.duration} week(s)</li>}
+                            <li><strong>Attendees ({app.attendees.length}):</strong>
+                              <ul>
+                                {app.attendees.map((attendee, i) => <li key={i}>{attendee.name} ({attendee.email})</li>)}
+                              </ul>
+                            </li>
+                          </ul>
+                        </details>
+                      </td>
+                      <td>{new Date(app.appliedAt).toLocaleDateString()}</td>
+                      <td>
+                        <div className="mva-actions">
+                          <button className="mva-action-btn mva-approve-btn" onClick={() => openModal("accept", app)}>Accept</button>
+                          <button className="mva-action-btn mva-reject-btn" onClick={() => openModal("reject", app)}>Reject</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
     </>
   );

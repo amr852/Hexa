@@ -7,6 +7,7 @@ function LoyaltyProgramPartners() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
+  const user = JSON.parse(localStorage.getItem("user")) || {};
 
   useEffect(() => {
     fetchPartners();
@@ -16,7 +17,7 @@ function LoyaltyProgramPartners() {
     try {
       setLoading(true);
       const token = localStorage.getItem("token");
-      const response = await fetch("/api/users/loyalty-program/partners", {
+      const response = await fetch("http://localhost:3000/api/users/loyalty-program/partners", {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
 
@@ -34,11 +35,41 @@ function LoyaltyProgramPartners() {
     }
   };
 
+  const handleBackNavigation = () => {
+    switch (user.role) {
+      case 'admin':
+        navigate('/admin');
+        break;
+      case 'events_office':
+        navigate('/eventsofficedashboard');
+        break;
+      case 'professor':
+        navigate('/professor/dashboard'); // Updated path
+        break;
+      case 'student':
+        navigate('/student-dashboard');
+        break;
+      case 'vendor':
+        navigate('/vendor-dashboard');
+        break;
+      case 'ta':
+        navigate('/ta-dashboard');
+        break;
+      case 'staff':
+        navigate('/staff-dashboard');
+        break;
+      default:
+        navigate(-1);
+    }
+  };
+
   if (loading) {
     return (
-      <div className="loyalty-partners-page">
-        <div className="loyalty-partners-container">
-          <p>Loading partners...</p>
+      <div className="lp-page-dark">
+        <div className="lp-container-dark">
+          <div className="lp-status-message">
+            <p>Loading partners...</p>
+          </div>
         </div>
       </div>
     );
@@ -46,11 +77,11 @@ function LoyaltyProgramPartners() {
 
   if (error) {
     return (
-      <div className="loyalty-partners-page">
-        <div className="loyalty-partners-container">
-          <div className="error-message">
+      <div className="lp-page-dark">
+        <div className="lp-container-dark">
+          <div className="lp-status-message lp-error-message">
             <p>{error}</p>
-            <button onClick={fetchPartners} className="retry-btn">
+            <button onClick={fetchPartners} className="lp-retry-btn">
               Retry
             </button>
           </div>
@@ -60,68 +91,74 @@ function LoyaltyProgramPartners() {
   }
 
   return (
-    <div className="loyalty-partners-page">
-        <div className="loyalty-partners-container">
-          <div className="loyalty-partners-header">
-            <h2>GUC Loyalty Program Partners</h2>
-            <p>Discover vendors offering exclusive discounts to GUC members</p>
-          </div>
-
-          {partners.length === 0 ? (
-            <div className="no-partners">
-              <p>No loyalty program partners available at the moment.</p>
-              <p style={{ color: "#6b7280", fontSize: "0.9rem", marginTop: "8px" }}>
-                Check back later for new partners!
-              </p>
-            </div>
-          ) : (
-            <div className="partners-grid">
-              {partners.map((partner) => (
-                <div key={partner.id} className="partner-card">
-                  {partner.vendorLogo && (
-                    <div className="partner-logo">
-                      <img src={partner.vendorLogo} alt={partner.vendorName} />
-                    </div>
-                  )}
-                  <div className="partner-info">
-                    <h3>{partner.vendorName}</h3>
-                    <div className="discount-badge">
-                      <span className="discount-rate">{partner.discountRate}%</span>
-                      <span className="discount-label">OFF</span>
-                    </div>
-                    <div className="promo-code-section">
-                      <label>Promo Code:</label>
-                      <div className="promo-code">
-                        <strong>{partner.promoCode}</strong>
-                        <button
-                          className="copy-btn"
-                          onClick={() => {
-                            navigator.clipboard.writeText(partner.promoCode);
-                            alert(`Promo code ${partner.promoCode} copied to clipboard!`);
-                          }}
-                        >
-                          Copy
-                        </button>
-                      </div>
-                    </div>
-                    <div className="terms-section">
-                      <label>Terms & Conditions:</label>
-                      <p className="terms-text">{partner.termsAndConditions}</p>
-                    </div>
-                    {partner.approvedAt && (
-                      <p className="partner-since">
-                        Partner since {new Date(partner.approvedAt).toLocaleDateString()}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+    <div className="lp-page-dark">
+      <div className="lp-container-dark">
+        <button
+          className="events-dark-backbtn"
+          onClick={handleBackNavigation}
+          aria-label="Go back"
+        >
+          ← Back
+        </button>
+        <div className="lp-header-dark">
+          <h2>GUC Loyalty Program Partners</h2>
+          <p>Discover vendors offering exclusive discounts to GUC members</p>
         </div>
+
+        {partners.length === 0 ? (
+          <div className="lp-status-message">
+            <p>No loyalty program partners available at the moment.</p>
+            <p style={{ color: "#a8b2d1", fontSize: "0.9rem", marginTop: "8px" }}>
+              Check back later for new partners!
+            </p>
+          </div>
+        ) : (
+          <div className="lp-partners-grid">
+            {partners.map((partner) => (
+              <div key={partner.id} className="lp-partner-card">
+                {partner.vendorLogo && (
+                  <div className="lp-partner-logo">
+                    <img src={partner.vendorLogo} alt={partner.vendorName} />
+                  </div>
+                )}
+                <div className="lp-partner-info">
+                  <h3>{partner.vendorName}</h3>
+                  <div className="lp-discount-badge">
+                    <span className="lp-discount-rate">{partner.discountRate}%</span>
+                    <span className="lp-discount-label">OFF</span>
+                  </div>
+                  <div className="lp-promo-code-section">
+                    <label>Promo Code:</label>
+                    <div className="lp-promo-code">
+                      <strong>{partner.promoCode}</strong>
+                      <button
+                        className="lp-copy-btn"
+                        onClick={() => {
+                          navigator.clipboard.writeText(partner.promoCode);
+                          alert(`Promo code ${partner.promoCode} copied to clipboard!`);
+                        }}
+                      >
+                        Copy
+                      </button>
+                    </div>
+                  </div>
+                  <div className="lp-terms-section">
+                    <label>Terms & Conditions:</label>
+                    <p className="lp-terms-text">{partner.termsAndConditions}</p>
+                  </div>
+                  {partner.approvedAt && (
+                    <p className="lp-partner-since">
+                      Partner since {new Date(partner.approvedAt).toLocaleDateString()}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
+    </div>
   );
 }
 
 export default LoyaltyProgramPartners;
-
