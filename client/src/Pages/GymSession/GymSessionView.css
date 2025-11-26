@@ -335,9 +335,11 @@
   background: rgba(0, 0, 0, 0.75);
   backdrop-filter: blur(8px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   z-index: 1000;
+  padding: 2rem 1rem;
+  overflow-y: auto;
   animation: fadeIn 0.2s ease-out;
 }
 
@@ -348,11 +350,12 @@
   border-radius: 24px;
   box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
   width: 100%;
-  max-width: 32rem;
+  max-width: 40rem;
   color: var(--text-primary);
   animation: modalSlideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  max-height: 90vh;
+  max-height: calc(100vh - 4rem);
   overflow-y: auto;
+  box-sizing: border-box;
 }
 
 .modal-header {
@@ -522,3 +525,67 @@
     flex-direction: column;
   }
 }
+
+/* Improve form labels and icon alignment in modal */
+.form-label {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  opacity: 0.95;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.form-icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: rgba(100, 255, 218, 0.1);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  color: var(--primary);
+  flex-shrink: 0;
+  margin-top: 0.5rem;
+}
+/* --- Inputs and scrollbars styling --- */
+.form-input {
+  background: rgba(10, 25, 47, 0.88);
+  border: 1px solid rgba(100, 255, 218, 0.09);
+  padding: 0.875rem 1rem;
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  caret-color: var(--primary);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+}
+.form-input::placeholder { color: rgba(230,241,255,0.55); }
+select.form-input option { background: var(--bg-main); color: var(--text-primary); }
+
+/* Add consistent dark scrollbars */
+.modal-overlay::-webkit-scrollbar,
+.modal-content::-webkit-scrollbar,
+.sessions-modern-grid::-webkit-scrollbar {
+  width: 12px; height: 12px;
+}
+.modal-overlay::-webkit-scrollbar-track,
+.modal-content::-webkit-scrollbar-track,
+.sessions-modern-grid::-webkit-scrollbar-track {
+  background: rgba(255,255,255,0.02); border-radius: 12px;
+}
+.modal-overlay::-webkit-scrollbar-thumb,
+.modal-content::-webkit-scrollbar-thumb,
+.sessions-modern-grid::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(100,255,218,0.14), rgba(100,255,218,0.22));
+  border-radius: 10px;
+}
+.modal-overlay, .modal-content, .sessions-modern-grid { scrollbar-width: thin; scrollbar-color: rgba(100,255,218,0.2) rgba(255,255,255,0.02); }
+
+/* Ensure date/time native edits are visible */
+.form-input[type="date"]::-webkit-datetime-edit, .form-input[type="time"]::-webkit-datetime-edit, .form-input[type="date"]::-webkit-datetime-edit-text, .form-input[type="time"]::-webkit-datetime-edit-text { color: var(--text-primary); }
+
+/* Disabled field style */
+.form-input:disabled, .form-input.disabled { background: rgba(30, 41, 59, 0.6); color: var(--text-muted); }
