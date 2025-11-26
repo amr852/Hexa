@@ -74,6 +74,10 @@ function VendorDashboard() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
 
+  // --- State for new ID viewer sidebar ---
+  const [isIdSidebarOpen, setIsIdSidebarOpen] = useState(false);
+  const [appForIdViewer, setAppForIdViewer] = useState(null);
+
   // --- Refs for click-away handlers ---
   const profileMenuRef = useRef(null);
   const avatarRef = useRef(null);
@@ -547,6 +551,16 @@ function VendorDashboard() {
     setSelectedImage(null);
   };
 
+  // --- New handler for ID sidebar ---
+  const handleViewIdsSidebar = (app) => {
+    if (app.attendees && app.attendees.length > 0) {
+      setAppForIdViewer(app);
+      setIsIdSidebarOpen(true);
+    } else {
+      toast.info("This application has no attendees with uploaded IDs.");
+    }
+  };
+
   const handleDownload = async (imageUrl) => {
     if (!imageUrl) return;
     try {
@@ -571,6 +585,9 @@ function VendorDashboard() {
   };
 
   // -------------------------------
+  // Render
+  // -------------------------------
+ // -------------------------------
   // Render
   // -------------------------------
   return (
@@ -669,7 +686,7 @@ function VendorDashboard() {
           
           {activeView === 'dashboard' && (
             <>
-              {/* ✅ FEATURED BAZAAR — OUTSIDE GRID */}
+              {/* FEATURED BAZAAR */}
               {bazaars.length > 0 && (
                 <div className="dashboard-section featured-section">
                   <div className="dashboard-section-header">
@@ -697,7 +714,7 @@ function VendorDashboard() {
                   </div>
                 </div>
               )}
-              {/* ✅ EVERYTHING ELSE — MODIFIED GRID to STACK VERTICALLY */}
+              {/* EVERYTHING ELSE */}
               <div className="dashboard-sections-grid" style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
                 {/* Upcoming Bazaars */}
                 <div className="dashboard-section" style={{ width: '100%' }}>
@@ -951,6 +968,7 @@ function VendorDashboard() {
             </div>
           </form>
         )}
+        
         {/* Apply for Booth */}
         {activeView === "applyBooth" && (
           <form onSubmit={handleBoothSubmit} className="vendor-card">
@@ -962,51 +980,99 @@ function VendorDashboard() {
               {/* Left Side: Booth Map */}
               <div className="form-field">
                 <label>Select Booth Location</label>
-                <div className="booth-map-container compact">
+                
+                {/* --- NEW BOOTH LAYOUT START --- */}
+                <div className="booth-map-container compact" style={{ display: 'flex', gap: '15px', justifyContent: 'center', alignItems: 'stretch' }}>
+                  
+                  {/* Left C Building Block */}
+                  <div style={{ 
+                    border: '2px solid rgba(168, 178, 209, 0.2)', 
+                    backgroundColor: 'rgba(168, 178, 209, 0.1)', 
+                    color: '#a8b2d1',
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    borderRadius: '8px',
+                    fontSize: '0.9rem',
+                    fontWeight: 'bold',
+                    writingMode: 'vertical-rl',
+                    textOrientation: 'mixed',
+                    transform: 'rotate(180deg)',
+                  }}>
+                    C building
+                  </div>
+
+                  {/* Central Grid */}
                   <div className="booth-map-grid compact">
-                    {["A", "B", "C"].map((col) => {
-                      const staticNames = {
-                        A1: "Friends",
-                        A3: "Pronto Cafe",
-                        C3: "Am Saad",
-                        C5: "L'Aroma",
-                      };
-
-                      return [1, 2, 3, 4, 5].map((row) => {
-                        const location = `${col}${row}`;
-                        const isStatic = (col === 'A' || col === 'C') && (row === 1 || row === 3 || row === 5);
-                        const isCenter = col === 'B' && row === 3;
-                        const isSelected = boothForm.location === location;
-                        const isReserved = reservedBooths.includes(location);
-                        
-                        if (isCenter) {
-                          return (
-                            <div key="center-text" className="booth-cell center-text">
-                              This is a top view of the platform
-                            </div>
-                          );
-                        }
-
-                        return (
-                          <button
-                            key={location}
-                            type="button"
-                            className={`booth-cell ${isSelected ? "selected" : ""} ${isStatic ? "empty" : ""} ${isReserved ? "reserved" : ""}`}
-                            onClick={() => setBoothForm({ ...boothForm, location })}
-                            disabled={isStatic || isReserved}
-                          >
-                            {isReserved ? "Reserved" : isStatic ? staticNames[location] : location}
-                          </button>
-                        );
-                      });
+                    {[
+                      { id: "friends", label: "Friends", type: "static" },
+                      { id: "A2", type: "booth" },
+                      { id: "pronto", label: "Pronto Cafe", type: "static" },
+                      
+                      { id: "A4", type: "booth" },
+                      { id: "empty1", type: "empty" },
+                      { id: "B1", type: "booth" },
+                      
+                      { id: "B2", type: "booth" },
+                      { id: "center", label: "This is a top view of the platform", type: "text" },
+                      { id: "B4", type: "booth" },
+                      
+                      { id: "reserved_1", label: "Reserved", type: "reserved-static" },
+                      { id: "empty2", type: "empty" },
+                      { id: "C2", type: "booth" },
+                      
+                      { id: "amsaad", label: "Am Saad", type: "static" },
+                      { id: "reserved_2", label: "Reserved", type: "reserved-static" },
+                      { id: "laroma", label: "L'Aroma", type: "static" }
+                    ].map((item, index) => {
+                      if (item.type === "text") {
+                        return <div key="center-text" className="booth-cell center-text">{item.label}</div>;
+                      }
+                      if (item.type === "empty") {
+                        return <div key={`empty-${index}`} className="booth-cell empty" style={{ border: 'none', background: 'transparent' }}></div>;
+                      }
+                      if (item.type === "static") {
+                        return <button key={item.id} type="button" className="booth-cell building-block" disabled>{item.label}</button>;
+                      }
+                      if (item.type === "reserved-static") {
+                        return <button key={item.id} type="button" className="booth-cell reserved" disabled>{item.label}</button>;
+                      }
+                      const isSelected = boothForm.location === item.id;
+                      const isReserved = reservedBooths.includes(item.id);
+                      return (
+                        <button key={item.id} type="button" className={`booth-cell ${isSelected ? "selected" : ""} ${isReserved ? "reserved" : ""}`} onClick={() => setBoothForm({ ...boothForm, location: item.id })} disabled={isReserved}>
+                          {isReserved ? "Reserved" : item.id}
+                        </button>
+                      );
                     })}
                   </div>
-                  {boothForm.location && (
-                    <p className="booth-selected-text">
-                      Selected: <strong>{boothForm.location}</strong>
-                    </p>
-                  )}
+
+                  {/* Right C Building Block */}
+                  <div style={{ 
+                    border: '2px solid rgba(168, 178, 209, 0.2)', 
+                    backgroundColor: 'rgba(168, 178, 209, 0.1)', 
+                    color: '#a8b2d1',
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    borderRadius: '8px',
+                    fontSize: '0.9rem',
+                    fontWeight: 'bold',
+                    writingMode: 'vertical-rl',
+                    textOrientation: 'mixed',
+                    transform: 'rotate(180deg)',
+                  }}>
+                    D building
+                  </div>
+
                 </div>
+                {/* --- NEW BOOTH LAYOUT END --- */}
+
+                {boothForm.location && (
+                  <p className="booth-selected-text">
+                    Selected: <strong>{boothForm.location}</strong>
+                  </p>
+                )}
               </div>
               {/* Right Side: Other Details */}
               <div className="booth-details-fields">
@@ -1248,7 +1314,11 @@ function VendorDashboard() {
                   const deadline = item.payment?.deadline ? new Date(item.payment.deadline) : null;
                   const isOverdue = deadline && new Date() > deadline;
                   return (
-                    <div key={idx} className="request-card">
+                    <div 
+                      key={idx} 
+                      className="request-card interactive" // Added 'interactive' class
+                      onClick={() => handleViewIdsSidebar(item)}
+                    >
                       <div className="request-card-header">
                         <h4 className="request-name">{item.name || item.location}</h4>
                         <span className="request-type">{item.type}</span>
@@ -1267,6 +1337,12 @@ function VendorDashboard() {
                         </div>
                         {item.rejectionReason && (
                           <p className="rejection-reason"><strong>Reason:</strong> {item.rejectionReason}</p>
+                        )}
+                        {/* --- NEW: Add a visual prompt to click the card --- */}
+                        {item.attendees && item.attendees.length > 0 && (
+                          <p className="view-ids-prompt">
+                            <Info size={16} weight="fill" /> Click card to view IDs
+                          </p>
                         )}
                       </div>
                       <div className="request-card-footer">
@@ -1422,10 +1498,7 @@ function VendorDashboard() {
                       <>
                         {loyaltyProgramStatus.status === "pending" && <p className="status-message pending">Your application is pending review. You will be notified once it's reviewed.</p>}
                         {loyaltyProgramStatus.status === "approved" && <p className="status-message approved">✅ You are enrolled in the GUC Loyalty Program!</p>}
-                        {/* UPDATED LOGIC: 
-                            Only show cancel button if payment status is NOT 'paid'.
-                            We use optional chaining ?. incase payment object doesn't exist yet.
-                        */}
+                        
                         {loyaltyProgramStatus.payment?.status !== 'paid' && (
                           <div className="form-actions">
                             <button
@@ -1611,9 +1684,39 @@ function VendorDashboard() {
           </div>,
           document.body
         )}
+        {/* --- NEW ID VIEWER SIDEBAR --- */}
+        {isIdSidebarOpen && createPortal(
+          <>
+            <div className="id-sidebar-overlay" onClick={() => setIsIdSidebarOpen(false)}></div>
+            <div className="id-sidebar">
+              <div className="id-sidebar-header">
+                <h3>
+                  Attendee IDs for{' '}
+                  <strong>{appForIdViewer?.name || appForIdViewer?.location || 'Application'}</strong>
+                </h3>
+                <button className="id-sidebar-close" onClick={() => setIsIdSidebarOpen(false)}>
+                  <X size={20} weight="bold" />
+                </button>
+              </div>
+              <div className="id-sidebar-body">
+                {(appForIdViewer?.attendees || [])
+                  .filter(att => att.idImage)
+                  .map((attendee, idx) => (
+                    <div key={idx} className="id-sidebar-item" onClick={() => handleViewImage(attendee.idImage)}>
+                      <img src={attendee.idImage} alt={`ID for ${attendee.name}`} className="id-sidebar-thumbnail" />
+                      <div className="id-sidebar-info">
+                        <span className="id-sidebar-name">{attendee.name}</span>
+                        <span className="id-sidebar-email">{attendee.email}</span>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          </>,
+          document.body
+        )}
       </div>
     </>
   );
 }
-
 export default VendorDashboard;

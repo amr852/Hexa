@@ -38,7 +38,7 @@ export async function getVendorApplications(req, res) {
     const applications = await VendorApplication.find({})
       .populate({
         path: 'vendor',
-        select: 'firstName lastName vendorProfile.companyName'
+        select: 'firstName lastName vendorProfile.companyName' 
       })
       .populate('bazaar', 'title')
       .sort({ appliedAt: -1 });

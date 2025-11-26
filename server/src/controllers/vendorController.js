@@ -29,6 +29,7 @@ export const getUpcomingBazaars = async (req, res, next) => {
       status: { $in: ['approved', 'published'] },
       startDate: { $gte: now }
     })
+    .populate('location') // ✅ POPULATE THE LOCATION FIELD
     .select('title description startDate endDate location capacity')
     .sort({ startDate: 1 });
     
@@ -294,7 +295,8 @@ export const getMyApplications = async (req, res, next) => {
       status: app.status.charAt(0).toUpperCase() + app.status.slice(1),
       appliedAt: app.appliedAt,
       rejectionReason: app.rejectionReason,
-      payment: app.payment
+      payment: app.payment,
+      attendees: app.attendees, // <-- ADD THIS LINE
     }));
 
     res.json({
