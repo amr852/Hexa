@@ -287,17 +287,22 @@ export const getMyApplications = async (req, res, next) => {
     .populate('bazaar', 'title startDate')
     .sort({ appliedAt: -1 });
 
-    const formattedApplications = applications.map(app => ({
-      id: app._id,
-      type: app.applicationType === 'bazaar' ? 'Bazaar' : 'Booth',
-      name: app.applicationType === 'bazaar' ? app.bazaar?.title : undefined,
-      location: app.applicationType === 'booth' ? app.location : undefined,
-      status: app.status.charAt(0).toUpperCase() + app.status.slice(1),
-      appliedAt: app.appliedAt,
-      rejectionReason: app.rejectionReason,
-      payment: app.payment,
-      attendees: app.attendees, // <-- ADD THIS LINE
-    }));
+    const formattedApplications = applications.map(app => {
+      // Map 'in_poll' status to 'pending' for the vendor's view
+      const displayStatus = app.status === 'in_poll' ? 'pending' : app.status;
+
+      return {
+        id: app._id,
+        type: app.applicationType === 'bazaar' ? 'Bazaar' : 'Booth',
+        name: app.applicationType === 'bazaar' ? app.bazaar?.title : undefined,
+        location: app.applicationType === 'booth' ? app.location : undefined,
+        status: displayStatus.charAt(0).toUpperCase() + displayStatus.slice(1),
+        appliedAt: app.appliedAt,
+        rejectionReason: app.rejectionReason,
+        payment: app.payment,
+        attendees: app.attendees,
+      };
+    });
 
     res.json({
       message: "Applications retrieved successfully",
