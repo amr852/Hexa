@@ -17,12 +17,12 @@
 
 /* === Main Container === */
 .mva-container {
-  min-height: 100vh;
-  background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
   color: var(--text-primary);
   font-family: 'Poppins', sans-serif;
-  padding: 2rem;
-  padding-top: 6rem; /* Adjust for header if needed */
+  /* The pd-root class will now handle the background and min-height. */
+  /* The pd-main class will handle the main content padding. */
+  /* We can keep this class for its color and font-family if needed, */
+  /* or for child element styling. */
 }
 
 .mva-content-wrapper {

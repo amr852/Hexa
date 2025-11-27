@@ -19,7 +19,6 @@ const DEFAULT_MENU_CONFIGS = {
     {type: "divider"},
     { label: "Event Attendees Report", icon: Activity, path: "/events-attendees-report" },
     { label: "Sales Report", icon: Activity, path: "/sales-report" },
-    { label: "Loyalty Program Applications", icon: Gift, path: "/admin/loyalty-program" },
     { label: "Loyalty Program Partners", icon: Handshake, path: "/loyalty-program/partners" },
     { label: "All Vendors", icon: Users, path: "/events-office/all-vendors" },
   ],
