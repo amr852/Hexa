@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -6,11 +6,16 @@ import {
   DownloadSimple,
   Image,
   IdentificationCard,
-  X
+  X,
+  List,
+  Bell,
+  Wallet,
+  Users,
 } from "phosphor-react";
 import "./AllVendors.css";
 import Sidebar from "../../components/Sidebar"; // Import Sidebar
-import Header from "../../components/Header"; // Import Header
+import WalletModal from "../../components/WalletModal";
+import { createPortal } from "react-dom";
 
 const AllVendors = () => {
   const [vendors, setVendors] = useState([]);
@@ -20,14 +25,28 @@ const AllVendors = () => {
 
   // --- State for Header & Sidebar ---
   const [showSidebar, setShowSidebar] = useState(false);
-  const user = JSON.parse(localStorage.getItem("user"));
-  const userRole = localStorage.getItem("userRole");
 
   // --- State for Modals ---
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
   const [selectedVendor, setSelectedVendor] = useState(null); // For the new attendee modal
   const token = localStorage.getItem("token");
+  const user = JSON.parse(localStorage.getItem("user"));
+  const userRole = user?.role;
+
+  // --- State from VendorDashboard Header ---
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [balance, setBalance] = useState(null);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const canHaveWallet = user && ["student", "staff", "ta", "professor", "vendor", "events_office", "admin"].includes(user.role);
+
+  // --- Refs for click-away handlers ---
+  const profileMenuRef = useRef(null);
+  const avatarRef = useRef(null);
+  const notificationRef = useRef(null);
 
   const fetchAllVendors = useCallback(async () => {
     setLoading(true);
@@ -55,11 +74,90 @@ const AllVendors = () => {
     fetchAllVendors();
   }, [fetchAllVendors]);
 
-  // Listen for the global sidebar toggle event from the Header
+  // --- Handlers & Effects from Header ---
+  const fetchBalance = useCallback(async () => {
+    if (!canHaveWallet || !token) return;
+    try {
+      const { data } = await axios.get("http://localhost:3000/api/wallet", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setBalance(data.balance);
+    } catch (error) {
+      console.error("Failed to fetch wallet balance:", error);
+      setBalance(0);
+    }
+  }, [token, canHaveWallet]);
+
+  const fetchNotifications = useCallback(async () => {
+    if (!token) return;
+    try {
+      const res = await axios.get("http://localhost:3000/api/notifications", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setNotifications(res.data.notifications || []);
+      setUnreadCount(res.data.unreadCount || 0);
+    } catch (error) {
+      console.error("Failed to fetch notifications:", error);
+    }
+  }, [token]);
+
+  const handleNotificationClick = async (notification) => {
+    if (notification.data?.link) navigate(notification.data.link);
+    if (!notification.read) {
+      try {
+        await axios.put(
+          `http://localhost:3000/api/notifications/${notification._id}/read`,
+          {},
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        fetchNotifications();
+      } catch (error) {
+        console.error("Failed to mark notification read:", error);
+      }
+    }
+    setIsDropdownOpen(false);
+  };
+
+  const handleMarkAllAsRead = async () => {
+    try {
+      await axios.put(
+        "http://localhost:3000/api/notifications/read-all",
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      fetchNotifications();
+    } catch (error) {
+      console.error("Failed to mark all read:", error);
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    localStorage.removeItem("userRole");
+    navigate("/login");
+  };
+
   useEffect(() => {
-    const handleToggle = () => setShowSidebar((prev) => !prev);
-    window.addEventListener("toggleSidebar", handleToggle);
-    return () => window.removeEventListener("toggleSidebar", handleToggle);
+    fetchNotifications();
+    if (canHaveWallet) fetchBalance();
+    const interval = setInterval(fetchNotifications, 60000);
+    return () => clearInterval(interval);
+  }, [fetchNotifications, canHaveWallet, fetchBalance]);
+
+  useEffect(() => {
+    const handleWalletUpdateEvent = () => fetchBalance();
+    window.addEventListener("walletUpdate", handleWalletUpdateEvent);
+    return () => window.removeEventListener("walletUpdate", handleWalletUpdateEvent);
+  }, [fetchBalance]);
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target) && avatarRef.current && !avatarRef.current.contains(event.target)) setIsProfileMenuOpen(false);
+      if (notificationRef.current && !notificationRef.current.contains(event.target)) setIsDropdownOpen(false);
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const handleViewImage = (imageUrl) => {
@@ -120,7 +218,60 @@ const AllVendors = () => {
         onClose={() => setShowSidebar(false)}
         role={userRole || "events_office"}
       />
-      <Header />
+      <header className="pd-topbar">
+        <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
+          <List size={22} weight="bold" />
+        </button>
+        <div className="pd-topbar-right">
+          <div className="notification-container" ref={notificationRef}>
+            <button className="notification-bell" aria-label="Notifications" onClick={() => setIsDropdownOpen((s) => !s)}>
+              <Bell size={20} />
+              {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+            </button>
+            {isDropdownOpen && (
+              <div className="notification-dropdown">
+                <div className="dropdown-header">
+                  <h3>Notifications</h3>
+                  {unreadCount > 0 && <button className="mark-all-read" onClick={handleMarkAllAsRead}>Mark all read</button>}
+                </div>
+                <div className="dropdown-body">
+                  {notifications.length > 0 ? (
+                    notifications.map((notif) => (
+                      <div key={notif._id} className={`notification-item ${notif.read ? "read" : "unread"}`} onClick={() => handleNotificationClick(notif)}>
+                        <p className="notification-title">{notif.title}</p>
+                        <p className="notification-message">{notif.message}</p>
+                        <span className="notification-time">{new Date(notif.createdAt).toLocaleString()}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="no-notifications">No notifications yet.</p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+          {canHaveWallet && (
+            <button className="wallet-display" onClick={() => setIsWalletModalOpen(true)}>
+              <Wallet size={18} weight="duotone" />
+              <span>{balance !== null ? `EGP ${balance.toFixed(2)}` : "Loading..."}</span>
+            </button>
+          )}
+          <div style={{ position: 'relative' }}>
+            <button className="pd-avatar" aria-label="Open profile menu" ref={avatarRef} onClick={() => setIsProfileMenuOpen((p) => !p)}>
+              <Users size={20} weight="duotone" />
+            </button>
+            {isProfileMenuOpen && (
+              <div className="pd-profile-menu" ref={profileMenuRef}>
+                <div className="pd-profile-menu-header">
+                  <p>Signed in as</p>
+                  <strong>{user?.firstName || 'User'}</strong>
+                </div>
+                <button className="pd-logout-btn" onClick={handleLogout}>Log Out</button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
 
       <main className="pd-main"> {/* Use pd-main for consistent padding */}
         <button className="back-to-dash-btn" onClick={() => navigate(-1)}>
@@ -274,6 +425,15 @@ const AllVendors = () => {
           </div>
         )}
       </main>
+
+      {/* --- Modals --- */}
+      {canHaveWallet && (
+        <WalletModal
+          isOpen={isWalletModalOpen}
+          onClose={() => setIsWalletModalOpen(false)}
+          onWalletUpdate={() => fetchBalance()}
+        />
+      )}
     </div>
   );
 };

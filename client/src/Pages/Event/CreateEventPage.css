@@ -1,84 +1,88 @@
-.outer-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-  background-color: #f9fafb; /* A light background for the page */
-  padding: 2rem;
+/* Re-using the root variables from vendor-dashboard.css */
+:root {
+  --accent: #64ffda;
+  --muted: #a8b2d1;
+  --light-text: #ccd6f6;
+  --bg-dark: #0a192f;
+  --bg-mid: #172a45;
+  --bg-light: #233554;
+  --bg-start: #020617;
+  --bg-end: #0a1744;
+  --shadow-color: rgba(0, 0, 0, 0.7);
 }
 
-.stepper-container {
+/* Main container for the create event page */
+.cep-container {
   position: relative;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  background: var(--bg-light);
+  border: 1px solid rgba(100, 255, 218, 0.25);
+  border-radius: 18px;
   padding: 2rem;
-  padding-top: 150px; /* Make space for the absolute positioned stepper */
+  padding-top: 130px; /* Space for the absolute positioned stepper */
   width: 100%;
-  max-width: 800px;
+  max-width: 900px;
+  margin: 0 auto;
   text-align: center;
+  box-shadow: 0 10px 30px var(--shadow-color);
 }
 
-.page-back-button {
-  position: fixed;
-  top: 1.5rem;
-  left: 1.5rem;
-  background-color: #0055ff;
-  color: #fff;
-  border: none;
-  padding: 0.6rem 1.2rem;
-  border-radius: 8px;
-  font-weight: 600;
-  cursor: pointer;
-  z-index: 20; /* Ensure it's above other content */
-  transition: background-color 0.3s;
-}
-
-.page-back-button:hover {
-  background-color: #006aff;
-}
-
+/* Step 1: Event Type Selection */
 .event-type-options {
   display: flex;
   justify-content: center;
-  gap: 1rem;
+  gap: 1.5rem;
   flex-wrap: wrap;
 }
 
-.event-type-btn {
-  background: #f3f4f6;
-  border: 2px solid #d1d5db;
-  border-radius: 50px;
-  padding: 0.75rem 1.5rem;
+.cep-event-type-btn {
+  background: var(--bg-mid);
+  border: 2px solid rgba(100, 255, 218, 0.2);
+  color: var(--light-text);
+  border-radius: 12px;
+  padding: 1rem 2rem;
   cursor: pointer;
   transition: all 0.3s;
-  font-weight: 500;
+  font-weight: 600;
+  font-size: 1.1rem;
 }
 
-.event-type-btn:hover {
-  background: #e5e7eb;
+.cep-event-type-btn:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
 }
 
-.event-type-btn.active {
-  background: #5227ff;
-  color: white;
-  border-color: #5227ff;
+.cep-event-type-btn.active {
+  background: var(--accent);
+  color: var(--bg-dark);
+  border-color: var(--accent);
+  box-shadow: 0 5px 20px rgba(100, 255, 218, 0.3);
 }
 
+/* Step 2: Form Styles */
 .step-content {
   margin-top: 2rem;
+}
+
+.cep-step-title,
+.cep-form-container h2 {
+  color: var(--accent);
+  font-size: 1.8rem;
+  border-bottom: 2px solid rgba(100, 255, 218, 0.2);
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  font-weight: 700;
 }
 
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 1.5rem;
+  text-align: left;
 }
 
 .form-field {
   display: flex;
   flex-direction: column;
-  text-align: left;
 }
 
 .form-field.full-width {
@@ -86,71 +90,74 @@
 }
 
 .form-field label {
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-  font-size: 0.9rem;
-  color: #374151;
-}
-
-.step-content input,
-.step-content textarea,
-.step-content select {
-  display: block;
-  width: 100%;
-  /* margin: 0.5rem auto; */ /* No longer needed with grid */
-  padding: 0.6rem;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  box-sizing: border-box; /* Important for grid layout */
-}
-
-.step-content textarea {
-  min-height: 100px;
-  resize: vertical;
-}
-
-.submit-btn {
-  background: #5227ff;
-  color: #fff;
-  border: none;
-  padding: 0.75rem 1.5rem;
-  border-radius: 6px;
-  cursor: pointer;
+  margin-bottom: 0.75rem;
   font-weight: 600;
-  transition: background 0.3s;
+  font-size: 1rem;
+  color: var(--light-text);
 }
 
-.submit-btn:hover {
-  background: #3e1fe0;
+.cep-form-container input[type="text"],
+.cep-form-container input[type="date"],
+.cep-form-container input[type="time"],
+.cep-form-container input[type="number"],
+.cep-form-container input[type="datetime-local"],
+.cep-form-container textarea,
+.cep-form-container select {
+  background: var(--bg-dark);
+  border: 1px solid rgba(100, 255, 218, 0.3);
+  color: var(--light-text);
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-family: 'Poppins', sans-serif;
+  transition: 0.25s ease;
+  width: 100%;
 }
 
-.footer-nav {
+.cep-form-container input:focus,
+.cep-form-container textarea:focus,
+.cep-form-container select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 10px rgba(100, 255, 218, 0.6);
+}
+
+/* Footer Navigation */
+.cep-footer-nav {
   display: flex;
-  justify-content: flex-end; /* Default to align items to the right */
+  justify-content: flex-end;
   margin-top: 2rem;
-  padding-top: 1rem;
-  border-top: 1px solid #e5e7eb;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(100, 255, 218, 0.1);
 }
 
-.footer-nav.spread {
+.cep-footer-nav.spread {
   justify-content: space-between;
 }
 
-.back-button, .next-button {
-  background: #5227ff;
-  color: #fff;
+.cep-btn {
   border: none;
-  padding: 0.75rem 1.5rem;
-  border-radius: 6px;
+  padding: 0.8rem 1.8rem;
+  border-radius: 10px;
   cursor: pointer;
   font-weight: 600;
-  transition: background 0.3s;
+  font-size: 1rem;
+  transition: all 0.3s;
 }
 
-.back-button {
-  background-color: #6b7280;
+.cep-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
 }
 
-.back-button:hover, .next-button:hover {
-  opacity: 0.9;
+.cep-btn-next {
+  background: var(--accent);
+  color: var(--bg-dark);
+  box-shadow: 0 4px 15px rgba(100, 255, 218, 0.2);
+}
+
+.cep-btn-back {
+  background-color: var(--bg-mid);
+  color: var(--light-text);
+  border: 1px solid rgba(100, 255, 218, 0.2);
 }

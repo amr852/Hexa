@@ -1,60 +1,77 @@
-/* Center Stepper horizontally and place it near the top of the page */
+/* Stepper positioning and styling */
 .stepper-wrapper {
   position: absolute;
-  top: 60px; /* adjust this for spacing from top */
+  top: 40px; /* Position from the top of its relative container */
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: fit-content;
+  width: 90%;
+  max-width: 300px; /* Control the max width */
   z-index: 10;
 }
 
-/* Step circles + connecting lines */
 .step-indicator-row {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
 }
 
 .step-indicator {
   display: flex;
   justify-content: center;
   align-items: center;
+  position: relative; /* For label positioning */
 }
 
 .step-indicator-inner {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  font-size: 1rem;
   display: flex;
   justify-content: center;
   align-items: center;
   transition: all 0.3s ease;
+  font-weight: 700;
+  border: 2px solid var(--bg-mid);
+  background-color: var(--bg-dark);
+  color: var(--muted);
+}
+
+.step-indicator.active .step-indicator-inner {
+  background-color: var(--accent);
+  color: var(--bg-dark);
+  border-color: var(--accent);
+  box-shadow: 0 0 15px rgba(100, 255, 218, 0.5);
+}
+
+.step-indicator.completed .step-indicator-inner {
+  background-color: var(--bg-mid);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .step-connector {
-  width: 80px;
+  flex-grow: 1;
   height: 4px;
   transition: background-color 0.3s ease;
+  background-color: var(--bg-mid);
 }
 
-/* Step labels below circles */
-.step-labels {
-  display: flex;
-  justify-content: space-between;
-  width: 220px;
-  margin-top: 8px;
+.step-connector.completed {
+  background-color: var(--accent);
 }
 
 .step-label {
+  margin-top: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
   font-size: 0.9rem;
-  color: #6b7280;
 }
 
-.step-label.active-label {
-  color: #5227ff;
-  font-weight: 600;
+.step-indicator.active .step-label {
+  color: var(--accent);
+  font-weight: 700;
 }

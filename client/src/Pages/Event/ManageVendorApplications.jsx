@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { IdentificationCard, X } from "phosphor-react";
+import { IdentificationCard, X, DownloadSimple, Image } from "phosphor-react";
 import "./ManageVendorApplications.css";
 
 const ManageVendorApplications = () => {
@@ -10,6 +10,8 @@ const ManageVendorApplications = () => {
   const [selectedApp, setSelectedApp] = useState(null);
   const [actionType, setActionType] = useState(null); // 'accept' or 'reject'
   const [isIdModalOpen, setIsIdModalOpen] = useState(false); // State for the new ID modal
+  const [isImageModalOpen, setIsImageModalOpen] = useState(false); // State for viewing a single image
+  const [selectedImage, setSelectedImage] = useState(null); // URL of the image to view
   const [selectedAppForIds, setSelectedAppForIds] = useState(null); // App data for the ID modal
   const [inputValue, setInputValue] = useState(""); // For fee or reason
   const [loading, setLoading] = useState(true);
@@ -68,6 +70,39 @@ const ManageVendorApplications = () => {
   setIsIdModalOpen(false);
 };
 
+  // Handlers for the image viewer modal
+  const handleViewImage = (imageUrl) => {
+    setSelectedImage(imageUrl);
+    setIsImageModalOpen(true);
+  };
+
+  const handleCloseImageModal = () => {
+    setIsImageModalOpen(false);
+    setSelectedImage(null);
+  };
+
+  const handleDownload = async (imageUrl) => {
+    if (!imageUrl) return;
+    try {
+      const response = await fetch(imageUrl);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      
+      const link = document.createElement('a');
+      link.href = url;
+      const filename = imageUrl.substring(imageUrl.lastIndexOf('/') + 1) || 'download';
+      link.setAttribute('download', filename);
+      
+      document.body.appendChild(link);
+      link.click();
+      
+      link.parentNode.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Download failed:", error);
+      toast.error("Could not download the image.");
+    }
+  };
 
   const handleModalSubmit = async () => {
     if (!selectedApp || !actionType) return;
@@ -177,6 +212,54 @@ const ManageVendorApplications = () => {
         </div>
       )}
 
+      {/* Attendee ID Sidebar */}
+      {isIdModalOpen && selectedAppForIds && (
+        <>
+          <div className="id-sidebar-overlay" onClick={closeIdModal}></div>
+          <div className="id-sidebar">
+            <div className="id-sidebar-header">
+              <h3>
+                Attendee IDs for{' '}
+                <strong>{selectedAppForIds.vendor?.vendorProfile?.companyName || 'Vendor'}</strong>
+              </h3>
+              <button className="id-sidebar-close" onClick={closeIdModal}>
+                <X size={20} weight="bold" />
+              </button>
+            </div>
+            <div className="id-sidebar-body">
+              {(selectedAppForIds.attendees || [])
+                .filter(att => att.idImage)
+                .map((attendee, idx) => (
+                  <div key={idx} className="id-sidebar-item" onClick={() => handleViewImage(attendee.idImage)}>
+                    <img src={attendee.idImage} alt={`ID for ${attendee.name}`} className="id-sidebar-thumbnail" />
+                    <div className="id-sidebar-info">
+                      <span className="id-sidebar-name">{attendee.name}</span>
+                      <span className="id-sidebar-email">{attendee.email}</span>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Image Viewer Modal */}
+      {isImageModalOpen && (
+        <div className="image-modal-overlay" onClick={handleCloseImageModal}>
+          <div className="image-modal-content" onClick={(e) => e.stopPropagation()}>
+            <img src={selectedImage} alt="ID Preview" className="modal-image" />
+            <button onClick={handleCloseImageModal} className="close-modal-btn">&times;</button>
+            <button
+              onClick={() => handleDownload(selectedImage)}
+              className="download-modal-btn"
+            >
+              <DownloadSimple size={20} />
+              <span>Download</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="mva-container">
         <div className="mva-content-wrapper">
           <button className="mva-back-btn" onClick={() => navigate(-1)}>
@@ -216,21 +299,17 @@ const ManageVendorApplications = () => {
                       <td>{app.applicationType === 'bazaar' ? app.bazaar?.title : app.location}</td>
                       <td>
                         <details>
-                          <summary>View Details</summary>
+                          <summary>Details</summary>
                           <ul>
                             <li><strong>Booth Size:</strong> {app.boothSize}</li>
                             {app.applicationType === 'booth' && <li><strong>Duration:</strong> {app.duration} week(s)</li>}
-                            <li><strong>Attendees ({app.attendees.length}):</strong>
-                              <ul>
-                                {app.attendees.map((attendee, i) => <li key={i}>{attendee.name} ({attendee.email})</li>)}
-                              </ul>
-                            </li>
                           </ul>
                         </details>
                       </td>
                       <td>{new Date(app.appliedAt).toLocaleDateString()}</td>
                       <td>
                         <div className="mva-actions">
+                          <button className="mva-action-btn mva-view-ids-btn" onClick={() => openIdModal(app)}><IdentificationCard size={16} /> View IDs</button>
                           <button className="mva-action-btn mva-approve-btn" onClick={() => openModal("accept", app)}>Accept</button>
                           <button className="mva-action-btn mva-reject-btn" onClick={() => openModal("reject", app)}>Reject</button>
                         </div>
