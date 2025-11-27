@@ -64,8 +64,10 @@ const ManageVendorApplications = () => {
   };
 
   const closeIdModal = () => {
-    setSelectedAppForIds(null);
-  };
+  setSelectedAppForIds(null);
+  setIsIdModalOpen(false);
+};
+
 
   const handleModalSubmit = async () => {
     if (!selectedApp || !actionType) return;
@@ -127,7 +129,7 @@ const ManageVendorApplications = () => {
 
   return (
     <>
-      {isModalOpen && (
+      {isActionModalOpen && (
         <div className="mva-modal-overlay" onClick={closeModal}>
           <div className="mva-modal" onClick={(e) => e.stopPropagation()}>
             <h3>{actionType === 'accept' ? 'Set Participation Fee' : 'Provide Rejection Reason'}</h3>
