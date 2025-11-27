@@ -134,7 +134,6 @@ const ArchivedEvents = () => {
         isOpen={showSidebar}
         onClose={() => setShowSidebar(false)}
         role={user.role}
-        menuConfig={menuConfig}
       />
       {/* Integrated Topbar for reliable sidebar toggle */}
       <header className="pd-topbar">

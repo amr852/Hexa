@@ -224,7 +224,6 @@ const SalesReport = () => {
         isOpen={showSidebar}
         onClose={() => setShowSidebar(false)}
         role={user.role}
-        menuConfig={menuConfig}
       />
 
       {/* Topbar Header */}

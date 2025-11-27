@@ -259,7 +259,6 @@ export default function AttendeesReport() {
         isOpen={showSidebar}
         onClose={() => setShowSidebar(false)}
         role={user.role}
-        menuConfig={menuConfig}
       />
 
       {/* Topbar Header */}

@@ -51,6 +51,8 @@ const VendorsList = () => {
 
   // --- Menu Configuration for Events Office ---
   const eventsOfficeMenuConfig = [
+    { label: "Dashboard", icon: CalendarCheck, path: "/eventsofficedashboard" },
+    { type: "divider" },
     { label: "All Upcoming Events", icon: CalendarCheck, path: "/events" },
     {
       label: "All Vendors",
