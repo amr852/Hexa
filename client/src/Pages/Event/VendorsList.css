@@ -292,51 +292,6 @@
   box-shadow: 0 4px 15px rgba(100, 255, 218, 0.2);
 }
 
-.refresh-btn {
-  padding: 0.6rem 1.2rem;
-  border: 1px solid var(--accent);
-  background: rgba(100, 255, 218, 0.1);
-  border-radius: 8px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--accent);
-  cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.refresh-btn:hover {
-  background: var(--accent);
-  color: var(--bg-start);
-  box-shadow: 0 4px 15px rgba(100, 255, 218, 0.2);
-}
-
-.refresh-btn span {
-  transition: transform 0.5s ease;
-}
-.refresh-btn:hover span {
-  transform: rotate(360deg);
-}
-
-.loading-spinner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 400px;
-}
-
-.spinner {
-  width: 50px;
-  height: 50px;
-  border: 4px solid #f3f3f3;
-  border-top: 4px solid var(--accent);
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
 @keyframes spin {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
@@ -344,13 +299,6 @@
 
 .loading-spinner p {
   margin-top: 15px;
-  color: var(--muted);
-  font-size: 16px;
-}
-
-.empty-state {
-  text-align: center;
-  padding: 80px 20px;
   background: rgba(255, 255, 255, 0.02);
   border-radius: 12px;
   margin-top: 20px;

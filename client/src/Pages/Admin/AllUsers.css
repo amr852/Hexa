@@ -296,3 +296,43 @@
     transform: translateY(0);
   }
 }
+/* === BLOCK/UNBLOCK BUTTON === */
+.block-btn {
+  background: rgba(231, 76, 60, 0.15);
+  color: #e74c3c;
+  border: 1px solid rgba(231, 76, 60, 0.4);
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: capitalize;
+}
+
+.block-btn:hover {
+  background: rgba(231, 76, 60, 0.25);
+  border-color: #e74c3c;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(231, 76, 60, 0.3);
+}
+
+.block-btn.unblock {
+  background: rgba(100, 255, 218, 0.15);
+  color: #64ffda;
+  border: 1px solid rgba(100, 255, 218, 0.4);
+}
+
+.block-btn.unblock:hover {
+  background: rgba(100, 255, 218, 0.25);
+  border-color: #64ffda;
+  box-shadow: 0 4px 12px rgba(100, 255, 218, 0.3);
+}
+
+.block-btn:active {
+  transform: translateY(0);
+}
+/* === PANEL CONTAINER FIX === */
+.admin-panel {
+  max-width: 1400px !important;
+}

@@ -274,17 +274,6 @@ const VendorsList = () => {
     });
   };
 
-  if (fetchingVendors) {
-    return (
-      <div className="vl-root">
-        <div className="loading-spinner">
-          <div className="spinner"></div>
-          <p>Loading vendors...</p>
-        </div>
-      </div>
-    );
-  }
-
   if (error) {
     return (
       <div className="vl-root">
@@ -367,12 +356,6 @@ const VendorsList = () => {
             <p className="subtitle">
               Manage and send QR codes to confirmed and accepted vendors for campus events.
             </p>
-          </div>
-
-          <div className="vendors-controls">
-            <button className="refresh-btn" onClick={fetchVendors}>
-              <span>↻</span> Refresh
-            </button>
           </div>
 
           {filteredVendors.length === 0 ? (
