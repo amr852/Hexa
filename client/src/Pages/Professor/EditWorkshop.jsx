@@ -249,7 +249,7 @@ export default function EditWorkshop() {
           {/* FOOTER BUTTON */}
           <div className="createworkshopdark-footer">
             <button type="submit" className="createworkshopdark-createbtn">
-              💾 Save Changes
+              Save Changes
             </button>
           </div>
         </form>

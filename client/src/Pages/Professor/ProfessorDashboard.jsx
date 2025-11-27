@@ -53,7 +53,12 @@ function ProfessorDashboard() {
 
   const token = localStorage.getItem("token");
   const user = JSON.parse(localStorage.getItem("user"));
-  
+  useEffect(() => {
+    document.body.classList.add("hexa-professor-scope");
+    return () => {
+      document.body.classList.remove("hexa-professor-scope");
+    };
+  }, []);
   const ALLOWED_ROLES_FOR_WALLET = ["student", "staff", "ta", "professor", "vendor"];
   const canHaveWallet = user && ALLOWED_ROLES_FOR_WALLET.includes(user.role);
 
@@ -223,6 +228,7 @@ function ProfessorDashboard() {
       document.body.style.overflow = "auto";
     };
   }, [selectedEvent, isProfileMenuOpen, isDropdownOpen, isWalletModalOpen]); 
+  
 
   // Click away handlers
   useEffect(() => {

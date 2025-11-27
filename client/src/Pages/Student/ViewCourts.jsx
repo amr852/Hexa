@@ -1,8 +1,12 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import Sidebar from "../../components/Sidebar";
+import WalletModal from "../../components/WalletModal";
+import { List, Bell, Wallet, Users } from "phosphor-react";
 import { createPortal } from "react-dom";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import './ViewCourts.css';
+import '../Professor/ProfessorDashboard.css';
 
 export default function ViewCourts() {
     const [courtsData, setCourtsData] = useState([]);
@@ -18,6 +22,89 @@ export default function ViewCourts() {
     const [errorMessage, setErrorMessage] = useState('');
     const navigate = useNavigate();
     const token = localStorage.getItem("token");
+    const user = JSON.parse(localStorage.getItem("user")) || {};
+    // Layout State
+    const [showSidebar, setShowSidebar] = useState(false);
+    const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+    const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
+    const [notifications, setNotifications] = useState([]);
+    const [unreadCount, setUnreadCount] = useState(0);
+    const [balance, setBalance] = useState(null);
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
+    const profileMenuRef = useRef(null);
+    const avatarRef = useRef(null);
+    const notificationRef = useRef(null);
+
+    const ALLOWED_ROLES_FOR_WALLET = ["student", "staff", "ta", "professor", "vendor"];
+    const canHaveWallet = user && ALLOWED_ROLES_FOR_WALLET.includes(user.role);
+
+    const fetchBalance = useCallback(async () => {
+        if (!canHaveWallet || !token) return;
+        try {
+            const { data } = await axios.get("http://localhost:3000/api/wallet", { headers: { Authorization: `Bearer ${token}` } });
+            setBalance(data.balance);
+        } catch (err) {
+            console.error("Failed to fetch wallet balance:", err);
+            setBalance(0);
+        }
+    }, [token, canHaveWallet]);
+
+    useEffect(() => {
+        if (token) {
+            fetchBalance();
+        }
+    }, [fetchBalance, token]);
+
+    const fetchNotifications = useCallback(async () => {
+        if (!token) return;
+        try {
+            const res = await axios.get("http://localhost:3000/api/notifications", { headers: { Authorization: `Bearer ${token}` } });
+            setNotifications(res.data.notifications || []);
+            setUnreadCount(res.data.unreadCount || 0);
+        } catch (err) {
+            console.error("Failed to fetch notifications:", err);
+        }
+    }, [token]);
+
+    const handleNotificationClick = async (notification) => {
+        if (notification.data?.link) navigate(notification.data.link);
+        if (!notification.read) {
+            try {
+                await axios.put(`http://localhost:3000/api/notifications/${notification._id}/read`, {}, { headers: { Authorization: `Bearer ${token}` } });
+                fetchNotifications();
+            } catch (err) { console.error("Failed to mark notification read:", err); }
+        }
+        setIsDropdownOpen(false);
+    };
+
+    const handleMarkAllAsRead = async () => {
+        try {
+            await axios.put("http://localhost:3000/api/notifications/read-all", {}, { headers: { Authorization: `Bearer ${token}` } });
+            fetchNotifications();
+        } catch (err) { console.error("Failed to mark all read:", err); }
+    };
+
+    useEffect(() => {
+        if (token) {
+            fetchNotifications();
+            const interval = setInterval(fetchNotifications, 60000);
+            return () => clearInterval(interval);
+        }
+    }, [fetchNotifications, token]);
+
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (profileMenuRef.current && !profileMenuRef.current.contains(event.target) && avatarRef.current && !avatarRef.current.contains(event.target)) {
+                setIsProfileMenuOpen(false);
+            }
+            if (notificationRef.current && !notificationRef.current.contains(event.target)) {
+                setIsDropdownOpen(false);
+            }
+        }
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     const fetchCourts = async () => {
         setLoading(true);
@@ -46,7 +133,7 @@ export default function ViewCourts() {
 
     // Lock body scroll when modals are open
     useEffect(() => {
-        if (showConfirmModal || showSuccessModal || showErrorModal || showAccessDeniedModal) {
+        if (showConfirmModal || showSuccessModal || showErrorModal || showAccessDeniedModal || isProfileMenuOpen || isDropdownOpen || isWalletModalOpen) {
             document.body.style.overflow = "hidden";
         } else {
             document.body.style.overflow = "auto";
@@ -54,7 +141,14 @@ export default function ViewCourts() {
         return () => {
             document.body.style.overflow = "auto";
         };
-    }, [showConfirmModal, showSuccessModal, showErrorModal, showAccessDeniedModal]);
+    }, [showConfirmModal, showSuccessModal, showErrorModal, showAccessDeniedModal, isProfileMenuOpen, isDropdownOpen, isWalletModalOpen]);
+
+    const handleLogout = () => {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        localStorage.removeItem("userRole");
+        navigate("/login");
+    };
 
     const handleChange = (e) => {
         setFilters(prev => ({ ...prev, [e.target.name]: e.target.value }));
@@ -177,7 +271,65 @@ export default function ViewCourts() {
     };
 
     return (
-        <div className="view-courts-container">
+        <div className="pd-root">
+            <Sidebar
+                isOpen={showSidebar}
+                onClose={() => setShowSidebar(false)}
+                role={user?.role || "student"}
+            />
+
+            <header className="pd-topbar">
+                <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
+                    <List size={22} weight="bold" />
+                </button>
+                <div className="pd-topbar-right">
+                    <div className="notification-container" ref={notificationRef}>
+                        <button className="notification-bell" aria-label="Notifications" onClick={() => setIsDropdownOpen((s) => !s)}>
+                            <Bell size={20} />
+                            {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+                        </button>
+                        {isDropdownOpen && (
+                            <div className="notification-dropdown">
+                                <div className="dropdown-header">
+                                    <h3>Notifications</h3>
+                                    {unreadCount > 0 && <button className="mark-all-read" onClick={handleMarkAllAsRead}>Mark all read</button>}
+                                </div>
+                                <div className="dropdown-body">
+                                    {notifications.length > 0 ? (
+                                        notifications.map((notif) => (
+                                            <div key={notif._id} className={`notification-item ${notif.read ? "read" : "unread"}`} onClick={() => handleNotificationClick(notif)}>
+                                                <p className="notification-title">{notif.title}</p>
+                                                <p className="notification-message">{notif.message}</p>
+                                                <span className="notification-time">{new Date(notif.createdAt).toLocaleString()}</span>
+                                            </div>
+                                        ))
+                                    ) : (<p className="no-notifications">No notifications yet.</p>)}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                    {canHaveWallet && (
+                        <button className="wallet-display" onClick={() => setIsWalletModalOpen(true)}>
+                            <Wallet size={18} weight="duotone" />
+                            <span>{balance !== null ? `EGP ${balance.toFixed(2)}` : "Loading..."}</span>
+                        </button>
+                    )}
+                    <div style={{ position: 'relative' }}>
+                        <button className="pd-avatar" aria-label="Open profile menu" ref={avatarRef} onClick={() => setIsProfileMenuOpen((p) => !p)}>
+                            <Users size={20} weight="duotone" />
+                        </button>
+                        {isProfileMenuOpen && (
+                            <div className="pd-profile-menu" ref={profileMenuRef}>
+                                <div className="pd-menu-user-info"><strong>Student</strong></div>
+                                <button className="pd-logout-btn" onClick={() => { localStorage.clear(); navigate('/login'); }}>Log Out</button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </header>
+
+            <main className="pd-main">
+                <div className="view-courts-container">
             <button className="back-button" onClick={() => navigate(-1)}>
                 ← Back
             </button>
@@ -378,6 +530,16 @@ export default function ViewCourts() {
                 </div>,
                 document.body
             )}
+            {/* Wallet Modal */}
+            {canHaveWallet && (
+                <WalletModal
+                    isOpen={isWalletModalOpen}
+                    onClose={() => setIsWalletModalOpen(false)}
+                    onWalletUpdate={() => fetchBalance()}
+                />
+            )}
+                </div>
+            </main>
         </div>
     );
 }

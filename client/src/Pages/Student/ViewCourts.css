@@ -14,7 +14,7 @@
   background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
   color: #e6f1ff;
   font-family: 'Poppins', sans-serif;
-  padding: 6rem 2.5rem 2rem 2.5rem;
+  padding: 1rem;
   box-sizing: border-box;
 }
 

@@ -21,7 +21,7 @@
   background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
   color: var(--text-primary);
   font-family: 'Poppins', sans-serif;
-  padding: 8rem 2rem 3rem; /* Added top padding */
+  padding: 1rem; /* Added top padding */
 }
 
 .lp-container-dark {

@@ -138,7 +138,7 @@ function App() {
 
         {/* Student Routes */}
         <Route path="/student-dashboard" element={<StudentRoute><StudentDashboard /></StudentRoute>} />
-        <Route path="/student/courts" element={<StudentRoute><Header /><ViewCourts /></StudentRoute>} />
+        <Route path="/student/courts" element={<StudentRoute><ViewCourts /></StudentRoute>} />
 
         {/* Vendor Routes */}
         <Route path="/vendor-dashboard" element={<VendorRoute><VendorDashboard /></VendorRoute>} />
@@ -181,7 +181,7 @@ function App() {
         <Route path="/events" element={<GucMemberRoute><Events /></GucMemberRoute>} />
         <Route path="/my-registrations" element={<GucMemberRoute><MyRegistrations /></GucMemberRoute>} />
         <Route path="/my-favorites" element={<GucMemberRoute><MyFavorites /></GucMemberRoute>} />
-        <Route path="/loyalty-program/partners" element={<LoyaltyPartnersRoute><Header /><LoyaltyProgramPartners /></LoyaltyPartnersRoute>} />
+        <Route path="/loyalty-program/partners" element={<LoyaltyPartnersRoute><LoyaltyProgramPartners /></LoyaltyPartnersRoute>} />
 
         {/* Conference Routes for Members */}
         <Route path="/conferences" element={<GucMemberRoute><ConfDetails /></GucMemberRoute>} />
@@ -221,7 +221,6 @@ function App() {
           path="/events-office/workshops" 
           element={
             <EventsOfficeRoute> 
-              <Header />
               <ManageWorkshops /> 
             </EventsOfficeRoute>
           } 
@@ -230,7 +229,6 @@ function App() {
           path="/events-office/vendor-applications" 
           element={
             <EventsOfficeRoute> 
-              <Header />
               <ManageVendorApplications /> 
             </EventsOfficeRoute>
           } 
@@ -239,7 +237,6 @@ function App() {
           path="/events-office/loyalty-program" 
           element={
             <EventsOfficeRoute> 
-              <Header />
               <LoyaltyProgramApplications /> 
             </EventsOfficeRoute>
           } 
@@ -248,7 +245,6 @@ function App() {
           path="/events-office/all-vendors" 
           element={
             <EventsOfficeRoute> 
-              <Header />
               <AllVendors /> 
             </EventsOfficeRoute>
           } 
