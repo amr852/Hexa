@@ -1,4 +1,3 @@
-
 import mongoose, { model } from 'mongoose';
 const { Schema } = mongoose;
 
@@ -28,6 +27,10 @@ const UserSchema = new Schema({
   lastName: { type: String },
   gucId: { type: String },
   role: { type: String },
+  requestedRole: { 
+    type: String,
+    enum: ['student', 'ta', 'professor', 'staff']
+  },
   phone: { type: String },
   avatarUrl: { type: String },
   verified: { type: Boolean, default: false },

@@ -59,6 +59,8 @@ function ProfessorDashboard() {
 
   // --- MENU CONFIGURATION FOR PROFESSOR ---
   const professorMenuConfig = [
+    { label: "Dashboard", icon: CalendarCheck, path: "/professor/dashboard" },
+    { type: "divider" },
     { label: "Manage Workshops", icon: CalendarCheck, path: "/professor/workshops" },
     { label: "View Events", icon: CalendarCheck, path: "/events" },
     { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },

@@ -1,32 +1,181 @@
-import React, { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import Header from "../../components/Header";
-import "./PollView.css"; // Import the new CSS file
+import axios from "axios";
+import Sidebar from "../../components/Sidebar";
+import WalletModal from "../../components/WalletModal";
+import { 
+  Calendar, 
+  Clock, 
+  MapPin, 
+  Tag, 
+  ChartBar, 
+  CheckCircle,
+  Buildings,
+  WarningCircle,
+  X,
+  ArrowLeft,
+  List,
+  Bell,
+  Wallet,
+  Users
+} from "phosphor-react";
+import "./PollView.css"; 
 
 const PollView = () => {
+  const navigate = useNavigate();
+  const token = localStorage.getItem("token");
   const [user, setUser] = useState(null);
   const [polls, setPolls] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  
+  const [pollMessages, setPollMessages] = useState({});
   const [votingPollId, setVotingPollId] = useState(null);
+
+  // Layout State (Sidebar/Header)
+  const [showSidebar, setShowSidebar] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [balance, setBalance] = useState(null);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
+  // Refs
+  const profileMenuRef = useRef(null);
+  const avatarRef = useRef(null);
+  const notificationRef = useRef(null);
+
+  // Wallet eligibility
+  const ALLOWED_ROLES_FOR_WALLET = ["student", "staff", "ta", "professor", "vendor"];
+  const canHaveWallet = user && ALLOWED_ROLES_FOR_WALLET.includes(user.role);
 
   useEffect(() => {
     const userData = JSON.parse(localStorage.getItem("user"));
     setUser(userData);
+    
+    if (!token || !userData) {
+      navigate("/login");
+    }
+  }, [token, navigate]);
+
+  const fetchBalance = useCallback(async () => {
+    if (!canHaveWallet || !token) return;
+    try {
+        const { data } = await axios.get("http://localhost:3000/api/wallet", {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        setBalance(data.balance);
+    } catch (error) {
+        console.error("Failed to fetch wallet balance:", error);
+        setBalance(0);
+    }
+  }, [token, canHaveWallet]);
+
+  const fetchNotifications = useCallback(async () => {
+    if (!token) return;
+    try {
+        const res = await axios.get("http://localhost:3000/api/notifications", {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        setNotifications(res.data.notifications || []);
+        setUnreadCount(res.data.unreadCount || 0);
+    } catch (error) {
+       console.error("Failed to fetch notifications:", error);
+    }
+  }, [token]);
+
+  const handleNotificationClick = async (notification) => {
+    if (notification.data?.link) navigate(notification.data.link);
+    if (!notification.read) {
+      try {
+        await axios.put(`http://localhost:3000/api/notifications/${notification._id}/read`, {}, { headers: { Authorization: `Bearer ${token}` } });
+        fetchNotifications();
+      } catch (error) { console.error("Failed to mark notification read:", error); }
+    }
+    setIsDropdownOpen(false);
+  };
+
+  const handleMarkAllAsRead = async () => {
+    try {
+      await axios.put("http://localhost:3000/api/notifications/read-all", {}, { headers: { Authorization: `Bearer ${token}` } });
+      fetchNotifications();
+    } catch (error) { console.error("Failed to mark all read:", error); }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    localStorage.removeItem("userRole"); 
+    navigate("/login");
+  };
+
+  // Click Outside Handler
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target) && avatarRef.current && !avatarRef.current.contains(event.target)) {
+        setIsProfileMenuOpen(false);
+      }
+      if (notificationRef.current && !notificationRef.current.contains(event.target)) {
+        setIsDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  // Listen for wallet updates
+  useEffect(() => {
+    const handleWalletUpdateEvent = () => fetchBalance();
+    window.addEventListener("walletUpdate", handleWalletUpdateEvent);
+    return () => window.removeEventListener("walletUpdate", handleWalletUpdateEvent);
+  }, [fetchBalance]);
+
+  useEffect(() => {
+    if(token) {
+        fetchNotifications();
+        if(canHaveWallet) fetchBalance();
+        const interval = setInterval(fetchNotifications, 60000);
+        return () => clearInterval(interval);
+    }
+  }, [fetchNotifications, fetchBalance, token, canHaveWallet]);
+
+  const setPollMessage = (pollId, type, msg) => {
+    setPollMessages(prev => ({
+      ...prev,
+      [pollId]: { type, msg }
+    }));
+    setTimeout(() => {
+      setPollMessages(prev => {
+        const newState = { ...prev };
+        delete newState[pollId];
+        return newState;
+      });
+    }, 5000);
+  };
+
+  const clearPollMessage = (pollId) => {
+    setPollMessages(prev => {
+      const newState = { ...prev };
+      delete newState[pollId];
+      return newState;
+    });
+  };
 
   const fetchActivePolls = async () => {
     try {
       const res = await axios.get(
         `http://localhost:3000/api/polls?status=active`,
-        { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
-      setPolls(res.data.polls || []);
+      
+      const now = new Date();
+      const validPolls = (res.data.polls || []).filter(poll => {
+        return !poll.closesAt || new Date(poll.closesAt) > now;
+      });
+
+      setPolls(validPolls);
     } catch (err) {
       console.error("Error fetching polls:", err);
-      setError(err.response?.data?.message || "Failed to fetch polls");
     } finally {
       setLoading(false);
     }
@@ -40,32 +189,33 @@ const PollView = () => {
 
   const handleVote = async (pollId, vendorApplicationId) => {
     if (!user) {
-      setError("Please log in to vote");
+      setPollMessage(pollId, "error", "Please log in to vote");
       return;
     }
 
     setVotingPollId(pollId);
-    setError("");
+    clearPollMessage(pollId);
 
     try {
       const res = await axios.post(
         `http://localhost:3000/api/polls/${pollId}/vote`,
         { vendorApplicationId },
-        { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      setSuccess(res.data.message || "Vote cast successfully!");
-      
+      setPollMessage(pollId, "success", res.data.message || "Vote cast successfully!");
       await fetchActivePolls();
-      
-      setTimeout(() => setSuccess(""), 3000);
     } catch (err) {
       console.error("Error voting:", err);
-      setError(err.response?.data?.message || "Failed to cast vote");
-      setTimeout(() => setError(""), 5000);
+      const errorMsg = err.response?.data?.message || "Failed to cast vote";
+      setPollMessage(pollId, "error", errorMsg);
     } finally {
       setVotingPollId(null);
     }
+  };
+
+  const handleBack = () => {
+    window.history.back();
   };
 
   const hasUserVoted = (poll) => {
@@ -84,162 +234,254 @@ const PollView = () => {
 
   if (loading) {
     return (
-      <div className="poll-view-container">
-        <Header />
-        <div className="poll-view-loading">Loading polls...</div>
+      <div className="pd-root">
+        <Sidebar 
+            isOpen={showSidebar}
+            onClose={() => setShowSidebar(false)}
+            role={user?.role || "student"}
+        />
+        <header className="pd-topbar">
+            <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
+                <List size={22} weight="bold" />
+            </button>
+        </header>
+        <main className="pd-main">
+          <div className="content-max-width">
+             <div className="poll-loading">Loading polls...</div>
+          </div>
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="poll-view-container">
-      <Header />
-      <div className="poll-view-content">
-        <h2 className="poll-view-title">Active Vendor Polls</h2>
-        <p className="poll-view-subtitle">
-          Vote for your preferred vendor in each booth conflict resolution
-        </p>
+    <div className="pd-root">
+      {/* Sidebar */}
+      <Sidebar 
+          isOpen={showSidebar}
+          onClose={() => setShowSidebar(false)}
+          role={user?.role || "student"}
+      />
 
-        {error && (
-          <div className="poll-view-error">
-            {error}
-          </div>
-        )}
-
-        {success && (
-          <div className="poll-view-success">
-            {success}
-          </div>
-        )}
-
-        {polls.length === 0 ? (
-          <div className="poll-view-empty">
-            <p style={{ fontSize: "18px", color: "#a8b2d1" }}>
-              No active polls at the moment
-            </p>
-            <p style={{ fontSize: "14px", color: "#8892b0", marginTop: "8px" }}>
-              Check back later for vendor booth voting opportunities
-            </p>
-          </div>
-        ) : (
-          polls.map((poll) => {
-            const userVoted = hasUserVoted(poll);
-            const votedOption = getUserVotedOption(poll);
-            const totalVotes = poll.options?.reduce((sum, opt) => sum + (opt.votes?.length || 0), 0) || 0;
-
-            return (
-              <div key={poll._id} className="poll-card">
-                {/* Poll Header */}
-                <div className="poll-header">
-                  <div className="poll-header-top">
-                    <h3 className="poll-title">
-                      {poll.question}
-                    </h3>
-                    {userVoted && (
-                      <span className="poll-badge-voted">
-                        ✓ Voted
-                      </span>
-                    )}
-                  </div>
-
-                  {poll.description && (
-                    <p className="poll-description">
-                      {poll.description}
-                    </p>
+      {/* Topbar / Header */}
+      <header className="pd-topbar">
+          <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
+              <List size={22} weight="bold" />
+          </button>
+          <div className="pd-topbar-right">
+              
+              {/* Notifications */}
+              <div className="notification-container" ref={notificationRef}>
+                  <button className="notification-bell" aria-label="Notifications" onClick={() => setIsDropdownOpen((s) => !s)}>
+                      <Bell size={20} />
+                      {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+                  </button>
+                  {isDropdownOpen && (
+                      <div className="notification-dropdown">
+                          <div className="dropdown-header">
+                              <h3>Notifications</h3>
+                              {unreadCount > 0 && <button className="mark-all-read" onClick={handleMarkAllAsRead}>Mark all read</button>}
+                          </div>
+                          <div className="dropdown-body">
+                              {notifications.length > 0 ? (
+                                  notifications.map((notif) => (
+                                      <div key={notif._id} className={`notification-item ${notif.read ? "read" : "unread"}`} onClick={() => handleNotificationClick(notif)}>
+                                          <p className="notification-title">{notif.title}</p>
+                                          <p className="notification-message">{notif.message}</p>
+                                          <span className="notification-time">{new Date(notif.createdAt).toLocaleString()}</span>
+                                      </div>
+                                  ))
+                              ) : (<p className="no-notifications">No notifications yet.</p>)}
+                          </div>
+                      </div>
                   )}
+              </div>
 
-                  <div className="poll-meta-details">
-                    <span>
-                      <strong>Location:</strong> {poll.conflictDetails?.location || "N/A"}
-                    </span>
-                    <span>
-                      <strong>Duration:</strong> {poll.conflictDetails?.duration || "N/A"}
-                    </span>
-                    <span>
-                      <strong>Total Votes:</strong> {totalVotes}
-                    </span>
-                  </div>
+              {/* Wallet */}
+              {canHaveWallet && (
+                  <button className="wallet-display" onClick={() => setIsWalletModalOpen(true)}>
+                      <Wallet size={18} weight="duotone" />
+                      <span>{balance !== null ? `EGP ${balance.toFixed(2)}` : "Loading..."}</span>
+                  </button>
+              )}
 
-                  {poll.closesAt && (
-                    <div className="poll-closes-at">
-                      Closes: {new Date(poll.closesAt).toLocaleString()}
-                    </div>
+              {/* Profile */}
+              <div style={{ position: 'relative' }}>
+                  <button className="pd-avatar" aria-label="Open profile menu" ref={avatarRef} onClick={() => setIsProfileMenuOpen((p) => !p)}>
+                      <Users size={20} weight="duotone" />
+                  </button>
+                  {isProfileMenuOpen && (
+                      <div className="pd-profile-menu" ref={profileMenuRef}>
+                           <div style={{padding: '0.5rem 1rem', fontSize:'0.85rem', color: '#666', borderBottom:'1px solid #eee'}}>
+                              Logged in as: <strong>{user?.role}</strong>
+                           </div>
+                          <button className="pd-logout-btn" onClick={handleLogout}>Log Out</button>
+                      </div>
                   )}
-                </div>
+              </div>
+          </div>
+      </header>
 
-                {/* Vendor Options */}
-                <div className="poll-options-grid">
-                  {poll.options && poll.options.map((option, idx) => {
-                    const app = option.vendorApplication;
-                    const voteCount = option.votes?.length || 0;
-                    const votePercentage = totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0;
-                    const isUserVote = votedOption?.vendorApplication?._id?.toString() === app?._id?.toString();
+      {/* Main Content */}
+      <main className="pd-main">
+        <div className="content-max-width">
+          <button className="back-btn" onClick={handleBack}>
+            <ArrowLeft size={20} weight="bold" />
+            Back
+          </button>
+
+          <div className="page-header">
+            <div className="header-content">
+              <h2 className="poll-title">Active Vendor Polls</h2>
+            </div>
+          </div>
+
+          {polls.length === 0 ? (
+            <div className="empty-state">
+              <ChartBar size={64} weight="thin" />
+              <h3>No active polls</h3>
+              <p>Check back later for voting opportunities</p>
+            </div>
+          ) : (
+            <div className="polls-grid">
+              {polls.map((poll) => {
+                const userVoted = hasUserVoted(poll);
+                const votedOption = getUserVotedOption(poll);
+                const totalVotes = poll.options?.reduce((sum, opt) => sum + (opt.votes?.length || 0), 0) || 0;
+                const message = pollMessages[poll._id];
+
+                return (
+                  <div key={poll._id} className="poll-card-wrapper">
                     
-                    return (
-                      <div key={idx} className={`poll-option ${isUserVote ? "voted" : ""}`}>
-                        {/* Vote percentage background bar */}
-                        {totalVotes > 0 && (
-                          <div 
-                            className="poll-option-bar"
-                            style={{ width: `${votePercentage}%` }} 
-                          />
-                        )}
-
-                        <div className="poll-option-content">
-                          <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "8px" }}>
-                            <strong style={{ fontSize: "16px", color: "#f8fafc" }}>
-                              {app?.vendor?.firstName} {app?.vendor?.lastName}
-                            </strong>
-                            {isUserVote && (
-                              <span className="poll-badge-your-vote">
-                                YOUR VOTE
+                    <div className="poll-card">
+                      <div className="poll-header">
+                        <div className="poll-title-section">
+                          <h4 className="poll-question">{poll.question}</h4>
+                          {poll.description && (
+                            <p className="poll-description">{poll.description}</p>
+                          )}
+                          
+                          <div className="poll-meta">
+                            <span className="meta-item">
+                              <Tag size={16} weight="duotone" />
+                              {poll.conflictType}
+                            </span>
+                            <span className="meta-item">
+                              <MapPin size={16} weight="duotone" />
+                              {poll.conflictDetails?.location || "N/A"}
+                            </span>
+                            <span className="meta-item">
+                              <Clock size={16} weight="duotone" />
+                              {poll.conflictDetails?.duration || "N/A"}
+                            </span>
+                            {userVoted && (
+                              <span className="meta-item meta-voted">
+                                <CheckCircle size={16} weight="fill" />
+                                Voted
                               </span>
                             )}
                           </div>
-                          
-                          <div className="poll-option-details">
-                            <span style={{ fontWeight: "500" }}>
-                              {app?.vendor?.vendorProfile?.companyName || "N/A"}
-                            </span>
-                            {" | "}
-                            <span>{app?.location || "N/A"}</span>
-                            {" | "}
-                            <span>Booth: {app?.boothSize || "N/A"}</span>
-                          </div>
-
-                          {totalVotes > 0 && (
-                            <div className="poll-option-votes">
-                              {voteCount} {voteCount === 1 ? "vote" : "votes"} ({votePercentage}%)
-                            </div>
-                          )}
-                        </div>
-
-                        <div style={{ position: "relative", zIndex: 1 }}>
-                          <button
-                            onClick={() => handleVote(poll._id, app._id)}
-                            disabled={userVoted || votingPollId === poll._id}
-                            className="poll-vote-button"
-                          >
-                            {votingPollId === poll._id ? "Voting..." : 
-                             userVoted ? "Voted" : 
-                             "Vote"}
-                          </button>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
 
-                {userVoted && !poll.allowMultipleVotes && (
-                  <div className="poll-vote-info">
-                    ℹ️ You have already voted in this poll. Your vote has been recorded.
+                      <div className="poll-options">
+                        <strong className="options-title">Vendor Options:</strong>
+                        
+                        {poll.options && poll.options.map((option, idx) => {
+                          const app = option.vendorApplication;
+                          const isUserVote = votedOption?.vendorApplication?._id?.toString() === app?._id?.toString();
+                          const voteCount = option.votes?.length || 0;
+                          const percentage = totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0;
+
+                          return (
+                            <div key={idx} className={`option-card ${isUserVote ? 'winner' : ''}`}>
+                              <div className="option-info">
+                                <div className="option-vendor">
+                                  <strong>{app?.vendor?.firstName} {app?.vendor?.lastName}</strong>
+                                  <span className="option-company">
+                                    <Buildings size={14} weight="duotone" />
+                                    {app?.vendor?.vendorProfile?.companyName || "N/A"}
+                                  </span>
+                                </div>
+                                
+                                <span className="option-location">
+                                  <MapPin size={14} weight="duotone" />
+                                  Booth: {app?.boothSize || "N/A"}
+                                </span>
+
+                                {userVoted && (
+                                    <div className="vote-progress-container">
+                                        <div className="vote-progress-bar" style={{width: `${percentage}%`}}></div>
+                                        <span className="vote-percentage">{percentage}% ({voteCount} votes)</span>
+                                    </div>
+                                )}
+
+                                {isUserVote && (
+                                  <span className="winner-badge">
+                                    <CheckCircle size={16} weight="fill" />
+                                    YOUR VOTE
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="option-actions">
+                                <button
+                                    onClick={() => handleVote(poll._id, app._id)}
+                                    disabled={userVoted || votingPollId === poll._id}
+                                    className={`btn-vote ${userVoted ? 'disabled' : ''}`}
+                                >
+                                    {votingPollId === poll._id ? "Voting..." : userVoted ? (isUserVote ? "Selected" : "Locked") : "Vote"}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {poll.closesAt && (
+                        <div className="poll-footer">
+                          <Clock size={16} weight="duotone" />
+                          <strong>Closes:</strong> {new Date(poll.closesAt).toLocaleString()}
+                        </div>
+                      )}
+                    </div>
+                    
+                    {message && (
+                      <div className={`poll-toast toast-${message.type}`}>
+                        <div className="toast-content">
+                          {message.type === 'success' ? (
+                            <CheckCircle size={24} weight="fill" className="toast-icon" />
+                          ) : (
+                            <WarningCircle size={24} weight="fill" className="toast-icon" />
+                          )}
+                          <span>{message.msg}</span>
+                        </div>
+                        <button 
+                          className="toast-close"
+                          onClick={() => clearPollMessage(poll._id)}
+                        >
+                          <X size={14} weight="bold" />
+                        </button>
+                        <div className="toast-arrow"></div>
+                      </div>
+                    )}
+
                   </div>
-                )}
-              </div>
-            );
-          })
-        )}
-      </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Wallet Modal */}
+      {canHaveWallet && (
+          <WalletModal
+              isOpen={isWalletModalOpen}
+              onClose={() => setIsWalletModalOpen(false)}
+              onWalletUpdate={() => fetchBalance()}
+          />
+      )}
     </div>
   );
 };

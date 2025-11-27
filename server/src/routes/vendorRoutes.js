@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authMiddleware, isVendor } from '../middleware/auth.js';
+import upload from '../middleware/upload.js'; // ✅ Import multer middleware
 import {
   getUpcomingBazaars,
   applyToBazaar,
@@ -27,10 +28,10 @@ router.use(authMiddleware, isVendor);
 router.get('/bazaars', getUpcomingBazaars);
 
 // POST /api/vendor/apply-bazaar - Apply to join a bazaar
-router.post('/apply-bazaar', applyToBazaar);
+router.post('/apply-bazaar', upload.array('attendeeIdImages', 5), applyToBazaar);
 
 // POST /api/vendor/apply-booth - Apply for standalone booth
-router.post('/apply-booth', applyForBooth);
+router.post('/apply-booth', upload.array('attendeeIdImages', 5), applyForBooth);
 
 // GET /api/vendor/requests - Get vendor's pending/rejected applications
 router.get('/requests', getMyApplications);

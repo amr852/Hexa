@@ -99,7 +99,8 @@ if (companyName) {
       firstName, 
       lastName, 
       gucId, 
-      role: "pending", 
+      role: "pending",
+      requestedRole: role, // Save what they requested
       verified: false, 
     }); 
   } else { 

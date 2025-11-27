@@ -2,12 +2,15 @@ import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import { IdentificationCard, X } from "phosphor-react";
 import "./ManageVendorApplications.css";
 
 const ManageVendorApplications = () => {
   const [applications, setApplications] = useState([]);
   const [selectedApp, setSelectedApp] = useState(null);
   const [actionType, setActionType] = useState(null); // 'accept' or 'reject'
+  const [isIdModalOpen, setIsIdModalOpen] = useState(false); // State for the new ID modal
+  const [selectedAppForIds, setSelectedAppForIds] = useState(null); // App data for the ID modal
   const [inputValue, setInputValue] = useState(""); // For fee or reason
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false); // New state for modal submission
@@ -15,7 +18,7 @@ const ManageVendorApplications = () => {
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
 
-  const isModalOpen = !!actionType;
+  const isActionModalOpen = !!actionType;
 
   const fetchPendingApplications = useCallback(async () => {
     setLoading(true);
@@ -52,6 +55,16 @@ const ManageVendorApplications = () => {
     setSelectedApp(null);
     setActionType(null);
     setInputValue("");
+  };
+
+  // Handlers for the new Attendee ID modal
+  const openIdModal = (app) => {
+    setSelectedAppForIds(app);
+    setIsIdModalOpen(true);
+  };
+
+  const closeIdModal = () => {
+    setSelectedAppForIds(null);
   };
 
   const handleModalSubmit = async () => {

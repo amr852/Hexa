@@ -1,15 +1,131 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { X, Users } from "phosphor-react";
+import { 
+  X, Users, House, User, Gear, SignOut, ChartBar, FileText, CalendarBlank, Bell,
+  Activity, CalendarCheck, Storefront, Buildings, UsersThree, Gift, Handshake,
+  Users as UsersIcon, ChalkboardTeacher, ArchiveBox
+} from "phosphor-react";
 import "./Sidebar.css";
+
+// Default menu configurations for different roles
+const DEFAULT_MENU_CONFIGS = {
+  admin: [
+    {label: "Dashboard", icon: Activity, path: "/admin" },
+    {type: "divider"},
+    { label: "All Campus Events", icon: CalendarCheck, path: "/events" },
+    { label: "Vendor Applications", icon: Storefront, path: "/events-office/vendor-applications" },
+    { label: "Admin Tools", icon: Buildings, path: "/admindashboard" },
+    { label: "All System Users", icon: UsersThree, path: "/admin/users" },
+    {type: "divider"},
+    { label: "Event Attendees Report", icon: Activity, path: "/events-attendees-report" },
+    { label: "Sales Report", icon: Activity, path: "/sales-report" },
+    { label: "Loyalty Program Applications", icon: Gift, path: "/admin/loyalty-program" },
+    { label: "Loyalty Program Partners", icon: Handshake, path: "/loyalty-program/partners" },
+    { label: "All Vendors", icon: Users, path: "/events-office/all-vendors" },
+  ],
+  events_office: [
+    { label: "Dashboard", icon: CalendarCheck, path: "/eventsofficedashboard" },
+    { type: "divider" },
+    { label: "All Upcoming Events", icon: CalendarCheck, path: "/events" },
+    {
+      label: "All Vendors",
+      icon: UsersIcon,
+      path: "/events-office/all-vendors",
+    },
+    { label: "Create Events", icon: Buildings, path: "/create-event" },
+    { label: "Poll Management", icon: Activity, path: "/events-office/polls" },
+    { label: "Gym Sessions", icon: Activity, path: "/gymsessions/manage" },
+    {
+      label: "Professor Workshops Requests",
+      icon: ChalkboardTeacher,
+      path: "/events-office/workshops",
+    },
+    {
+      label: "Vendor Applications",
+      icon: Storefront,
+      path: "/events-office/vendor-applications",
+    },
+    {
+      label: "Loyalty Program",
+      icon: Handshake,
+      path: "/loyalty-program/partners",
+    },
+    {
+      label: "Archived Events",
+      icon: ArchiveBox,
+      path: "/events-office/archived-events",
+    },
+    { type: "divider" },
+    {
+      label: "Attendees Report",
+      icon: Users,
+      path: "/events-attendees-report",
+    },
+    { label: "Sales Report", icon: Storefront, path: "/sales-report" },
+    { label: "Vendors List", icon: Users, path: "/vendors-list" },
+  ],
+  ta: [
+    { label: "Dashboard", icon: CalendarCheck, path: "/ta-dashboard" },
+    { type: "divider" },
+    { label: "View Events", icon: CalendarCheck, path: "/events" },
+    { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
+    { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
+    { type: "divider" },
+    { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
+    { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
+    { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
+  ],
+  staff: [
+    { label: "Dashboard", icon: CalendarCheck, path: "/staff-dashboard" },
+    { type: "divider" },
+    { label: "View Events", icon: CalendarCheck, path: "/events" },
+    { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
+    { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
+    { type: "divider" },
+    { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
+    { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
+    { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
+  ],
+  student: [
+    { label: "Dashboard", icon: CalendarCheck, path: "/student-dashboard" },
+    { type: "divider" },
+    { label: "View Events", icon: CalendarCheck, path: "/events" },
+    { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
+    { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
+    { label: "Courts", icon: Activity, path: "/student/courts", muted: true },
+    { type: "divider" },
+    { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
+    { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
+    { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
+  ],
+  professor: [
+    { label: "Dashboard", icon: CalendarCheck, path: "/professor/dashboard" },
+    { type: "divider" },
+    { label: "Manage Workshops", icon: CalendarCheck, path: "/professor/workshops" },
+    { label: "View Events", icon: CalendarCheck, path: "/events" },
+    { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
+    { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
+    { type: "divider" },
+    { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
+    { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
+  ],
+};
 
 const Sidebar = ({ 
   isOpen, 
   onClose, 
-  role = "User", 
-  menuConfig = [] 
+  role = "student", // Better default
+  menuConfig = null
 }) => {
   const navigate = useNavigate();
+
+  // Normalize role to handle both "events-office" and "events_office"
+  const normalizedRole = role.toLowerCase().replace(/-/g, '_');
+  
+  // Use provided menuConfig, or fall back to default based on role
+  const finalMenuConfig = menuConfig || 
+                         DEFAULT_MENU_CONFIGS[normalizedRole] || 
+                         DEFAULT_MENU_CONFIGS["student"]; // Valid fallback
 
   const handleNavigation = (path) => {
     if (path) {
@@ -43,7 +159,7 @@ const Sidebar = ({
         </div>
 
         <nav className="sidebar-nav">
-          {menuConfig.map((item, index) => {
+          {finalMenuConfig.map((item, index) => {
             // Handle Divider
             if (item.type === "divider") {
               return <hr key={`divider-${index}`} className="sidebar-separator" />;

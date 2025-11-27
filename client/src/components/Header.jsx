@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Bell, Wallet } from "phosphor-react"; // keep List out here, we dispatch event instead
@@ -13,12 +13,17 @@ const Header = () => {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false); // State for the new modal
 
   const ALLOWED_ROLES_FOR_WALLET = ["student", "staff", "ta", "professor", "vendor"];
   const canHaveWallet = user && ALLOWED_ROLES_FOR_WALLET.includes(user.role);
 
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [balance, setBalance] = useState(null);
+
+  // State for viewing images in a modal
+  const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(null);
 
   const fetchNotifications = useCallback(async () => {
     if (!token) return;
@@ -95,6 +100,12 @@ const Header = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     navigate("/login");
+  };
+
+  // Handlers for the image viewer modal
+  const handleViewImage = (imageUrl) => {
+    setSelectedImage(imageUrl);
+    setIsImageModalOpen(true);
   };
 
   if (!user) return null;
@@ -198,6 +209,60 @@ const Header = () => {
           onClose={() => setIsWalletModalOpen(false)}
           onWalletUpdate={() => window.dispatchEvent(new Event("walletUpdate"))}
         />
+      )}
+
+      {/* --- NEW: Profile Modal (Not connected) --- */}
+      {isProfileModalOpen && (
+        <div className="profile-modal-overlay" onClick={() => setIsProfileModalOpen(false)}>
+          <div className="profile-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="profile-modal-header">
+              <h3>User Profile</h3>
+              <button className="profile-modal-close" onClick={() => setIsProfileModalOpen(false)}>&times;</button>
+            </div>
+            <div className="profile-modal-body">
+              <div className="profile-details-section">
+                <div className="profile-detail-item">
+                  <span>Name</span>
+                  <strong>{userName}</strong>
+                </div>
+                <div className="profile-detail-item">
+                  <span>Email</span>
+                  <strong>{user.email}</strong>
+                </div>
+                <div className="profile-detail-item">
+                  <span>Role</span>
+                  <strong className="profile-role-badge">{user.role}</strong>
+                </div>
+              </div>
+
+              {user.role === 'vendor' && user.vendorProfile && (
+                <div className="vendor-docs-section">
+                  <h4>Vendor Documents</h4>
+                  <div className="vendor-docs-grid">
+                    <div className="vendor-doc-item" onClick={() => handleViewImage(user.vendorProfile.logo)}>
+                      <img src={user.vendorProfile.logo} alt="Company Logo" />
+                      <p>Company Logo</p>
+                    </div>
+                    <div className="vendor-doc-item" onClick={() => handleViewImage(user.vendorProfile.taxCard)}>
+                      <img src={user.vendorProfile.taxCard} alt="Tax Card" />
+                      <p>Tax Card</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="profile-modal-footer">
+              <button className="logout-button" onClick={handleLogout}>Logout</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Re-using the image viewer modal logic */}
+      {isImageModalOpen && (
+        <div className="image-modal-overlay" onClick={() => setIsImageModalOpen(false)}>
+          <img src={selectedImage} alt="Full view" className="modal-image-full" />
+        </div>
       )}
     </>
   );

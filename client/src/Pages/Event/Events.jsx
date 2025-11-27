@@ -2,9 +2,12 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import Header from '../../components/Header';
 import EventCard from '../../components/EventCard';
-import './Events.css'; // This will now point to our new dark theme CSS
+import './Events.css';
+import { useRef } from 'react'; // Add to existing React import
+import Sidebar from '../../components/Sidebar';
+import WalletModal from '../../components/WalletModal';
+import { List, Bell, Wallet, Users } from 'phosphor-react';
 
 const Events = () => {
   const navigate = useNavigate();
@@ -22,9 +25,82 @@ const Events = () => {
   const [sortOrder, setSortOrder] = useState('newest');
   const [showAdvancedSearch, setShowAdvancedSearch] = useState(false);
   const user = JSON.parse(localStorage.getItem("user")) || {};
+
+  // Layout State (Sidebar/Header)
+const [showSidebar, setShowSidebar] = useState(false);
+const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
+const [notifications, setNotifications] = useState([]);
+const [unreadCount, setUnreadCount] = useState(0);
+const [balance, setBalance] = useState(null);
+const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
+// Refs
+const profileMenuRef = useRef(null);
+const avatarRef = useRef(null);
+const notificationRef = useRef(null);
+
+// Get token
+const token = localStorage.getItem("token");
+
+// Wallet eligibility
+const ALLOWED_ROLES_FOR_WALLET = ["student", "staff", "ta", "professor", "vendor"];
+const canHaveWallet = user && ALLOWED_ROLES_FOR_WALLET.includes(user.role);
+
   const allowedToFavorite = ['student', 'staff', 'ta', 'professor'].includes(user?.role);
 
   const activeFilterCount = [type, selectedOrganizer, selectedLocation, startDate, endDate].filter(Boolean).length;
+
+  const fetchBalance = useCallback(async () => {
+  if (!canHaveWallet || !token) return;
+  try {
+      const { data } = await axios.get("http://localhost:3000/api/wallet", {
+          headers: { Authorization: `Bearer ${token}` },
+      });
+      setBalance(data.balance);
+  } catch (error) {
+      console.error("Failed to fetch wallet balance:", error);
+      setBalance(0);
+  }
+}, [token, canHaveWallet]);
+
+const fetchNotifications = useCallback(async () => {
+  if (!token) return;
+  try {
+      const res = await axios.get("http://localhost:3000/api/notifications", {
+          headers: { Authorization: `Bearer ${token}` },
+      });
+      setNotifications(res.data.notifications || []);
+      setUnreadCount(res.data.unreadCount || 0);
+  } catch (error) {
+     console.error("Failed to fetch notifications:", error);
+  }
+}, [token]);
+
+const handleNotificationClick = async (notification) => {
+  if (notification.data?.link) navigate(notification.data.link);
+  if (!notification.read) {
+    try {
+      await axios.put(`http://localhost:3000/api/notifications/${notification._id}/read`, {}, { headers: { Authorization: `Bearer ${token}` } });
+      fetchNotifications();
+    } catch (error) { console.error("Failed to mark notification read:", error); }
+  }
+  setIsDropdownOpen(false);
+};
+
+const handleMarkAllAsRead = async () => {
+  try {
+    await axios.put("http://localhost:3000/api/notifications/read-all", {}, { headers: { Authorization: `Bearer ${token}` } });
+    fetchNotifications();
+  } catch (error) { console.error("Failed to mark all read:", error); }
+};
+
+const handleLogout = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  localStorage.removeItem("userRole"); 
+  navigate("/login");
+};
 
   const clearFilters = () => {
     setType('');
@@ -154,6 +230,42 @@ const Events = () => {
     setFilteredEvents(sorted);
   }, [query, type, selectedOrganizer, selectedLocation, startDate, endDate, events, sortOrder]);
 
+  // Click Outside Handler
+useEffect(() => {
+  function handleClickOutside(event) {
+    if (profileMenuRef.current && !profileMenuRef.current.contains(event.target) && avatarRef.current && !avatarRef.current.contains(event.target)) {
+      setIsProfileMenuOpen(false);
+    }
+    if (notificationRef.current && !notificationRef.current.contains(event.target)) {
+      setIsDropdownOpen(false);
+    }
+  }
+  document.addEventListener("mousedown", handleClickOutside);
+  return () => document.removeEventListener("mousedown", handleClickOutside);
+}, []);
+
+// Listen for wallet updates
+useEffect(() => {
+  const handleWalletUpdateEvent = () => fetchBalance();
+  window.addEventListener("walletUpdate", handleWalletUpdateEvent);
+  return () => window.removeEventListener("walletUpdate", handleWalletUpdateEvent);
+}, [fetchBalance]);
+
+useEffect(() => {
+  if(token) {
+      fetchNotifications();
+      if(canHaveWallet) fetchBalance();
+      const interval = setInterval(fetchNotifications, 60000);
+      return () => clearInterval(interval);
+  }
+}, [fetchNotifications, fetchBalance, token, canHaveWallet]);
+
+// Auth guard
+useEffect(() => {
+  if (!token || !user) {
+    navigate("/login");
+  }
+}, [token, user, navigate]);
 
   // --- THIS IS THE FIX for the page freezing ---
   const handleEventDelete = useCallback(() => {
@@ -220,144 +332,235 @@ const Events = () => {
   };
 
   if (loading) {
-    return (
-      <div className="events-dark-container">
-        <Header />
-        <div className="events-dark-loading"><strong>Loading...</strong></div>
-      </div>
-    );
-  }
+  return (
+    <div className="pd-root">
+      <Sidebar 
+          isOpen={showSidebar}
+          onClose={() => setShowSidebar(false)}
+          role={user?.role || "student"}
+      />
+      <header className="pd-topbar">
+          <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
+              <List size={22} weight="bold" />
+          </button>
+      </header>
+      <main className="pd-main">
+        <div className="events-dark-container">
+          <div className="events-dark-loading"><strong>Loading...</strong></div>
+        </div>
+      </main>
+    </div>
+  );
+}
 
   if (error) {
     return (
       <div className="events-dark-container">
-        <Header />
         <div className="events-dark-error">{error}</div>
       </div>
     );
   }
 
   return (
-    <div className="events-dark-container">
-      <Header />
-      <div className="events-dark-content">
-        <button
-          className="events-dark-backbtn"
-          onClick={handleBackNavigation}
-          aria-label="Go back"
-        >
-          ← Back
+  <div className="pd-root">
+    {/* Sidebar */}
+    <Sidebar 
+        isOpen={showSidebar}
+        onClose={() => setShowSidebar(false)}
+        role={user?.role || "student"}
+    />
+
+    {/* Topbar / Header */}
+    <header className="pd-topbar">
+        <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
+            <List size={22} weight="bold" />
         </button>
+        <div className="pd-topbar-right">
+            
+            {/* Notifications */}
+            <div className="notification-container" ref={notificationRef}>
+                <button className="notification-bell" aria-label="Notifications" onClick={() => setIsDropdownOpen((s) => !s)}>
+                    <Bell size={20} />
+                    {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+                </button>
+                {isDropdownOpen && (
+                    <div className="notification-dropdown">
+                        <div className="dropdown-header">
+                            <h3>Notifications</h3>
+                            {unreadCount > 0 && <button className="mark-all-read" onClick={handleMarkAllAsRead}>Mark all read</button>}
+                        </div>
+                        <div className="dropdown-body">
+                            {notifications.length > 0 ? (
+                                notifications.map((notif) => (
+                                    <div key={notif._id} className={`notification-item ${notif.read ? "read" : "unread"}`} onClick={() => handleNotificationClick(notif)}>
+                                        <p className="notification-title">{notif.title}</p>
+                                        <p className="notification-message">{notif.message}</p>
+                                        <span className="notification-time">{new Date(notif.createdAt).toLocaleString()}</span>
+                                    </div>
+                                ))
+                            ) : (<p className="no-notifications">No notifications yet.</p>)}
+                        </div>
+                    </div>
+                )}
+            </div>
 
-        <h1 className="events-dark-title">Campus Events</h1>
+            {/* Wallet */}
+            {canHaveWallet && (
+                <button className="wallet-display" onClick={() => setIsWalletModalOpen(true)}>
+                    <Wallet size={18} weight="duotone" />
+                    <span>{balance !== null ? `EGP ${balance.toFixed(2)}` : "Loading..."}</span>
+                </button>
+            )}
 
-        <div className="events-dark-search-bar">
-          <input
-            type="text"
-            placeholder="Search by event name..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="events-dark-input events-dark-search-input"
-          />
-          <button
-            onClick={() => setShowAdvancedSearch(!showAdvancedSearch)}
-            className="events-dark-button"
-          >
-            Advanced {activeFilterCount > 0 ? `(${activeFilterCount})` : ''} {showAdvancedSearch ? '▲' : '▼'}
-          </button>
-          {activeFilterCount > 0 && (
-            <button
-              onClick={clearFilters}
-              className="events-dark-button clear-filters-btn"
-            >
-              <span className="clear-icon">×</span> Clear Filters
-            </button>
-          )}
+            {/* Profile */}
+            <div style={{ position: 'relative' }}>
+                <button className="pd-avatar" aria-label="Open profile menu" ref={avatarRef} onClick={() => setIsProfileMenuOpen((p) => !p)}>
+                    <Users size={20} weight="duotone" />
+                </button>
+                {isProfileMenuOpen && (
+                    <div className="pd-profile-menu" ref={profileMenuRef}>
+                         <div style={{padding: '0.5rem 1rem', fontSize:'0.85rem', color: '#666', borderBottom:'1px solid #eee'}}>
+                            Logged in as: <strong>{user?.role}</strong>
+                         </div>
+                        <button className="pd-logout-btn" onClick={handleLogout}>Log Out</button>
+                    </div>
+                )}
+            </div>
         </div>
+    </header>
 
-        <div className={`advanced-filters ${!showAdvancedSearch ? 'hidden' : ''}`}>
-          <div className="events-dark-filter-controls">
-            <select
-              value={selectedOrganizer}
-              onChange={(e) => setSelectedOrganizer(e.target.value)}
-              className="events-dark-input"
-            >
-              {uniqueOrganizers.map(organizer => (
-                <option key={organizer} value={organizer === 'All Organizers' ? '' : organizer}>{organizer}</option>
-              ))}
-            </select>
-            <select
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-              className="events-dark-input"
-            >
-              <option value="">All Types</option>
-              <option value="trip">Trip</option>
-              <option value="bazaar">Bazaar</option>
-              <option value="conference">Conference</option>
-              <option value="workshop">Workshop</option>
-              <option value="booth">Booth</option>
-            </select>
-            <select
-              value={selectedLocation}
-              onChange={(e) => setSelectedLocation(e.target.value)}
-              className="events-dark-input"
-            >
-              {uniqueLocations.map(loc => (
-                <option key={loc} value={loc === 'All Locations' ? '' : loc}>{loc}</option>
-              ))}
-            </select>
-          </div>
-          <div className="events-dark-filter-controls">
-            <div className="events-dark-date-filter">
-              <label htmlFor="end-date">Before</label>
-              <input
-                id="end-date"
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="events-dark-input"
-              />
-            </div>
-            <div className="events-dark-date-filter">
-              <label htmlFor="start-date">After</label>
-              <input
-                id="start-date"
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="events-dark-input"
-              />
-            </div>
+    {/* Main Content */}
+    <main className="pd-main">
+      <div className="events-dark-container">
+        <div className="events-dark-content">
+          <button
+            className="events-dark-backbtn"
+            onClick={handleBackNavigation}
+            aria-label="Go back"
+          >
+            ← Back
+          </button>
+
+          <h1 className="events-dark-title">Campus Events</h1>
+
+          <div className="events-dark-search-bar">
+            <input
+              type="text"
+              placeholder="Search by event name..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="events-dark-input events-dark-search-input"
+            />
             <button
-              onClick={() => setSortOrder(sortOrder === 'newest' ? 'oldest' : 'newest')}
+              onClick={() => setShowAdvancedSearch(!showAdvancedSearch)}
               className="events-dark-button"
             >
-              Sort by date {sortOrder === 'newest' ? '↓' : '↑'}
+              Advanced {activeFilterCount > 0 ? `(${activeFilterCount})` : ''} {showAdvancedSearch ? '▲' : '▼'}
             </button>
+            {activeFilterCount > 0 && (
+              <button
+                onClick={clearFilters}
+                className="events-dark-button clear-filters-btn"
+              >
+                <span className="clear-icon">×</span> Clear Filters
+              </button>
+            )}
+          </div>
+
+          <div className={`advanced-filters ${!showAdvancedSearch ? 'hidden' : ''}`}>
+            <div className="events-dark-filter-controls">
+              <select
+                value={selectedOrganizer}
+                onChange={(e) => setSelectedOrganizer(e.target.value)}
+                className="events-dark-input"
+              >
+                {uniqueOrganizers.map(organizer => (
+                  <option key={organizer} value={organizer === 'All Organizers' ? '' : organizer}>{organizer}</option>
+                ))}
+              </select>
+              <select
+                value={type}
+                onChange={(e) => setType(e.target.value)}
+                className="events-dark-input"
+              >
+                <option value="">All Types</option>
+                <option value="trip">Trip</option>
+                <option value="bazaar">Bazaar</option>
+                <option value="conference">Conference</option>
+                <option value="workshop">Workshop</option>
+                <option value="booth">Booth</option>
+              </select>
+              <select
+                value={selectedLocation}
+                onChange={(e) => setSelectedLocation(e.target.value)}
+                className="events-dark-input"
+              >
+                {uniqueLocations.map(loc => (
+                  <option key={loc} value={loc === 'All Locations' ? '' : loc}>{loc}</option>
+                ))}
+              </select>
+            </div>
+            <div className="events-dark-filter-controls">
+              <div className="events-dark-date-filter">
+                <label htmlFor="end-date">Before</label>
+                <input
+                  id="end-date"
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="events-dark-input"
+                />
+              </div>
+              <div className="events-dark-date-filter">
+                <label htmlFor="start-date">After</label>
+                <input
+                  id="start-date"
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="events-dark-input"
+                />
+              </div>
+              <button
+                onClick={() => setSortOrder(sortOrder === 'newest' ? 'oldest' : 'newest')}
+                className="events-dark-button"
+              >
+                Sort by date {sortOrder === 'newest' ? '↓' : '↑'}
+              </button>
+            </div>
+          </div>
+
+          <div className="events-dark-grid">
+            {filteredEvents.length === 0 ? (
+              <div className="events-dark-empty">No matching events found.</div>
+            ) : (
+              filteredEvents.map((event) => (
+                <EventCard
+                  key={event._id}
+                  event={event}
+                  userRole={user.role}
+                  onDelete={handleEventDelete}
+                  onUpdate={handleEventUpdate}
+                  isInitiallyFavorite={favoriteIds.has(event._id)}
+                  onExport={handleExportRegistrations}
+                />
+              ))
+            )}
           </div>
         </div>
-
-        <div className="events-dark-grid">
-          {filteredEvents.length === 0 ? (
-            <div className="events-dark-empty">No matching events found.</div>
-          ) : (
-            filteredEvents.map((event) => (
-              <EventCard
-                key={event._id}
-                event={event}
-                userRole={user.role}
-                onDelete={handleEventDelete}
-                onUpdate={handleEventUpdate}
-                isInitiallyFavorite={favoriteIds.has(event._id)}
-                onExport={handleExportRegistrations}
-              />
-            ))
-          )}
-        </div>
       </div>
-    </div>
-  );
+    </main>
+
+    {/* Wallet Modal */}
+    {canHaveWallet && (
+        <WalletModal
+            isOpen={isWalletModalOpen}
+            onClose={() => setIsWalletModalOpen(false)}
+            onWalletUpdate={() => fetchBalance()}
+        />
+    )}
+  </div>
+);
 };
 
 export default Events;

@@ -38,7 +38,7 @@ export async function getVendorApplications(req, res) {
     const applications = await VendorApplication.find({})
       .populate({
         path: 'vendor',
-        select: 'firstName lastName vendorProfile.companyName'
+        select: 'firstName lastName vendorProfile.companyName' 
       })
       .populate('bazaar', 'title')
       .sort({ appliedAt: -1 });
@@ -254,14 +254,44 @@ export async function getPendingVendorApplications(req, res) {
  */
 export async function getAllVendors(req, res, next) {
   try {
-    // Find all users where the role is 'vendor'
-    const vendors = await User.find({ role: "vendor" }).select(
-      "-passwordHash -emailVerificationToken -passwordResetToken"
-    );
+    // 1. Find all users with the 'vendor' role
+    const vendors = await User.find({ role: "vendor" })
+      .select("-passwordHash -emailVerificationToken -passwordResetToken")
+      .lean(); // Use .lean() for better performance
 
     if (!vendors || vendors.length === 0) {
       return res.status(404).json({ message: "No vendors found." });
     }
+    
+    // 2. Get all vendor IDs
+    const vendorIds = vendors.map(v => v._id);
+
+    // 3. Fetch all relevant applications for those vendors in a single query
+    const allApplications = await VendorApplication.find({
+        vendor: { $in: vendorIds },
+        "attendees.idImage": { $exists: true, $ne: null }, // Only get apps with at least one ID image
+      })
+        .populate("bazaar", "title")
+        .select("applicationType bazaar location attendees vendor")
+        .lean();
+
+    // 4. Group applications by vendor ID for efficient lookup
+    const applicationsByVendor = allApplications.reduce((acc, app) => {
+      // ✅ Add a check to ensure app.vendor exists before processing
+      const vendorId = app.vendor?.toString();
+      if (vendorId) {
+        if (!acc[vendorId]) {
+          acc[vendorId] = []; // Initialize an array if it's the first time seeing this vendor
+        }
+        acc[vendorId].push(app); // Add the current application to the vendor's array
+      }
+      return acc;
+    }, {});
+
+    // 5. Attach the grouped applications to each vendor
+    vendors.forEach(vendor => {
+      vendor.applications = applicationsByVendor[vendor._id.toString()] || [];
+    });
 
     res.status(200).json({
       message: "Vendors fetched successfully.",
@@ -488,3 +518,25 @@ export async function updateApplicationsPollStatus(req, res, next) {
     next(error);
   }
 }
+
+/**
+ * @desc    Get all reserved booth locations from the Event model
+ * @route   GET /api/events-office/booths/reserved-locations
+ * @access  Private (Vendor, Events Office, Admin)
+ */
+export const getReservedBoothLocations = async (req, res, next) => {
+  try {
+    // Find all events of type 'booth' that are approved or published
+    const reservedBooths = await Event.find({
+      type: 'booth',
+      status: { $in: ['approved', 'published'] }
+    }).select('location.room');
+
+    // Extract just the location strings (e.g., "A1", "B2")
+    const reservedLocations = reservedBooths.map(booth => booth.location?.room).filter(Boolean);
+
+    res.status(200).json({ reservedLocations });
+  } catch (error) {
+    next(error);
+  }
+};

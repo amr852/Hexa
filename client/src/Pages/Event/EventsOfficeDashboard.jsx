@@ -52,6 +52,8 @@ function EventsOfficeDashboard() {
 
   // --- MENU CONFIGURATION FOR EVENTS OFFICE ---
   const eventsOfficeMenuConfig = [
+    { label: "Dashboard", icon: CalendarCheck, path: "/eventsofficedashboard" },
+    { type: "divider" },
     { label: "All Upcoming Events", icon: CalendarCheck, path: "/events" },
     {
       label: "All Vendors",

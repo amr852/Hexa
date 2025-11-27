@@ -30,11 +30,12 @@ function VendorDashboard() {
   const [activeView, setActiveView] = useState("dashboard");
   const [bazaars, setBazaars] = useState([]);
   const [accepted, setAccepted] = useState([]);
-  const [uploads, setUploads] = useState([]);
+  const [uploads, setUploads] = useState({
+    profileDocuments: [],
+    applicationUploads: [],
+  });
   const [requests, setRequests] = useState([]);
-  const [attendeeGroups, setAttendeeGroups] = useState([]);
   const [selectedApplication, setSelectedApplication] = useState(null);
-  const [editingAttendees, setEditingAttendees] = useState([]);
   const [cancellingId, setCancellingId] = useState(null);
   const [loyaltyProgramStatus, setLoyaltyProgramStatus] = useState(null);
   const [cancellingLoyaltyProgram, setCancellingLoyaltyProgram] = useState(false);
@@ -42,13 +43,13 @@ function VendorDashboard() {
   const [bazaarForm, setBazaarForm] = useState({
     payingId: null,
     bazaarId: "",
-    attendees: [{ name: "", email: "" }],
+    attendees: [{ name: "", email: "", idImage: null }],
     boothSize: "",
   });
 
   const [boothForm, setBoothForm] = useState({
     location: "",
-    attendees: [{ name: "", email: "" }],
+    attendees: [{ name: "", email: "", idImage: null }],
     duration: "",
     boothSize: "",
   });
@@ -62,15 +63,21 @@ function VendorDashboard() {
   // --- State ported from StudentDashboard ---
   const [showSidebar, setShowSidebar] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false); // State for the new modal
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [reservedBooths, setReservedBooths] = useState([]);
   const [balance, setBalance] = useState(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   // State for image modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
+
+  // --- State for new ID viewer sidebar ---
+  const [isIdSidebarOpen, setIsIdSidebarOpen] = useState(false);
+  const [appForIdViewer, setAppForIdViewer] = useState(null);
 
   // --- Refs for click-away handlers ---
   const profileMenuRef = useRef(null);
@@ -92,15 +99,35 @@ function VendorDashboard() {
     { label: "Upcoming Bazaars", icon: List, viewId: "viewUpcomingBazaars" },
     { label: "Upcoming Participations", icon: CheckSquare, viewId: "viewAccepted" },
     { label: "My Requests", icon: ListChecks, viewId: "viewRequests" },
-    { type: "divider" },
-    { label: "My Uploads", icon: Upload, viewId: "viewUploads" },
-    { label: "Attendee IDs", icon: IdentificationCard, viewId: "attendeeIds" },
     { label: "Loyalty Program", icon: Handshake, viewId: "loyaltyProgram" },
   ];
 
   const handleViewChange = (viewId) => {
+    // Set the new view and close the sidebar
     setActiveView(viewId);
     setShowSidebar(false);
+
+    // ✅ Refetch data relevant to the new view
+    switch (viewId) {
+      case "dashboard":
+        fetchBazaars();
+        fetchRequests();
+        fetchAccepted();
+        fetchLoyaltyProgramStatus();
+        fetchReservedBooths();
+        break;
+      case "viewUpcomingBazaars":
+        fetchBazaars();
+        fetchRequests(); // Needed for status overlay
+        fetchAccepted(); // Needed for status overlay
+        break;
+      case "viewRequests": fetchRequests(); break;
+      case "viewAccepted": fetchAccepted(); break;
+      case "viewUploads": fetchUploads(); break;
+      case "applyBooth": fetchReservedBooths(); break;
+      case "loyaltyProgram": fetchLoyaltyProgramStatus(); break;
+      default: break; // No specific fetch needed for apply forms
+    }
   };
 
   // -------------------------------
@@ -111,11 +138,20 @@ function VendorDashboard() {
       const headers = { "Content-Type": "application/json" };
       if (token) headers["Authorization"] = `Bearer ${token}`;
       const response = await fetch("/api/vendor/bazaars", { headers });
+
+      // Check if the response is ok and has a JSON content type before parsing
+      if (!response.ok) {
+        // Try to get text for more detailed error, otherwise use status text
+        const errorText = await response.text();
+        throw new Error(errorText || response.statusText || "Failed to fetch bazaars");
+      }
+
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Failed to fetch bazaars");
       setBazaars(data.bazaars || []);
     } catch (err) {
-      console.error("Error fetching bazaars:", err.message);
+      // The error message will now be more descriptive
+      console.error("Error fetching bazaars:", err);
+      toast.error(`Could not fetch bazaars: ${err.message}`);
       setBazaars([]);
     }
   };
@@ -155,10 +191,13 @@ function VendorDashboard() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to fetch uploads");
-      setUploads(data.documents || []);
+      setUploads({
+        profileDocuments: data.profileDocuments || [],
+        applicationUploads: data.applicationUploads || [],
+      });
     } catch (err) {
       console.error("Error fetching uploads:", err.message);
-      setUploads([]);
+      setUploads({ profileDocuments: [], applicationUploads: [] });
     }
   };
 
@@ -176,17 +215,17 @@ function VendorDashboard() {
     }
   };
 
-  const fetchAttendeeIds = async () => {
+  const fetchReservedBooths = async () => {
     try {
-      const response = await fetch("/api/vendor/applications/attendee-ids", {
+      const response = await fetch("/api/events-office/booths/reserved-locations", {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Failed to fetch attendee IDs");
-      setAttendeeGroups(data.applications || []);
+      if (!response.ok) throw new Error(data.message || "Failed to fetch reserved booths");
+      setReservedBooths(data.reservedLocations || []);
     } catch (err) {
-      console.error("Error fetching attendee IDs:", err.message);
-      setAttendeeGroups([]);
+      console.error("Error fetching reserved booths:", err.message);
+      toast.error("Could not load reserved booth data.");
     }
   };
 
@@ -263,8 +302,8 @@ function VendorDashboard() {
     fetchRequests();
     fetchAccepted();
     fetchUploads();
-    fetchAttendeeIds();
     fetchLoyaltyProgramStatus();
+    fetchReservedBooths();
     fetchNotifications();
     if (canHaveWallet) fetchBalance();
     const interval = setInterval(fetchNotifications, 60000);
@@ -295,13 +334,20 @@ function VendorDashboard() {
   // -------------------------------
   const handleAttendeeChange = (form, setForm, idx, field, value) => {
     const attendees = [...form.attendees];
-    attendees[idx][field] = value;
+    if (field === 'idImage') {
+      attendees[idx][field] = value; // value is the file object
+    } else {
+      attendees[idx][field] = value;
+    }
     setForm({ ...form, attendees });
   };
 
   const addAttendee = (form, setForm) => {
     if (form.attendees.length < 5)
-      setForm({ ...form, attendees: [...form.attendees, { name: "", email: "" }] });
+      setForm({
+        ...form,
+        attendees: [...form.attendees, { name: "", email: "", idImage: null }],
+      });
   };
 
   const removeAttendee = (form, setForm, idx) => {
@@ -314,23 +360,36 @@ function VendorDashboard() {
   // -------------------------------
   const handleBazaarSubmit = async (e) => {
     e.preventDefault();
+
+    // ✅ Frontend validation: Ensure all attendees have an ID image
+    if (bazaarForm.attendees.some(att => !att.idImage)) {
+      toast.error("Please upload an ID for every attendee.");
+      return;
+    }
+
     try {
+      const formData = new FormData();
+      formData.append("bazaarId", bazaarForm.bazaarId);
+      formData.append("boothSize", bazaarForm.boothSize);
+
+      // Append attendee data and files
+      const attendeesData = bazaarForm.attendees.map(att => ({ name: att.name, email: att.email }));
+      formData.append("attendees", JSON.stringify(attendeesData));
+      bazaarForm.attendees.forEach((attendee) => {
+        if (attendee.idImage) {
+          formData.append("attendeeIdImages", attendee.idImage);
+        }
+      });
+
       const response = await fetch("/api/vendor/apply-bazaar", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(bazaarForm),
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: formData,
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to submit bazaar application");
       toast.success(data.message || "Bazaar application submitted!");
-      setBazaarForm({
-        bazaarId: "",
-        attendees: [{ name: "", email: "" }],
-        boothSize: "",
-      });
+      setBazaarForm({ bazaarId: "", attendees: [{ name: "", email: "", idImage: null }], boothSize: "" });
       await fetchRequests(); 
       setActiveView("viewRequests"); 
     } catch (err) {
@@ -340,6 +399,12 @@ function VendorDashboard() {
 
   const handleBoothSubmit = async (e) => {
     e.preventDefault();
+
+    // ✅ Frontend validation: Ensure all attendees have an ID image
+    if (boothForm.attendees.some(att => !att.idImage)) {
+      toast.error("Please upload an ID for every attendee.");
+      return;
+    }
     
     if (!boothForm.location) {
       toast.warn("Please select a booth location from the map.");
@@ -347,23 +412,29 @@ function VendorDashboard() {
     }
     
     try {
+      const formData = new FormData();
+      formData.append("location", boothForm.location);
+      formData.append("duration", boothForm.duration);
+      formData.append("boothSize", boothForm.boothSize);
+
+      // Append attendee data and files
+      const attendeesData = boothForm.attendees.map(att => ({ name: att.name, email: att.email }));
+      formData.append("attendees", JSON.stringify(attendeesData));
+      boothForm.attendees.forEach((attendee) => {
+        if (attendee.idImage) {
+          formData.append("attendeeIdImages", attendee.idImage);
+        }
+      });
+
       const response = await fetch("/api/vendor/apply-booth", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(boothForm),
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: formData,
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to submit booth application");
       toast.success(data.message || "Booth application submitted!");
-      setBoothForm({
-        location: "",
-        attendees: [{ name: "", email: "" }],
-        duration: "",
-        boothSize: "",
-      });
+      setBoothForm({ location: "", attendees: [{ name: "", email: "", idImage: null }], duration: "", boothSize: "" });
       await fetchRequests(); 
       setActiveView("viewRequests"); 
     } catch (err) {
@@ -468,35 +539,6 @@ function VendorDashboard() {
     }
   };
 
-  const handleSaveAttendeeIds = async () => {
-    if (!selectedApplication) return;
-    if (editingAttendees.length === 0) {
-      toast.warn("Please add at least one attendee.");
-      return;
-    }
-    try {
-      const response = await fetch(
-        `/api/vendor/applications/${selectedApplication}/attendee-ids`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({ attendeeIds: editingAttendees }),
-        }
-      );
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Failed to save IDs");
-      toast.success("Attendee IDs saved successfully!");
-      await fetchAttendeeIds();
-      setSelectedApplication(null);
-      setEditingAttendees([]);
-    } catch (err) {
-      toast.error(err.message || "Save failed");
-    }
-  };
-
   // --- Modal Handlers ---
   const handleViewImage = (imageUrl) => {
     setSelectedImage(imageUrl);
@@ -506,6 +548,16 @@ function VendorDashboard() {
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setSelectedImage(null);
+  };
+
+  // --- New handler for ID sidebar ---
+  const handleViewIdsSidebar = (app) => {
+    if (app.attendees && app.attendees.length > 0) {
+      setAppForIdViewer(app);
+      setIsIdSidebarOpen(true);
+    } else {
+      toast.info("This application has no attendees with uploaded IDs.");
+    }
   };
 
   const handleDownload = async (imageUrl) => {
@@ -532,6 +584,9 @@ function VendorDashboard() {
   };
 
   // -------------------------------
+  // Render
+  // -------------------------------
+ // -------------------------------
   // Render
   // -------------------------------
   return (
@@ -593,7 +648,13 @@ function VendorDashboard() {
               </button>
               {isProfileMenuOpen && (
                 <div className="pd-profile-menu" ref={profileMenuRef}>
-                  <button className="pd-logout-btn" onClick={handleLogout}>Log Out</button>
+                  <div className="pd-profile-menu-header">
+                    <p>Signed in as</p>
+                    <strong>{user?.vendorProfile?.companyName || user?.firstName || 'Vendor'}</strong>
+                  </div>
+                  {/* New "View Profile" button */}
+                  <button className="pd-profile-link" onClick={() => { setIsProfileModalOpen(true); setIsProfileMenuOpen(false); }}>View Profile</button>
+                  <button className="pd-logout-btn" onClick={handleLogout}>Log Out</button>                  
                 </div>
               )}
             </div>
@@ -607,7 +668,7 @@ function VendorDashboard() {
               <div className="pd-hero-content-modern">
                 <h1 className="pd-hero-title-modern">Welcome, {user?.vendorProfile?.companyName || user?.firstName || 'Vendor'}</h1>
                 <p className="pd-hero-subtitle-modern">Apply to bazaars, manage your participations, and connect with the GUC community.</p>
-                <div className="pd-stats-grid">
+                <div className="pd-stats-grid" style={{ cursor: 'pointer' }}>
                   <div className="pd-stat-card" onClick={() => setActiveView('viewRequests')}>
                     <div className="pd-stat-icon"><ListChecks size={32} weight="duotone" /></div>
                     <div className="pd-stat-value">{requests.length}</div>
@@ -630,7 +691,7 @@ function VendorDashboard() {
           
           {activeView === 'dashboard' && (
             <>
-              {/* ✅ FEATURED BAZAAR — OUTSIDE GRID */}
+              {/* FEATURED BAZAAR */}
               {bazaars.length > 0 && (
                 <div className="dashboard-section featured-section">
                   <div className="dashboard-section-header">
@@ -649,7 +710,7 @@ function VendorDashboard() {
                         <p>{bazaars[0].location}</p>
                         <button
                           className="primary-btn"
-                          onClick={() => setActiveView('applyBazaar')}
+                          onClick={() => handleViewChange('applyBazaar')}
                         >
                           Apply Now
                         </button>
@@ -658,7 +719,7 @@ function VendorDashboard() {
                   </div>
                 </div>
               )}
-              {/* ✅ EVERYTHING ELSE — MODIFIED GRID to STACK VERTICALLY */}
+              {/* EVERYTHING ELSE */}
               <div className="dashboard-sections-grid" style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
                 {/* Upcoming Bazaars */}
                 <div className="dashboard-section" style={{ width: '100%' }}>
@@ -666,7 +727,7 @@ function VendorDashboard() {
                     <h3>Upcoming Bazaars</h3>
                     <button
                       className="view-all-btn"
-                      onClick={() => setActiveView('viewUpcomingBazaars')}
+                      onClick={() => handleViewChange('viewUpcomingBazaars')}
                     >
                       View All →
                     </button>
@@ -711,7 +772,7 @@ function VendorDashboard() {
                     <h3>My Upcoming Participations</h3>
                     <button
                       className="view-all-btn"
-                      onClick={() => setActiveView('viewAccepted')}
+                      onClick={() => handleViewChange('viewAccepted')}
                     >
                       View All →
                     </button>
@@ -754,7 +815,7 @@ function VendorDashboard() {
                     <h3>My Recent Requests</h3>
                     <button
                       className="view-all-btn"
-                      onClick={() => setActiveView('viewRequests')}
+                      onClick={() => handleViewChange('viewRequests')}
                     >
                       View All →
                     </button>
@@ -791,7 +852,7 @@ function VendorDashboard() {
         {/* Apply to Bazaar */}
         {activeView === "applyBazaar" && (
           <form onSubmit={handleBazaarSubmit} className="vendor-card">
-            <button type="button" className="back-to-dash-btn" onClick={() => setActiveView('dashboard')}>
+            <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
               &larr; Back to Dashboard
             </button>
             <h3>Apply to Join a Bazaar</h3>
@@ -878,6 +939,21 @@ function VendorDashboard() {
                     }
                     required
                   />
+                  <div className="file-input-wrapper">
+                    <input
+                      type="file"
+                      id={`bazaar-attendee-id-${idx}`}
+                      className="file-input"
+                      accept="image/png, image/jpeg, image/jpg"
+                      onChange={(e) =>
+                        handleAttendeeChange(bazaarForm, setBazaarForm, idx, "idImage", e.target.files[0])
+                      }
+                      required
+                    />
+                    <label htmlFor={`bazaar-attendee-id-${idx}`} className="file-input-label">
+                      {att.idImage ? '✔️ ' + att.idImage.name.substring(0, 15) + '...' : 'Upload ID'}
+                    </label>
+                  </div>
                   {bazaarForm.attendees.length > 1 && (
                     <button
                       type="button"
@@ -897,10 +973,11 @@ function VendorDashboard() {
             </div>
           </form>
         )}
+        
         {/* Apply for Booth */}
         {activeView === "applyBooth" && (
           <form onSubmit={handleBoothSubmit} className="vendor-card">
-            <button type="button" className="back-to-dash-btn" onClick={() => setActiveView('dashboard')}>
+            <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
               &larr; Back to Dashboard
             </button>
             <h3>Apply for a Booth</h3>
@@ -908,42 +985,99 @@ function VendorDashboard() {
               {/* Left Side: Booth Map */}
               <div className="form-field">
                 <label>Select Booth Location</label>
-                <div className="booth-map-container compact">
-                  <div className="booth-map-grid compact">
-                    {["A", "B", "C"].map((col) =>
-                      [1, 2, 3, 4, 5].map((row) => {
-                        const location = `${col}${row}`;
-                        const isMiddle = col === "B" && row === 3 || col === "C" && row === 1 || col === "A" && row === 5;
-                        const isSelected = boothForm.location === location;
-
-                        if (isMiddle) {
-                          return (
-                            <div
-                              key={location}
-                              className="booth-cell empty"
-                            />
-                          );
-                        }
-
-                        return (
-                          <button
-                            key={location}
-                            type="button"
-                            className={`booth-cell ${isSelected ? "selected" : ""}`}
-                            onClick={() => setBoothForm({ ...boothForm, location })}
-                          >
-                            {location}
-                          </button>
-                        );
-                      })
-                    )}
+                
+                {/* --- NEW BOOTH LAYOUT START --- */}
+                <div className="booth-map-container compact" style={{ display: 'flex', gap: '15px', justifyContent: 'center', alignItems: 'stretch' }}>
+                  
+                  {/* Left C Building Block */}
+                  <div style={{ 
+                    border: '2px solid rgba(168, 178, 209, 0.2)', 
+                    backgroundColor: 'rgba(168, 178, 209, 0.1)', 
+                    color: '#a8b2d1',
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    borderRadius: '8px',
+                    fontSize: '0.9rem',
+                    fontWeight: 'bold',
+                    writingMode: 'vertical-rl',
+                    textOrientation: 'mixed',
+                    transform: 'rotate(180deg)',
+                  }}>
+                    C building
                   </div>
-                  {boothForm.location && (
-                    <p className="booth-selected-text">
-                      Selected: <strong>{boothForm.location}</strong>
-                    </p>
-                  )}
+
+                  {/* Central Grid */}
+                  <div className="booth-map-grid compact">
+                    {[
+                      { id: "friends", label: "Friends", type: "static" },
+                      { id: "A2", type: "booth" },
+                      { id: "pronto", label: "Pronto Cafe", type: "static" },
+                      
+                      { id: "A4", type: "booth" },
+                      { id: "empty1", type: "empty" },
+                      { id: "B1", type: "booth" },
+                      
+                      { id: "B2", type: "booth" },
+                      { id: "center", label: "This is a top view of the platform", type: "text" },
+                      { id: "B4", type: "booth" },
+                      
+                      { id: "reserved_1", label: "Reserved", type: "reserved-static" },
+                      { id: "empty2", type: "empty" },
+                      { id: "C2", type: "booth" },
+                      
+                      { id: "amsaad", label: "Am Saad", type: "static" },
+                      { id: "reserved_2", label: "Reserved", type: "reserved-static" },
+                      { id: "laroma", label: "L'Aroma", type: "static" }
+                    ].map((item, index) => {
+                      if (item.type === "text") {
+                        return <div key="center-text" className="booth-cell center-text">{item.label}</div>;
+                      }
+                      if (item.type === "empty") {
+                        return <div key={`empty-${index}`} className="booth-cell empty" style={{ border: 'none', background: 'transparent' }}></div>;
+                      }
+                      if (item.type === "static") {
+                        return <button key={item.id} type="button" className="booth-cell building-block" disabled>{item.label}</button>;
+                      }
+                      if (item.type === "reserved-static") {
+                        return <button key={item.id} type="button" className="booth-cell reserved" disabled>{item.label}</button>;
+                      }
+                      const isSelected = boothForm.location === item.id;
+                      const isReserved = reservedBooths.includes(item.id);
+                      return (
+                        <button key={item.id} type="button" className={`booth-cell ${isSelected ? "selected" : ""} ${isReserved ? "reserved" : ""}`} onClick={() => setBoothForm({ ...boothForm, location: item.id })} disabled={isReserved}>
+                          {isReserved ? "Reserved" : item.id}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Right C Building Block */}
+                  <div style={{ 
+                    border: '2px solid rgba(168, 178, 209, 0.2)', 
+                    backgroundColor: 'rgba(168, 178, 209, 0.1)', 
+                    color: '#a8b2d1',
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    borderRadius: '8px',
+                    fontSize: '0.9rem',
+                    fontWeight: 'bold',
+                    writingMode: 'vertical-rl',
+                    textOrientation: 'mixed',
+                    transform: 'rotate(180deg)',
+                  }}>
+                    D building
+                  </div>
+
                 </div>
+                {/* --- NEW BOOTH LAYOUT END --- */}
+
+                {boothForm.location && (
+                  <p className="booth-selected-text">
+                    Selected: <strong>{boothForm.location}</strong>
+                  </p>
+                )}
               </div>
               {/* Right Side: Other Details */}
               <div className="booth-details-fields">
@@ -1019,6 +1153,21 @@ function VendorDashboard() {
                         }
                         required
                       />
+                      <div className="file-input-wrapper">
+                        <input
+                          type="file"
+                          id={`booth-attendee-id-${idx}`}
+                          className="file-input"
+                          accept="image/png, image/jpeg, image/jpg"
+                          onChange={(e) =>
+                            handleAttendeeChange(boothForm, setBoothForm, idx, "idImage", e.target.files[0])
+                          }
+                          required
+                        />
+                        <label htmlFor={`booth-attendee-id-${idx}`} className="file-input-label">
+                          {att.idImage ? '✔️ ' + att.idImage.name.substring(0, 15) + '...' : 'Upload ID'}
+                        </label>
+                      </div>
                       {boothForm.attendees.length > 1 && (
                         <button
                           type="button"
@@ -1043,7 +1192,7 @@ function VendorDashboard() {
         {/* Upcoming Bazaars */}
         {activeView === "viewUpcomingBazaars" && (
           <div className="vendor-card">
-            <button type="button" className="back-to-dash-btn" onClick={() => setActiveView('dashboard')}>
+            <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
               &larr; Back to Dashboard
             </button>
             <h3>Upcoming Bazaars</h3>
@@ -1103,7 +1252,7 @@ function VendorDashboard() {
         {/* Upcoming Participations */}
         {activeView === "viewAccepted" && (
           <div className="vendor-card">
-            <button type="button" className="back-to-dash-btn" onClick={() => setActiveView('dashboard')}>
+            <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
               &larr; Back to Dashboard
             </button>
             <h3>Upcoming Participations</h3>
@@ -1157,7 +1306,7 @@ function VendorDashboard() {
         {/* My Requests */}
         {activeView === "viewRequests" && (
           <div className="vendor-card">
-            <button type="button" className="back-to-dash-btn" onClick={() => setActiveView('dashboard')}>
+            <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
               &larr; Back to Dashboard
             </button>
             <h3>My Requests</h3>
@@ -1170,7 +1319,11 @@ function VendorDashboard() {
                   const deadline = item.payment?.deadline ? new Date(item.payment.deadline) : null;
                   const isOverdue = deadline && new Date() > deadline;
                   return (
-                    <div key={idx} className="request-card">
+                    <div 
+                      key={idx} 
+                      className="request-card interactive" // Added 'interactive' class
+                      onClick={() => handleViewIdsSidebar(item)}
+                    >
                       <div className="request-card-header">
                         <h4 className="request-name">{item.name || item.location}</h4>
                         <span className="request-type">{item.type}</span>
@@ -1189,6 +1342,12 @@ function VendorDashboard() {
                         </div>
                         {item.rejectionReason && (
                           <p className="rejection-reason"><strong>Reason:</strong> {item.rejectionReason}</p>
+                        )}
+                        {/* --- NEW: Add a visual prompt to click the card --- */}
+                        {item.attendees && item.attendees.length > 0 && (
+                          <p className="view-ids-prompt">
+                            <Info size={16} weight="fill" /> Click card to view IDs
+                          </p>
                         )}
                       </div>
                       <div className="request-card-footer">
@@ -1240,37 +1399,61 @@ function VendorDashboard() {
         {/* My Uploads */}
         {activeView === "viewUploads" && (
           <div className="vendor-card">
-            <button type="button" className="back-to-dash-btn" onClick={() => setActiveView('dashboard')}>
+            <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
               &larr; Back to Dashboard
             </button>
             <h3>My Uploads</h3>
-            <p>This section displays images you have uploaded, such as your company logo.</p>
-            <div className="uploads-grid">
-              {uploads.length > 0 ? (
-                uploads.map((doc) => {
-                  let docLabel = "Other Upload";
-                  if (user.vendorProfile?.logo === doc.url) {
-                    docLabel = "Company Logo"; 
-                  } else if (user.vendorProfile?.taxCard === doc.url) {
-                    docLabel = "Tax Card";
-                  }
-                  return (
-                    <div key={doc._id} className="upload-item" onClick={() => handleViewImage(doc.url)}>
-                      <img src={doc.url} alt={docLabel} />
-                      <p>{docLabel}</p>
-                    </div>
-                  );
-                })
+            <p>This section displays all documents you have uploaded, organized by purpose.</p>
+
+            {/* Profile Documents Section */}
+            <div className="upload-section">
+              <h4 className="upload-section-title">Profile Documents</h4>
+              {uploads.profileDocuments.length > 0 ? (
+                <div className="uploads-grid">
+                  {uploads.profileDocuments.map((doc) => {
+                    let docLabel = "Other Upload";
+                    if (user.vendorProfile?.logo === doc.url) {
+                      docLabel = "Company Logo";
+                    } else if (user.vendorProfile?.taxCard === doc.url) {
+                      docLabel = "Tax Card";
+                    }
+                    return (
+                      <div key={doc._id} className="upload-item" onClick={() => handleViewImage(doc.url)}>
+                        <img src={doc.url} alt={docLabel} />
+                        <p className="upload-label">{docLabel}</p>
+                      </div>
+                    );
+                  })}
+                </div>
               ) : (
-                <p>No uploads found.</p>
+                <p className="empty-upload-section">No profile documents found.</p>
               )}
             </div>
+
+            {/* Application Uploads Section */}
+            {uploads.applicationUploads.map((appGroup) => (
+              <div key={appGroup.applicationId} className="upload-section">
+                <h4 className="upload-section-title">{appGroup.applicationTitle}</h4>
+                <div className="uploads-grid">
+                  {appGroup.uploads.map((doc) => (
+                    <div key={doc._id} className="upload-item" onClick={() => handleViewImage(doc.url)}>
+                      <img src={doc.url} alt={doc.docLabel} />
+                      <p className="upload-label">{doc.docLabel}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+
+            {uploads.profileDocuments.length === 0 && uploads.applicationUploads.length === 0 && (
+              <p className="empty-upload-section">No uploads found across your profile or applications.</p>
+            )}
           </div>
         )}
         {/* Loyalty Program */}
         {activeView === "loyaltyProgram" && (
           <div className="vendor-card">
-            <button type="button" className="back-to-dash-btn" onClick={() => setActiveView('dashboard')}>
+            <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
               &larr; Back to Dashboard
             </button>
             <h3>GUC Loyalty Program</h3>
@@ -1320,10 +1503,7 @@ function VendorDashboard() {
                       <>
                         {loyaltyProgramStatus.status === "pending" && <p className="status-message pending">Your application is pending review. You will be notified once it's reviewed.</p>}
                         {loyaltyProgramStatus.status === "approved" && <p className="status-message approved">✅ You are enrolled in the GUC Loyalty Program!</p>}
-                        {/* UPDATED LOGIC: 
-                            Only show cancel button if payment status is NOT 'paid'.
-                            We use optional chaining ?. incase payment object doesn't exist yet.
-                        */}
+                        
                         {loyaltyProgramStatus.payment?.status !== 'paid' && (
                           <div className="form-actions">
                             <button
@@ -1485,159 +1665,6 @@ function VendorDashboard() {
             )}
           </div>
         )}
-        
-        {/* Attendee IDs */}
-        {activeView === "attendeeIds" && (
-          <div className="vendor-card">
-            <button type="button" className="back-to-dash-btn" onClick={() => setActiveView('dashboard')}>
-              &larr; Back to Dashboard
-            </button>
-            <h3>Attendee IDs</h3>
-            <p style={{ color: "#6b7280", marginBottom: "20px" }}>
-              Upload ID numbers for individuals attending your bazaar or booth setup.
-            </p>
-            {/* Select application */}
-            <div className="form-field" style={{ marginBottom: "20px" }}>
-              <label>Select Bazaar / Booth</label>
-              {attendeeGroups.length === 0 ? (
-                <div style={{ padding: "20px", textAlign: "center", color: "#6b7280", background: "#f9fafb", borderRadius: "8px", border: "1px solid #e5e7eb" }}>
-                  <p>No applications found.</p>
-                  <p style={{ fontSize: "0.9rem", marginTop: "8px" }}>
-                    Apply to a bazaar or booth first, then return here to upload attendee IDs.
-                  </p>
-                </div>
-              ) : (
-                <select
-                  value={selectedApplication || ""}
-                  onChange={(e) => {
-                    const appId = e.target.value;
-                    setSelectedApplication(appId);
-                    const app = attendeeGroups.find(a => a.applicationId === appId);
-                    if (app) {
-                      // If attendeeIds exist, use them; otherwise initialize with original attendees
-                      if (app.attendeeIds && app.attendeeIds.length > 0) {
-                        setEditingAttendees([...app.attendeeIds]);
-                      } else if (app.attendees && app.attendees.length > 0) {
-                        // Initialize with original attendees, adding empty idNumber field
-                        setEditingAttendees(app.attendees.map(att => ({
-                          name: att.name || "",
-                          email: att.email || "",
-                          idNumber: ""
-                        })));
-                      } else {
-                        setEditingAttendees([]);
-                      }
-                    } else {
-                      setEditingAttendees([]);
-                    }
-                  }}
-                >
-                  <option value="">-- Select Application --</option>
-                  <optgroup label="Bazaars">
-                    {attendeeGroups
-                      .filter(a => (a.type === "bazaar" || a.applicationType === "bazaar"))
-                      .map(a => (
-                        <option key={a.applicationId} value={a.applicationId}>
-                          {a.bazaarName || a.name} — {a.bazaarDate ? new Date(a.bazaarDate).toLocaleDateString() : "N/A"}
-                        </option>
-                      ))}
-                  </optgroup>
-                  <optgroup label="Booths">
-                    {attendeeGroups
-                      .filter(a => (a.type === "booth" || a.applicationType === "booth"))
-                      .map(a => (
-                        <option key={a.applicationId} value={a.applicationId}>
-                          Booth {a.location} — {a.duration} week(s)
-                        </option>
-                      ))}
-                  </optgroup>
-                </select>
-              )}
-            </div>
-            {/* Attendee list */}
-            {selectedApplication && (
-              <>
-                <div style={{ marginBottom: "16px" }}>
-                  <h4 style={{ margin: "10px 0", display: "inline-block" }}>Attendees</h4>
-                  {editingAttendees.length < 5 && (
-                    <button
-                      type="button"
-                      className="small-btn"
-                      style={{ marginLeft: "12px" }}
-                      onClick={() => {
-                        setEditingAttendees([...editingAttendees, { name: "", email: "", idNumber: "" }]);
-                      }}
-                    >
-                      Add Attendee
-                    </button>
-                  )}
-                </div>
-                {editingAttendees.length === 0 ? (
-                  <p style={{ color: "#6b7280", padding: "20px", textAlign: "center" }}>
-                    No attendees found. Click "Add Attendee" to add attendees and their ID numbers.
-                  </p>
-                ) : (
-                  <>
-                    {editingAttendees.map((att, idx) => (
-                      <div key={idx} className="attendee-row">
-                        <input
-                          type="text"
-                          placeholder="Name (optional)"
-                          value={att.name || ""}
-                          onChange={(e) => {
-                            const updated = [...editingAttendees];
-                            updated[idx].name = e.target.value;
-                            setEditingAttendees(updated);
-                          }}
-                        />
-                        <input
-                          type="email"
-                          placeholder="Email (optional)"
-                          value={att.email || ""}
-                          onChange={(e) => {
-                            const updated = [...editingAttendees];
-                            updated[idx].email = e.target.value;
-                            setEditingAttendees(updated);
-                          }}
-                        />
-                        <input
-                          type="text"
-                          placeholder="ID Number"
-                          value={att.idNumber || ""}
-                          onChange={(e) => {
-                            const updated = [...editingAttendees];
-                            updated[idx].idNumber = e.target.value;
-                            setEditingAttendees(updated);
-                          }}
-                        />
-                        {editingAttendees.length > 1 && (
-                          <button
-                            type="button"
-                            className="remove-btn"
-                            onClick={() => {
-                              const updated = editingAttendees.filter((_, i) => i !== idx);
-                              setEditingAttendees(updated);
-                            }}
-                          >
-                            Remove
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                    <div className="form-actions" style={{ marginTop: "20px" }}>
-                      <button
-                        className="primary-btn"
-                        onClick={handleSaveAttendeeIds}
-                      >
-                        Save IDs
-                      </button>
-                    </div>
-                  </>
-                )}
-              </>
-            )}
-          </div>
-        )}
         </main>
         {canHaveWallet && (
           <WalletModal
@@ -1646,6 +1673,58 @@ function VendorDashboard() {
             onWalletUpdate={() => fetchBalance()}
           />
         )}
+      {/* --- NEW: Profile Modal --- */}
+      {isProfileModalOpen && createPortal(
+        <div className="profile-modal-overlay" onClick={() => setIsProfileModalOpen(false)}>
+          <div className="profile-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="profile-modal-header">
+              <h3>User Profile</h3>
+              <button className="profile-modal-close" onClick={() => setIsProfileModalOpen(false)}>&times;</button>
+            </div>
+            <div className="profile-modal-body">
+              <div className="profile-details-section">
+                <div className="profile-detail-item">
+                  <span>Company Name</span>
+                  <strong>{user?.vendorProfile?.companyName || user?.firstName || 'Vendor'}</strong>
+                </div>
+                <div className="profile-detail-item">
+                  <span>Email</span>
+                  <strong>{user.email}</strong>
+                </div>
+                <div className="profile-detail-item">
+                  <span>Role</span>
+                  <strong className="profile-role-badge">{user.role}</strong>
+                </div>
+              </div>
+
+              {user.role === 'vendor' && user.vendorProfile && (
+                <div className="vendor-docs-section">
+                  <h4>Vendor Documents</h4>
+                  <div className="vendor-docs-grid">
+                    {user.vendorProfile.logo && (
+                      <div className="vendor-doc-item" onClick={() => handleViewImage(user.vendorProfile.logo)}>
+                        <img src={user.vendorProfile.logo} alt="Company Logo" />
+                        <p>Company Logo</p>
+                      </div>
+                    )}
+                    {user.vendorProfile.taxCard && (
+                      <div className="vendor-doc-item" onClick={() => handleViewImage(user.vendorProfile.taxCard)}>
+                        <img src={user.vendorProfile.taxCard} alt="Tax Card" />
+                        <p>Tax Card</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="profile-modal-footer">
+              <button className="pd-logout-btn" onClick={handleLogout}>Logout</button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
         {isModalOpen && createPortal(
           <div className="image-modal-overlay" onClick={handleCloseModal}>
             <div className="image-modal-content" onClick={(e) => e.stopPropagation()}>
@@ -1662,9 +1741,39 @@ function VendorDashboard() {
           </div>,
           document.body
         )}
+        {/* --- NEW ID VIEWER SIDEBAR --- */}
+        {isIdSidebarOpen && createPortal(
+          <>
+            <div className="id-sidebar-overlay" onClick={() => setIsIdSidebarOpen(false)}></div>
+            <div className="id-sidebar">
+              <div className="id-sidebar-header">
+                <h3>
+                  Attendee IDs for{' '}
+                  <strong>{appForIdViewer?.name || appForIdViewer?.location || 'Application'}</strong>
+                </h3>
+                <button className="id-sidebar-close" onClick={() => setIsIdSidebarOpen(false)}>
+                  <X size={20} weight="bold" />
+                </button>
+              </div>
+              <div className="id-sidebar-body">
+                {(appForIdViewer?.attendees || [])
+                  .filter(att => att.idImage)
+                  .map((attendee, idx) => (
+                    <div key={idx} className="id-sidebar-item" onClick={() => handleViewImage(attendee.idImage)}>
+                      <img src={attendee.idImage} alt={`ID for ${attendee.name}`} className="id-sidebar-thumbnail" />
+                      <div className="id-sidebar-info">
+                        <span className="id-sidebar-name">{attendee.name}</span>
+                        <span className="id-sidebar-email">{attendee.email}</span>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          </>,
+          document.body
+        )}
       </div>
     </>
   );
 }
-
 export default VendorDashboard;

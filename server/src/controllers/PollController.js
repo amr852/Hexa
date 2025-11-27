@@ -7,10 +7,23 @@ export function getVoteCounts(poll) {
   return poll.options
     .map(option => {
       const app = option.vendorApplication;
+      const vendor = app?.vendor;
+      
+      // Build vendor name from firstName/lastName or companyName
+      let vendorName = 'Unknown Vendor';
+      if (vendor) {
+        if (vendor.firstName && vendor.lastName) {
+          vendorName = `${vendor.firstName} ${vendor.lastName}`;
+        } else if (vendor.vendorProfile?.companyName) {
+          vendorName = vendor.vendorProfile.companyName;
+        } else if (vendor.email) {
+          vendorName = vendor.email;
+        }
+      }
 
       return {
         vendorApplication: app?._id || null,
-        vendorName: app?.vendor?.name || app?.vendor?.email || 'Unknown Vendor',
+        vendorName: vendorName,
         location: app?.location || 'N/A',
         duration: app?.duration || 'N/A',
         boothSize: app?.boothSize || 'N/A',
@@ -40,38 +53,70 @@ class PollController {
   }
 
   async getAllPolls(eventId = null, status = null) {
-    try {
-      const query = {};
-      if (eventId) query.event = eventId;
-      if (status) query.status = status;
+  console.log('🚀 getAllPolls called!');
+  try {
+    const query = {};
+    if (eventId) query.event = eventId;
+    if (status) query.status = status;
 
-      const polls = await Poll.find(query)
-        .populate({
-          path: 'options.vendorApplication',
-          select: 'vendor location duration boothSize',
-          populate: { path: 'vendor', select: 'name email' }
-        })
-        .populate('winner', 'vendor location duration boothSize')
-        .populate('resolvedBy', 'name email')
-        .sort({ createdAt: -1 });
+    const polls = await Poll.find(query)
+      .populate({
+        path: 'options.vendorApplication',
+        select: 'vendor location duration boothSize applicationType bazaar attendees',
+        populate: [
+          { 
+            path: 'vendor', 
+            select: 'email vendorProfile firstName lastName'
+          },
+          {
+            path: 'bazaar',
+            select: 'title startDate location'
+          }
+        ]
+      })
+      .populate({
+        path: 'winner',
+        select: 'vendor location duration boothSize',
+        populate: {
+          path: 'vendor',
+          select: 'email vendorProfile firstName lastName'
+        }
+      })
+      .populate('resolvedBy', 'firstName lastName email')
+      .sort({ createdAt: -1 });
 
-      return { success: true, polls, count: polls.length };
-    } catch (error) {
-      throw new Error(`Failed to fetch polls: ${error.message}`);
+    // DEBUG: Log the first poll to see what's being populated
+    if (polls.length > 0) {
+      console.log('📊 Sample Poll Data:', JSON.stringify(polls[0], null, 2));
     }
+
+    return { success: true, polls, count: polls.length };
+  } catch (error) {
+    console.error('❌ Error in getAllPolls:', error);
+    throw new Error(`Failed to fetch polls: ${error.message}`);
   }
+}
 
   async getPollDetails(pollId) {
     try {
       const poll = await Poll.findById(pollId)
         .populate({
           path: 'options.vendorApplication',
-          select: 'vendor location duration boothSize',
-          populate: { path: 'vendor', select: 'name email' }
+          select: 'vendor location duration boothSize applicationType bazaar',
+          populate: [
+            { 
+              path: 'vendor', 
+              select: 'firstName lastName email vendorProfile'
+            },
+            {
+              path: 'bazaar',
+              select: 'title startDate location'
+            }
+          ]
         })
         .populate('winner')
-        .populate('resolvedBy', 'name email')
-        .populate('event', 'name');
+        .populate('resolvedBy', 'firstName lastName email')
+        .populate('event', 'title');
 
       if (!poll) throw new Error('Poll not found');
 
@@ -163,8 +208,17 @@ class PollController {
     try {
       const poll = await Poll.findById(pollId).populate({
         path: 'options.vendorApplication',
-        select: 'vendor location duration boothSize',
-        populate: { path: 'vendor', select: 'name email' }
+        select: 'vendor location duration boothSize applicationType bazaar',
+        populate: [
+          { 
+            path: 'vendor', 
+            select: 'firstName lastName email vendorProfile'
+          },
+          {
+            path: 'bazaar',
+            select: 'title startDate location'
+          }
+        ]
       });
 
       if (!poll) throw new Error('Poll not found');

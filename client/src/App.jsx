@@ -1,3 +1,4 @@
+
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
@@ -111,10 +112,10 @@ function App() {
         <Route path="/reset-password/:token" element={<ResetPassword />} />
 
         {/* Admin Routes */}
-        <Route path="/admin" element={<AdminRoute><Header /><AdminDashboard2 /></AdminRoute>} />
-        <Route path="/admin/users" element={<AdminRoute><Header /><AllUsers /></AdminRoute>} />
-        <Route path="/admindashboard" element={<AdminRoute><Header /><AdminDashboard /></AdminRoute>} />
-        <Route path="/admin/loyalty-program" element={<AdminRoute><Header /><AdminLoyaltyProgramApplications /></AdminRoute>} />
+        <Route path="/admin" element={<AdminRoute><AdminDashboard2 /></AdminRoute>} />
+        <Route path="/admin/users" element={<AdminRoute><AllUsers /></AdminRoute>} />
+        <Route path="/admindashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+        <Route path="/admin/loyalty-program" element={<AdminRoute><AdminLoyaltyProgramApplications /></AdminRoute>} />
 
         
         {/* === PROFESSOR ROUTES (NOW STANDALONE) === */}
@@ -151,10 +152,10 @@ function App() {
         {/* Events Office Routes */}
         <Route path="/eventsofficedashboard" element={<EventsOfficeRoute><EventsOfficeDashboard /></EventsOfficeRoute>} />
         <Route path="/create-event" element={<EventsOfficeRoute><CreateEventPage /></EventsOfficeRoute>} />
-        <Route path="/events-office/workshops" element={<EventsOfficeRoute><Header /><ManageWorkshops /></EventsOfficeRoute>} />
-        <Route path="/events-office/vendor-applications" element={<EventsOfficeRoute><Header /><ManageVendorApplications /></EventsOfficeRoute>} />
-        <Route path="/events-office/loyalty-program" element={<EventsOfficeRoute><Header /><LoyaltyProgramApplications /></EventsOfficeRoute>} />
-        <Route path="/events-office/all-vendors" element={<EventsOfficeRoute><Header /><AllVendors /></EventsOfficeRoute>} />
+        <Route path="/events-office/workshops" element={<EventsOfficeRoute><ManageWorkshops /></EventsOfficeRoute>} />
+        <Route path="/events-office/vendor-applications" element={<EventsOfficeRoute><ManageVendorApplications /></EventsOfficeRoute>} />
+        <Route path="/events-office/loyalty-program" element={<EventsOfficeRoute><LoyaltyProgramApplications /></EventsOfficeRoute>} />
+        <Route path="/events-office/all-vendors" element={<EventsOfficeRoute><AllVendors /></EventsOfficeRoute>} />
         <Route path="/events-office/archived-events" element={<EventsOfficeRoute><ArchivedEvents /></EventsOfficeRoute>} />
         
         {/* Poll Management */}
