@@ -1,66 +1,163 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import Header from "../../components/Header";
-import "./vendor-dashboard.css";
-
-
+import axios from "axios";
+import {
+  List,
+  Storefront,
+  PaperPlaneTilt,
+  CheckSquare,
+  Upload,
+  ListChecks,
+  Handshake,
+  IdentificationCard,
+  Wallet,
+  Bell,
+  Users,
+  DownloadSimple,
+  Info,
+  X,
+} from "phosphor-react";
+import "./vendor-dashboard.css"; // Will be updated to match student dashboard styles
+import Sidebar from "../../components/Sidebar";
+import WalletModal from "../../components/WalletModal";
 
 function VendorDashboard() {
-  const [tab, setTab] = useState("applyBazaar");
+  const navigate = useNavigate();
+
+  // --- State from original component ---
+  const [activeView, setActiveView] = useState("dashboard");
   const [bazaars, setBazaars] = useState([]);
-  const [booths, setBooths] = useState([]);
   const [accepted, setAccepted] = useState([]);
-  const [uploads, setUploads] = useState([]);
+  const [uploads, setUploads] = useState({
+    profileDocuments: [],
+    applicationUploads: [],
+  });
   const [requests, setRequests] = useState([]);
-  const [attendeeGroups, setAttendeeGroups] = useState([]);
   const [selectedApplication, setSelectedApplication] = useState(null);
-  const [editingAttendees, setEditingAttendees] = useState([]);
   const [cancellingId, setCancellingId] = useState(null);
   const [loyaltyProgramStatus, setLoyaltyProgramStatus] = useState(null);
   const [cancellingLoyaltyProgram, setCancellingLoyaltyProgram] = useState(false);
+
   const [bazaarForm, setBazaarForm] = useState({
     payingId: null,
     bazaarId: "",
-    attendees: [{ name: "", email: "" }],
+    attendees: [{ name: "", email: "", idImage: null }],
     boothSize: "",
   });
+
   const [boothForm, setBoothForm] = useState({
     location: "",
-    attendees: [{ name: "", email: "" }],
+    attendees: [{ name: "", email: "", idImage: null }],
     duration: "",
     boothSize: "",
   });
+
   const [loyaltyProgramForm, setLoyaltyProgramForm] = useState({
     discountRate: "",
     promoCode: "",
     termsAndConditions: "",
   });
 
-  const navigate = useNavigate();
+  // --- State ported from StudentDashboard ---
+  const [showSidebar, setShowSidebar] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false); // State for the new modal
+  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [reservedBooths, setReservedBooths] = useState([]);
+  const [balance, setBalance] = useState(null);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
-  
+  // State for image modal
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(null);
+
+  // --- State for new ID viewer sidebar ---
+  const [isIdSidebarOpen, setIsIdSidebarOpen] = useState(false);
+  const [appForIdViewer, setAppForIdViewer] = useState(null);
+
+  // --- Refs for click-away handlers ---
+  const profileMenuRef = useRef(null);
+  const avatarRef = useRef(null);
+  const notificationRef = useRef(null);
+
+  // --- User & Auth Info ---
+  const token = localStorage.getItem("token");
+  const user = JSON.parse(localStorage.getItem("user"));
+  const canHaveWallet = user && user.role === "vendor";
+
+  // --- Sidebar Menu Configuration ---
+  const vendorMenuConfig = [
+    { label: "Dashboard", icon: Storefront, viewId: "dashboard" },
+    { type: "divider" },
+    { label: "Apply to Bazaar", icon: PaperPlaneTilt, viewId: "applyBazaar" },
+    { label: "Apply for Booth", icon: PaperPlaneTilt, viewId: "applyBooth" },
+    { type: "divider" },
+    { label: "Upcoming Bazaars", icon: List, viewId: "viewUpcomingBazaars" },
+    { label: "Upcoming Participations", icon: CheckSquare, viewId: "viewAccepted" },
+    { label: "My Requests", icon: ListChecks, viewId: "viewRequests" },
+    { label: "Loyalty Program", icon: Handshake, viewId: "loyaltyProgram" },
+  ];
+
+  const handleViewChange = (viewId) => {
+    // Set the new view and close the sidebar
+    setActiveView(viewId);
+    setShowSidebar(false);
+
+    // ✅ Refetch data relevant to the new view
+    switch (viewId) {
+      case "dashboard":
+        fetchBazaars();
+        fetchRequests();
+        fetchAccepted();
+        fetchLoyaltyProgramStatus();
+        fetchReservedBooths();
+        break;
+      case "viewUpcomingBazaars":
+        fetchBazaars();
+        fetchRequests(); // Needed for status overlay
+        fetchAccepted(); // Needed for status overlay
+        break;
+      case "viewRequests": fetchRequests(); break;
+      case "viewAccepted": fetchAccepted(); break;
+      case "viewUploads": fetchUploads(); break;
+      case "applyBooth": fetchReservedBooths(); break;
+      case "loyaltyProgram": fetchLoyaltyProgramStatus(); break;
+      default: break; // No specific fetch needed for apply forms
+    }
+  };
 
   // -------------------------------
   // Fetch helpers
   // -------------------------------
   const fetchBazaars = async () => {
     try {
-      const token = localStorage.getItem("token");
       const headers = { "Content-Type": "application/json" };
       if (token) headers["Authorization"] = `Bearer ${token}`;
       const response = await fetch("/api/vendor/bazaars", { headers });
+
+      // Check if the response is ok and has a JSON content type before parsing
+      if (!response.ok) {
+        // Try to get text for more detailed error, otherwise use status text
+        const errorText = await response.text();
+        throw new Error(errorText || response.statusText || "Failed to fetch bazaars");
+      }
+
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Failed to fetch bazaars");
       setBazaars(data.bazaars || []);
-    } catch {
+    } catch (err) {
+      // The error message will now be more descriptive
+      console.error("Error fetching bazaars:", err);
+      toast.error(`Could not fetch bazaars: ${err.message}`);
       setBazaars([]);
     }
   };
 
   const fetchRequests = async () => {
     try {
-      const token = localStorage.getItem("token");
       const response = await fetch("/api/vendor/requests", {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
@@ -75,7 +172,6 @@ function VendorDashboard() {
 
   const fetchAccepted = async () => {
     try {
-      const token = localStorage.getItem("token");
       const response = await fetch("/api/vendor/accepted", {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
@@ -90,22 +186,23 @@ function VendorDashboard() {
 
   const fetchUploads = async () => {
     try {
-      const token = localStorage.getItem("token");
       const response = await fetch("/api/vendor/uploads", {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to fetch uploads");
-      setUploads(data.documents || []);
+      setUploads({
+        profileDocuments: data.profileDocuments || [],
+        applicationUploads: data.applicationUploads || [],
+      });
     } catch (err) {
       console.error("Error fetching uploads:", err.message);
-      setUploads([]);
+      setUploads({ profileDocuments: [], applicationUploads: [] });
     }
   };
 
   const fetchLoyaltyProgramStatus = async () => {
     try {
-      const token = localStorage.getItem("token");
       const response = await fetch("/api/vendor/loyalty-program-status", {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
@@ -118,47 +215,139 @@ function VendorDashboard() {
     }
   };
 
-  const fetchAttendeeIds = async () => {
-  try {
-    const token = localStorage.getItem("token");
-    const response = await fetch("/api/vendor/applications/attendee-ids", {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
+  const fetchReservedBooths = async () => {
+    try {
+      const response = await fetch("/api/events-office/booths/reserved-locations", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to fetch reserved booths");
+      setReservedBooths(data.reservedLocations || []);
+    } catch (err) {
+      console.error("Error fetching reserved booths:", err.message);
+      toast.error("Could not load reserved booth data.");
+    }
+  };
 
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.message || "Failed to fetch attendee IDs");
+  // --- Handlers from StudentDashboard ---
+  const fetchBalance = useCallback(async () => {
+    if (!canHaveWallet || !token) return;
+    try {
+      const { data } = await axios.get("http://localhost:3000/api/wallet", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setBalance(data.balance);
+    } catch (error) {
+      console.error("Failed to fetch wallet balance:", error);
+      setBalance(0);
+    }
+  }, [token, canHaveWallet]);
 
-    setAttendeeGroups(data.applications || []);
-  } catch (err) {
-    console.error("Error fetching attendee IDs:", err.message);
-    setAttendeeGroups([]);
-  }
-};
+  const fetchNotifications = useCallback(async () => {
+    if (!token) return;
+    try {
+      const res = await axios.get("http://localhost:3000/api/notifications", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setNotifications(res.data.notifications || []);
+      setUnreadCount(res.data.unreadCount || 0);
+    } catch (error) {
+      console.error("Failed to fetch notifications:", error);
+    }
+  }, [token]);
 
-  
+  const handleNotificationClick = async (notification) => {
+    if (notification.data?.link) navigate(notification.data.link);
+    if (!notification.read) {
+      try {
+        await axios.put(
+          `http://localhost:3000/api/notifications/${notification._id}/read`,
+          {},
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        fetchNotifications();
+      } catch (error) {
+        console.error("Failed to mark notification read:", error);
+      }
+    }
+    setIsDropdownOpen(false);
+  };
+
+  const handleMarkAllAsRead = async () => {
+    try {
+      await axios.put(
+        "http://localhost:3000/api/notifications/read-all",
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      fetchNotifications();
+    } catch (error) {
+      console.error("Failed to mark all read:", error);
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    localStorage.removeItem("userRole");
+    navigate("/login");
+  };
 
   useEffect(() => {
+    if (!token) {
+      navigate("/login");
+      return;
+    }
     fetchBazaars();
     fetchRequests();
     fetchAccepted();
     fetchUploads();
-    fetchAttendeeIds();
     fetchLoyaltyProgramStatus();
-    setBooths([]);
-  }, []);
+    fetchReservedBooths();
+    fetchNotifications();
+    if (canHaveWallet) fetchBalance();
+    const interval = setInterval(fetchNotifications, 60000);
+    return () => clearInterval(interval);
+  }, [token, navigate, canHaveWallet]);
+
+  useEffect(() => {
+    const handleWalletUpdateEvent = () => fetchBalance();
+    window.addEventListener("walletUpdate", handleWalletUpdateEvent);
+    return () => window.removeEventListener("walletUpdate", handleWalletUpdateEvent);
+  }, [fetchBalance]);
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target) && avatarRef.current && !avatarRef.current.contains(event.target)) {
+        setIsProfileMenuOpen(false);
+      }
+      if (notificationRef.current && !notificationRef.current.contains(event.target)) {
+        setIsDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [profileMenuRef, avatarRef, notificationRef]);
 
   // -------------------------------
   // Form helpers
   // -------------------------------
   const handleAttendeeChange = (form, setForm, idx, field, value) => {
     const attendees = [...form.attendees];
-    attendees[idx][field] = value;
+    if (field === 'idImage') {
+      attendees[idx][field] = value; // value is the file object
+    } else {
+      attendees[idx][field] = value;
+    }
     setForm({ ...form, attendees });
   };
 
   const addAttendee = (form, setForm) => {
     if (form.attendees.length < 5)
-      setForm({ ...form, attendees: [...form.attendees, { name: "", email: "" }] });
+      setForm({
+        ...form,
+        attendees: [...form.attendees, { name: "", email: "", idImage: null }],
+      });
   };
 
   const removeAttendee = (form, setForm, idx) => {
@@ -171,29 +360,38 @@ function VendorDashboard() {
   // -------------------------------
   const handleBazaarSubmit = async (e) => {
     e.preventDefault();
+
+    // ✅ Frontend validation: Ensure all attendees have an ID image
+    if (bazaarForm.attendees.some(att => !att.idImage)) {
+      toast.error("Please upload an ID for every attendee.");
+      return;
+    }
+
     try {
-      const token = localStorage.getItem("token");
+      const formData = new FormData();
+      formData.append("bazaarId", bazaarForm.bazaarId);
+      formData.append("boothSize", bazaarForm.boothSize);
+
+      // Append attendee data and files
+      const attendeesData = bazaarForm.attendees.map(att => ({ name: att.name, email: att.email }));
+      formData.append("attendees", JSON.stringify(attendeesData));
+      bazaarForm.attendees.forEach((attendee) => {
+        if (attendee.idImage) {
+          formData.append("attendeeIdImages", attendee.idImage);
+        }
+      });
+
       const response = await fetch("/api/vendor/apply-bazaar", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(bazaarForm),
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: formData,
       });
-
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to submit bazaar application");
-
       toast.success(data.message || "Bazaar application submitted!");
-      setBazaarForm({
-        bazaarId: "",
-        attendees: [{ name: "", email: "" }],
-        boothSize: "",
-      });
-
-      await fetchRequests(); // ✅ refresh requests instantly
-      setTab("viewRequests"); // ✅ switch to My Requests tab
+      setBazaarForm({ bazaarId: "", attendees: [{ name: "", email: "", idImage: null }], boothSize: "" });
+      await fetchRequests(); 
+      setActiveView("viewRequests"); 
     } catch (err) {
       toast.error(err.message || "Submission failed");
     }
@@ -201,6 +399,12 @@ function VendorDashboard() {
 
   const handleBoothSubmit = async (e) => {
     e.preventDefault();
+
+    // ✅ Frontend validation: Ensure all attendees have an ID image
+    if (boothForm.attendees.some(att => !att.idImage)) {
+      toast.error("Please upload an ID for every attendee.");
+      return;
+    }
     
     if (!boothForm.location) {
       toast.warn("Please select a booth location from the map.");
@@ -208,29 +412,31 @@ function VendorDashboard() {
     }
     
     try {
-      const token = localStorage.getItem("token");
+      const formData = new FormData();
+      formData.append("location", boothForm.location);
+      formData.append("duration", boothForm.duration);
+      formData.append("boothSize", boothForm.boothSize);
+
+      // Append attendee data and files
+      const attendeesData = boothForm.attendees.map(att => ({ name: att.name, email: att.email }));
+      formData.append("attendees", JSON.stringify(attendeesData));
+      boothForm.attendees.forEach((attendee) => {
+        if (attendee.idImage) {
+          formData.append("attendeeIdImages", attendee.idImage);
+        }
+      });
+
       const response = await fetch("/api/vendor/apply-booth", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(boothForm),
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: formData,
       });
-
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to submit booth application");
-
       toast.success(data.message || "Booth application submitted!");
-      setBoothForm({
-        location: "",
-        attendees: [{ name: "", email: "" }],
-        duration: "",
-        boothSize: "",
-      });
-
-      await fetchRequests(); // ✅ refresh requests instantly
-      setTab("viewRequests"); // ✅ switch to My Requests tab
+      setBoothForm({ location: "", attendees: [{ name: "", email: "", idImage: null }], duration: "", boothSize: "" });
+      await fetchRequests(); 
+      setActiveView("viewRequests"); 
     } catch (err) {
       toast.error(err.message || "Submission failed");
     }
@@ -240,22 +446,18 @@ function VendorDashboard() {
     if (!window.confirm("Are you sure you want to cancel this participation request?")) {
       return;
     }
-
     try {
       setCancellingId(applicationId);
-      const token = localStorage.getItem("token");
       const response = await fetch(`/api/vendor/cancel-request/${applicationId}`, {
         method: "DELETE",
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
-
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to cancel request");
-
       toast.success(data.message || "Participation request cancelled successfully");
-      await fetchRequests(); // Refresh requests
+      await fetchRequests(); 
     } catch (err) {
       toast.error(err.message || "Failed to cancel request");
     } finally {
@@ -266,7 +468,6 @@ function VendorDashboard() {
   const handleLoyaltyProgramSubmit = async (e) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem("token");
       const response = await fetch("/api/vendor/apply-loyalty-program", {
         method: "POST",
         headers: {
@@ -275,18 +476,15 @@ function VendorDashboard() {
         },
         body: JSON.stringify(loyaltyProgramForm),
       });
-
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to submit loyalty program application");
-
       toast.success(data.message || "Loyalty program application submitted successfully!");
       setLoyaltyProgramForm({
         discountRate: "",
         promoCode: "",
         termsAndConditions: "",
       });
-
-      await fetchLoyaltyProgramStatus(); // Refresh status
+      await fetchLoyaltyProgramStatus(); 
     } catch (err) {
       toast.error(err.message || "Submission failed");
     }
@@ -296,22 +494,18 @@ function VendorDashboard() {
     if (!window.confirm("Are you sure you want to cancel your participation in the GUC Loyalty Program? This action cannot be undone.")) {
       return;
     }
-
     try {
       setCancellingLoyaltyProgram(true);
-      const token = localStorage.getItem("token");
       const response = await fetch("/api/vendor/cancel-loyalty-program", {
         method: "DELETE",
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
-
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Failed to cancel loyalty program participation");
-
       toast.success(data.message || "Loyalty program participation cancelled successfully");
-      await fetchLoyaltyProgramStatus(); // Refresh status
+      await fetchLoyaltyProgramStatus(); 
     } catch (err) {
       toast.error(err.message || "Failed to cancel loyalty program participation");
     } finally {
@@ -323,10 +517,8 @@ function VendorDashboard() {
     if (!window.confirm(`Confirm payment of ${fee} EGP from your wallet?`)) {
       return;
     }
-
     try {
       setBazaarForm(prev => ({ ...prev, payingId: applicationId }));
-      const token = localStorage.getItem("token");
       const response = await fetch(`/api/vendor/applications/${applicationId}/pay-with-wallet`, {
         method: "POST",
         headers: {
@@ -334,17 +526,12 @@ function VendorDashboard() {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
-
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data.message || "Payment failed");
       }
-
       toast.success(data.message || "Payment successful!");
-
-      // Refresh data to reflect the change
       await Promise.all([fetchRequests(), fetchAccepted()]);
-
     } catch (err) {
       toast.error(`Payment Error: ${err.message}`);
     } finally {
@@ -352,83 +539,322 @@ function VendorDashboard() {
     }
   };
 
+  // --- Modal Handlers ---
+  const handleViewImage = (imageUrl) => {
+    setSelectedImage(imageUrl);
+    setIsModalOpen(true);
+  };
 
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setSelectedImage(null);
+  };
 
-  const handleSaveAttendeeIds = async () => {
-    if (!selectedApplication) return;
-
-    if (editingAttendees.length === 0) {
-      toast.warn("Please add at least one attendee.");
-      return;
-    }
-
-    try {
-      const token = localStorage.getItem("token");
-
-      const response = await fetch(
-        `/api/vendor/applications/${selectedApplication}/attendee-ids`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({ attendeeIds: editingAttendees }),
-        }
-      );
-
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Failed to save IDs");
-
-      toast.success("Attendee IDs saved successfully!");
-      await fetchAttendeeIds();
-      setSelectedApplication(null);
-      setEditingAttendees([]);
-
-    } catch (err) {
-      toast.error(err.message || "Save failed");
+  // --- New handler for ID sidebar ---
+  const handleViewIdsSidebar = (app) => {
+    if (app.attendees && app.attendees.length > 0) {
+      setAppForIdViewer(app);
+      setIsIdSidebarOpen(true);
+    } else {
+      toast.info("This application has no attendees with uploaded IDs.");
     }
   };
 
+  const handleDownload = async (imageUrl) => {
+    if (!imageUrl) return;
+    try {
+      const response = await fetch(imageUrl);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      
+      const link = document.createElement('a');
+      link.href = url;
+      const filename = imageUrl.substring(imageUrl.lastIndexOf('/') + 1) || 'download';
+      link.setAttribute('download', filename);
+      
+      document.body.appendChild(link);
+      link.click();
+      
+      link.parentNode.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Download failed:", error);
+      toast.error("Could not download the image.");
+    }
+  };
 
   // -------------------------------
   // Render
   // -------------------------------
+ // -------------------------------
+  // Render
+  // -------------------------------
   return (
     <>
-      <div className="vendor-page">
-        <div className="vendor-header">
-          <div>
-            <h2>Vendor Dashboard</h2>
-            <p>Apply to bazaars and booths, and track your requests</p>
+      <div className="pd-root">
+        <Sidebar
+          isOpen={showSidebar}
+          onClose={() => setShowSidebar(false)}
+          role="Vendor"
+          menuConfig={vendorMenuConfig.map(item => {
+            if (item.type === 'divider') return item;
+            return {
+              ...item,
+              onClick: () => handleViewChange(item.viewId)
+            };
+          })}
+        />
+        <header className="pd-topbar">
+          <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
+            <List size={22} weight="bold" />
+          </button>
+          <div className="pd-topbar-right">
+            <div className="notification-container" ref={notificationRef}>
+              <button className="notification-bell" aria-label="Notifications" onClick={() => setIsDropdownOpen((s) => !s)}>
+                <Bell size={20} />
+                {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+              </button>
+              {isDropdownOpen && (
+                <div className="notification-dropdown">
+                  <div className="dropdown-header">
+                    <h3>Notifications</h3>
+                    {unreadCount > 0 && <button className="mark-all-read" onClick={handleMarkAllAsRead}>Mark all read</button>}
+                  </div>
+                  <div className="dropdown-body">
+                    {notifications.length > 0 ? (
+                      notifications.map((notif) => (
+                        <div key={notif._id} className={`notification-item ${notif.read ? "read" : "unread"}`} onClick={() => handleNotificationClick(notif)}>
+                          <p className="notification-title">{notif.title}</p>
+                          <p className="notification-message">{notif.message}</p>
+                          <span className="notification-time">{new Date(notif.createdAt).toLocaleString()}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="no-notifications">No notifications yet.</p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+            {canHaveWallet && (
+              <button className="wallet-display" onClick={() => setIsWalletModalOpen(true)}>
+                <Wallet size={18} weight="duotone" />
+                <span>{balance !== null ? `EGP ${balance.toFixed(2)}` : "Loading..."}</span>
+              </button>
+            )}
+            <div style={{ position: 'relative' }}>
+              <button className="pd-avatar" aria-label="Open profile menu" ref={avatarRef} onClick={() => setIsProfileMenuOpen((p) => !p)}>
+                <Users size={20} weight="duotone" />
+              </button>
+              {isProfileMenuOpen && (
+                <div className="pd-profile-menu" ref={profileMenuRef}>
+                  <div className="pd-profile-menu-header">
+                    <p>Signed in as</p>
+                    <strong>{user?.vendorProfile?.companyName || user?.firstName || 'Vendor'}</strong>
+                  </div>
+                  {/* New "View Profile" button */}
+                  <button className="pd-profile-link" onClick={() => { setIsProfileModalOpen(true); setIsProfileMenuOpen(false); }}>View Profile</button>
+                  <button className="pd-logout-btn" onClick={handleLogout}>Log Out</button>                  
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="vendor-tabs">
-          {[
-            { id: "applyBazaar", label: "Apply to Bazaar" },
-            { id: "applyBooth", label: "Apply for Booth" },
-            { id: "viewUpcomingBazaars", label: "Upcoming Bazaars" },
-            { id: "viewAccepted", label: "Upcoming Participations" },
-            { id: "viewUploads", label: "My Uploads" },
-            { id: "viewRequests", label: "My Requests" },
-            { id: "loyaltyProgram", label: "Loyalty Program" },
-            { id: "attendeeIds", label: "Attendee IDs" },
-          ].map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`tab-btn ${tab === t.id ? "active" : ""}`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        </header>
+        <main className="pd-main">
+          {/* Main Dashboard View */}
+          {activeView === "dashboard" && (
+            <section className="pd-hero-modern">
+              <div className="pd-hero-bg"></div>
+              <div className="pd-hero-content-modern">
+                <h1 className="pd-hero-title-modern">Welcome, {user?.vendorProfile?.companyName || user?.firstName || 'Vendor'}</h1>
+                <p className="pd-hero-subtitle-modern">Apply to bazaars, manage your participations, and connect with the GUC community.</p>
+                <div className="pd-stats-grid" style={{ cursor: 'pointer' }}>
+                  <div className="pd-stat-card" onClick={() => setActiveView('viewRequests')}>
+                    <div className="pd-stat-icon"><ListChecks size={32} weight="duotone" /></div>
+                    <div className="pd-stat-value">{requests.length}</div>
+                    <div className="pd-stat-label">Active Requests</div>
+                  </div>
+                  <div className="pd-stat-card" onClick={() => setActiveView('viewAccepted')}>
+                    <div className="pd-stat-icon"><CheckSquare size={32} weight="duotone" /></div>
+                    <div className="pd-stat-value">{accepted.length}</div>
+                    <div className="pd-stat-label">Upcoming Participations</div>
+                  </div>
+                  <div className="pd-stat-card" onClick={() => setActiveView('loyaltyProgram')}>
+                    <div className="pd-stat-icon"><Handshake size={32} weight="duotone" /></div>
+                    <div className="pd-stat-value">{loyaltyProgramStatus ? 'Active' : 'Inactive'}</div>
+                    <div className="pd-stat-label">Loyalty Program</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+          
+          {activeView === 'dashboard' && (
+            <>
+              {/* FEATURED BAZAAR */}
+              {bazaars.length > 0 && (
+                <div className="dashboard-section featured-section">
+                  <div className="dashboard-section-header">
+                    <h3>Featured Bazaar</h3>
+                  </div>
+                  <div className="featured-grid">
+                    <div
+                      className="featured-bazaar-card"
+                      style={{
+                        backgroundImage: `url('https://images.unsplash.com/photo-1571060492916-93b251851ca5?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8YmF6YWFyfGVufDB8MHwwfHx8MA%3D%3D')`
+                      }}
+                    >
+                      <div className="featured-overlay"></div>
+                      <div className="featured-content">
+                        <h4>{bazaars[0].name}</h4>
+                        <p>{bazaars[0].location}</p>
+                        <button
+                          className="primary-btn"
+                          onClick={() => handleViewChange('applyBazaar')}
+                        >
+                          Apply Now
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {/* EVERYTHING ELSE */}
+              <div className="dashboard-sections-grid" style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
+                {/* Upcoming Bazaars */}
+                <div className="dashboard-section" style={{ width: '100%' }}>
+                  <div className="dashboard-section-header">
+                    <h3>Upcoming Bazaars</h3>
+                    <button
+                      className="view-all-btn"
+                      onClick={() => handleViewChange('viewUpcomingBazaars')}
+                    >
+                      View All →
+                    </button>
+                  </div>
+                  <div className="bazaar-cards-grid compact">
+                    {bazaars.length > 0 ? (
+                      bazaars.slice(0, 3).map(bazaar => {
+                        const startDate = new Date(bazaar.date);
+                        const endDate = bazaar.endDate ? new Date(bazaar.endDate) : startDate;
+                        return (
+                          <div key={bazaar.id} className="bazaar-info-card">
+                            <div className="bazaar-info-header">
+                              <h4 className="bazaar-info-name">{bazaar.name}</h4>
+                              <p className="bazaar-info-location">
+                                {bazaar.location || "Location TBD"}
+                              </p>
+                            </div>
+                            <div className="bazaar-timeline">
+                              <div className="bazaar-timeline-date start">
+                                <span>{startDate.toLocaleDateString('en-US', { month: 'short' })}</span>
+                                {startDate.toLocaleDateString('en-US', { day: '2-digit' })}
+                              </div>
+                              <div className="bazaar-timeline-bar"></div>
+                              <div className="bazaar-timeline-date end">
+                                <span>{endDate.toLocaleDateString('en-US', { month: 'short' })}</span>
+                                {endDate.toLocaleDateString('en-US', { day: '2-digit' })}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <div className="empty-state-card full-width">
+                        <p>No upcoming bazaars found.</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {/* My Participations */}
+                <div className="dashboard-section" style={{ width: '100%' }}>
+                  <div className="dashboard-section-header">
+                    <h3>My Upcoming Participations</h3>
+                    <button
+                      className="view-all-btn"
+                      onClick={() => handleViewChange('viewAccepted')}
+                    >
+                      View All →
+                    </button>
+                  </div>
+                  <div className="bazaar-cards-grid compact">
+                    {accepted.length > 0 ? (
+                      accepted.slice(0, 3).map(item => {
+                        const startDate = new Date(item.date);
+                        const endDate = item.endDate ? new Date(item.endDate) : startDate;
+                        return (
+                          <div key={item.id} className="bazaar-info-card">
+                            <div className="bazaar-info-header">
+                              <h4 className="bazaar-info-name">{item.name || item.location}</h4>
+                              <p className="bazaar-info-location">{item.type}</p>
+                            </div>
+                            <div className="bazaar-timeline">
+                              <div className="bazaar-timeline-date start">
+                                <span>{startDate.toLocaleDateString('en-US', { month: 'short' })}</span>
+                                {startDate.toLocaleDateString('en-US', { day: '2-digit' })}
+                              </div>
+                              <div className="bazaar-timeline-bar"></div>
+                              <div className="bazaar-timeline-date end">
+                                <span>{endDate.toLocaleDateString('en-US', { month: 'short' })}</span>
+                                {endDate.toLocaleDateString('en-US', { day: '2-digit' })}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <div className="empty-state-card full-width">
+                        <p>You have no upcoming participations.</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {/* My Requests */}
+                <div className="dashboard-section" style={{ width: '100%' }}>
+                  <div className="dashboard-section-header">
+                    <h3>My Recent Requests</h3>
+                    <button
+                      className="view-all-btn"
+                      onClick={() => handleViewChange('viewRequests')}
+                    >
+                      View All →
+                    </button>
+                  </div>
+                  <div className="requests-cards-grid compact">
+                    {requests.length > 0 ? (
+                      requests.slice(0, 4).map(item => (
+                        <div key={item.id} className="request-card compact">
+                          <div className="request-card-header">
+                            <h4 className="request-name">{item.name || item.location}</h4>
+                            <span className="request-type">{item.type}</span>
+                          </div>
+                          <div className="request-card-body">
+                            <div className="request-status-line">
+                              <span>Status:</span>
+                              <span className={`badge ${item.status.toLowerCase()}`}>
+                                {item.status}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="empty-state-card full-width">
+                        <p>You have no active requests.</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
 
         {/* Apply to Bazaar */}
-        {tab === "applyBazaar" && (
+        {activeView === "applyBazaar" && (
           <form onSubmit={handleBazaarSubmit} className="vendor-card">
+            <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
+              &larr; Back to Dashboard
+            </button>
             <h3>Apply to Join a Bazaar</h3>
             <div className="form-grid">
               <div className="form-field">
@@ -452,7 +878,6 @@ function VendorDashboard() {
                   )}
                 </select>
               </div>
-
               <div className="form-field">
                 <label>Booth Size</label>
                 <select
@@ -468,7 +893,6 @@ function VendorDashboard() {
                 </select>
               </div>
             </div>
-
             {/* Attendees */}
             <div className="attendees-section">
               <div className="attendees-header">
@@ -483,7 +907,6 @@ function VendorDashboard() {
                   </button>
                 )}
               </div>
-
               {bazaarForm.attendees.map((att, idx) => (
                 <div key={idx} className="attendee-row">
                   <input
@@ -516,6 +939,21 @@ function VendorDashboard() {
                     }
                     required
                   />
+                  <div className="file-input-wrapper">
+                    <input
+                      type="file"
+                      id={`bazaar-attendee-id-${idx}`}
+                      className="file-input"
+                      accept="image/png, image/jpeg, image/jpg"
+                      onChange={(e) =>
+                        handleAttendeeChange(bazaarForm, setBazaarForm, idx, "idImage", e.target.files[0])
+                      }
+                      required
+                    />
+                    <label htmlFor={`bazaar-attendee-id-${idx}`} className="file-input-label">
+                      {att.idImage ? '✔️ ' + att.idImage.name.substring(0, 15) + '...' : 'Upload ID'}
+                    </label>
+                  </div>
                   {bazaarForm.attendees.length > 1 && (
                     <button
                       type="button"
@@ -528,466 +966,566 @@ function VendorDashboard() {
                 </div>
               ))}
             </div>
-
             <div className="form-actions">
               <button type="submit" className="primary-btn">
                 Apply
               </button>
             </div>
           </form>
-        )}
-
-        {/* Apply for Booth */}
-        {tab === "applyBooth" && (
-          <form onSubmit={handleBoothSubmit} className="vendor-card">
-            <h3>Apply for a Booth</h3>
-            <div className="form-grid">
-              <div className="form-field" style={{ gridColumn: "1 / -1" }}>
-                <label>Booth Location</label>
-                <div className="booth-map-container">
-                  <div className="booth-map-grid">
-                    {["A", "B", "C"].map((col) =>
-                      [1, 2, 3, 4, 5].map((row) => {
-                        const location = `${col}${row}`;
-                        const isMiddle = col === "B" && row === 3 || col === "C" && row === 1 || col === "A" && row === 5;
-                        const isSelected = boothForm.location === location;
-                        
-                        if (isMiddle) {
-                          return (
-                            <div
-                              key={location}
-                              className="booth-cell empty"
-                            >
-                            </div>
-                          );
-                        }
-                        
-                        return (
-                          <button
-                            key={location}
-                            type="button"
-                            className={`booth-cell ${isSelected ? "selected" : ""}`}
-                            onClick={() => {
-                              setBoothForm({ ...boothForm, location });
-                            }}
-                          >
-                            {location}
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                  {boothForm.location && (
-                    <p style={{ marginTop: "12px", color: "#2563eb", fontSize: "14px", fontWeight: "500" }}>
-                      Selected: <strong>{boothForm.location}</strong>
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="form-field">
-                <label>Booth Size</label>
-                <select
-                  value={boothForm.boothSize}
-                  onChange={(e) =>
-                    setBoothForm({ ...boothForm, boothSize: e.target.value })
-                  }
-                  required
-                >
-                  <option value="">-- Select booth size --</option>
-                  <option value="2x2">2x2</option>
-                  <option value="4x4">4x4</option>
-                </select>
-              </div>
-
-              <div className="form-field">
-                <label>Duration of Booth Setup</label>
-                <select
-                  value={boothForm.duration}
-                  onChange={(e) =>
-                    setBoothForm({ ...boothForm, duration: e.target.value })
-                  }
-                  required
-                >
-                  <option value="">-- Select the duration --</option>
-                  <option value="1">1 week</option>
-                  <option value="2">2 weeks</option>
-                  <option value="3">3 weeks</option>
-                  <option value="4">4 weeks</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Attendees */}
-            <div className="attendees-section">
-              <div className="attendees-header">
-                <b>Attendees (max 5)</b>
-                {boothForm.attendees.length < 5 && (
-                  <button
-                    type="button"
-                    className="small-btn"
-                    onClick={() => addAttendee(boothForm, setBoothForm)}
-                  >
-                    Add
-                  </button>
-                )}
-              </div>
-
-              {boothForm.attendees.map((att, idx) => (
-                <div key={idx} className="attendee-row">
-                  <input
-                    type="text"
-                    placeholder="Name"
-                    value={att.name}
-                    onChange={(e) =>
-                      handleAttendeeChange(
-                        boothForm,
-                        setBoothForm,
-                        idx,
-                        "name",
-                        e.target.value
-                      )
-                    }
-                    required
-                  />
-                  <input
-                    type="email"
-                    placeholder="Email"
-                    value={att.email}
-                    onChange={(e) =>
-                      handleAttendeeChange(
-                        boothForm,
-                        setBoothForm,
-                        idx,
-                        "email",
-                        e.target.value
-                      )
-                    }
-                    required
-                  />
-                  {boothForm.attendees.length > 1 && (
-                    <button
-                      type="button"
-                      className="remove-btn"
-                      onClick={() => removeAttendee(boothForm, setBoothForm, idx)}
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <div className="form-actions">
-              <button type="submit" className="primary-btn">
-                Apply
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Upcoming Bazaars */}
-        {tab === "viewUpcomingBazaars" && (
-          <div className="vendor-card">
-            <h3>Upcoming Bazaars</h3>
-            <div className="table-wrapper">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Bazaar Name</th>
-                    <th>Date</th>
-                    <th>Location</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bazaars.length > 0 ? (
-                    bazaars.map((bazaar, idx) => (
-                      <tr key={idx}>
-                        <td>{bazaar.name}</td>
-                        <td>{new Date(bazaar.date).toLocaleDateString()}</td>
-                        <td>{bazaar.location || "N/A"}</td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="3" style={{ textAlign: "center", padding: "20px", color: "#6b7280" }}>
-                        No upcoming bazaars found
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* Upcoming Participations */}
-        {tab === "viewAccepted" && (
-          <div className="vendor-card">
-            <h3>Upcoming Participations (Accepted)</h3>
-            <div className="table-wrapper">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Type</th>
-                    <th>Name/Location</th>
-                    <th>Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {accepted.length > 0 ? (
-                    accepted.map((item, idx) => (
-                      <tr key={idx}>
-                        <td>{item.type}</td>
-                        <td>{item.name || item.location}</td>
-                        <td>{new Date(item.date).toLocaleDateString()}</td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="3" style={{ textAlign: "center", padding: "20px", color: "#6b7280" }}>
-                        No accepted participations yet
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
         )}
         
-
-        {/* My Requests */}
-        {tab === "viewRequests" && (
-          <div className="vendor-card">
-            <h3>My Requests (Pending/Rejected)</h3>
-            <div className="table-wrapper">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Type</th>
-                    <th>Name/Location</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {requests.length > 0 ? (
-                    requests.map((item, idx) => {
-                      const isAcceptedUnpaid = item.status.toLowerCase() === 'accepted' && item.payment?.status === 'pending';
-                      const isPaid = item.payment?.status === 'paid' || item.status.toLowerCase() === 'confirmed';
-
-                      // ✅ UPDATED: Allow cancellation for 'accepted' status as well, as long as it is not paid
-                      const canCancel = 
-                        !isPaid &&
-                        item.status.toLowerCase() !== 'rejected' &&
-                        (item.status.toLowerCase() === 'pending' || 
-                         item.status.toLowerCase() === 'in_poll' || 
-                         item.status.toLowerCase() === 'accepted');
-
-                      const deadline = item.payment?.deadline ? new Date(item.payment.deadline) : null;
-                      const isOverdue = deadline && new Date() > deadline;
-
-                      return (
-                        <tr key={idx}>
-                          <td>{item.type}</td>
-                          <td>{item.name || item.location}</td>
-                          <td>
-                            <span className={`badge ${item.status.toLowerCase()}`}>
-                              {item.status}
-                            </span>
-                          </td>
-                          <td>
-                            {/* Refactored Action Column to show both buttons if applicable */}
-                            <div className="action-group" style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                              
-                              {/* 1. Pay Button (Only if Accepted & Unpaid) */}
-                              {isAcceptedUnpaid && (
-                                <>
-                                  <button
-                                    className="primary-btn"
-                                    onClick={() => handlePayWithWallet(item.id, item.payment.fee)}
-                                    disabled={isOverdue || bazaarForm.payingId === item.id}
-                                  >
-                                    {bazaarForm.payingId === item.id ? "Processing..." : `Pay Now (${item.payment.fee} EGP)`}
-                                  </button>
-                                  {deadline && (
-                                    <small style={{ color: isOverdue ? '#ef4444' : '#6b7280', fontSize: '0.75rem' }}>
-                                      {isOverdue ? 'Deadline passed' : `Due: ${deadline.toLocaleDateString()}`}
-                                    </small>
-                                  )}
-                                </>
-                              )}
-
-                              {/* 2. Cancel Button (If Pending OR Accepted+Unpaid) */}
-                              {canCancel && (
-                                <button
-                                  className="cancel-btn"
-                                  onClick={() => handleCancelRequest(item.id)}
-                                  disabled={cancellingId === item.id}
-                                  style={{ marginTop: isAcceptedUnpaid ? '4px' : '0' }}
-                                >
-                                  {cancellingId === item.id ? "Cancelling..." : "Cancel Request"}
-                                </button>
-                              )}
-
-                              {/* 3. Status Labels (If Paid or Rejected) */}
-                              {isPaid && (
-                                <span style={{ color: "#10b981", fontSize: "0.875rem", fontWeight: "500" }}>
-                                  ✅ Paid
-                                </span>
-                              )}
-
-                              {!isAcceptedUnpaid && !canCancel && !isPaid && (
-                                <span style={{ color: "#9ca3af", fontSize: "0.875rem" }}>
-                                  {item.status.toLowerCase() === 'rejected' ? "Rejected/Cancelled" : "-"}
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  ) : (
-                    <tr>
-                      <td colSpan="4" style={{ textAlign: "center", padding: "20px", color: "#6b7280" }}>
-                        No pending or rejected requests
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
+        {/* Apply for Booth */}
+        {activeView === "applyBooth" && (
+          <form onSubmit={handleBoothSubmit} className="vendor-card">
+            <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
+              &larr; Back to Dashboard
+            </button>
+            <h3>Apply for a Booth</h3>
+            <div className="booth-apply-grid">
+              {/* Left Side: Booth Map */}
+              <div className="form-field">
+                <label>Select Booth Location</label>
                 
-              </table>
-              
-            </div>
-            
-          </div>
-          
-        )}
+                {/* --- NEW BOOTH LAYOUT START --- */}
+                <div className="booth-map-container compact" style={{ display: 'flex', gap: '15px', justifyContent: 'center', alignItems: 'stretch' }}>
+                  
+                  {/* Left C Building Block */}
+                  <div style={{ 
+                    border: '2px solid rgba(168, 178, 209, 0.2)', 
+                    backgroundColor: 'rgba(168, 178, 209, 0.1)', 
+                    color: '#a8b2d1',
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    borderRadius: '8px',
+                    fontSize: '0.9rem',
+                    fontWeight: 'bold',
+                    writingMode: 'vertical-rl',
+                    textOrientation: 'mixed',
+                    transform: 'rotate(180deg)',
+                  }}>
+                    C building
+                  </div>
 
-        {/* My Uploads */}
-        {tab === "viewUploads" && (
+                  {/* Central Grid */}
+                  <div className="booth-map-grid compact">
+                    {[
+                      { id: "friends", label: "Friends", type: "static" },
+                      { id: "A2", type: "booth" },
+                      { id: "pronto", label: "Pronto Cafe", type: "static" },
+                      
+                      { id: "A4", type: "booth" },
+                      { id: "empty1", type: "empty" },
+                      { id: "B1", type: "booth" },
+                      
+                      { id: "B2", type: "booth" },
+                      { id: "center", label: "This is a top view of the platform", type: "text" },
+                      { id: "B4", type: "booth" },
+                      
+                      { id: "reserved_1", label: "Reserved", type: "reserved-static" },
+                      { id: "empty2", type: "empty" },
+                      { id: "C2", type: "booth" },
+                      
+                      { id: "amsaad", label: "Am Saad", type: "static" },
+                      { id: "reserved_2", label: "Reserved", type: "reserved-static" },
+                      { id: "laroma", label: "L'Aroma", type: "static" }
+                    ].map((item, index) => {
+                      if (item.type === "text") {
+                        return <div key="center-text" className="booth-cell center-text">{item.label}</div>;
+                      }
+                      if (item.type === "empty") {
+                        return <div key={`empty-${index}`} className="booth-cell empty" style={{ border: 'none', background: 'transparent' }}></div>;
+                      }
+                      if (item.type === "static") {
+                        return <button key={item.id} type="button" className="booth-cell building-block" disabled>{item.label}</button>;
+                      }
+                      if (item.type === "reserved-static") {
+                        return <button key={item.id} type="button" className="booth-cell reserved" disabled>{item.label}</button>;
+                      }
+                      const isSelected = boothForm.location === item.id;
+                      const isReserved = reservedBooths.includes(item.id);
+                      return (
+                        <button key={item.id} type="button" className={`booth-cell ${isSelected ? "selected" : ""} ${isReserved ? "reserved" : ""}`} onClick={() => setBoothForm({ ...boothForm, location: item.id })} disabled={isReserved}>
+                          {isReserved ? "Reserved" : item.id}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Right C Building Block */}
+                  <div style={{ 
+                    border: '2px solid rgba(168, 178, 209, 0.2)', 
+                    backgroundColor: 'rgba(168, 178, 209, 0.1)', 
+                    color: '#a8b2d1',
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    borderRadius: '8px',
+                    fontSize: '0.9rem',
+                    fontWeight: 'bold',
+                    writingMode: 'vertical-rl',
+                    textOrientation: 'mixed',
+                    transform: 'rotate(180deg)',
+                  }}>
+                    D building
+                  </div>
+
+                </div>
+                {/* --- NEW BOOTH LAYOUT END --- */}
+
+                {boothForm.location && (
+                  <p className="booth-selected-text">
+                    Selected: <strong>{boothForm.location}</strong>
+                  </p>
+                )}
+              </div>
+              {/* Right Side: Other Details */}
+              <div className="booth-details-fields">
+                <div className="form-field">
+                  <label>Booth Size</label>
+                  <select
+                    value={boothForm.boothSize}
+                    onChange={(e) => setBoothForm({ ...boothForm, boothSize: e.target.value })}
+                    required
+                  >
+                    <option value="">-- Select booth size --</option>
+                    <option value="2x2">2x2</option>
+                    <option value="4x4">4x4</option>
+                  </select>
+                </div>
+                <div className="form-field">
+                  <label>Duration of Booth Setup</label>
+                  <select
+                    value={boothForm.duration}
+                    onChange={(e) => setBoothForm({ ...boothForm, duration: e.target.value })}
+                    required
+                  >
+                    <option value="">-- Select the duration --</option>
+                    <option value="1">1 week</option>
+                    <option value="2">2 weeks</option>
+                    <option value="3">3 weeks</option>
+                    <option value="4">4 weeks</option>
+                  </select>
+                </div>
+                {/* Attendees */}
+                <div className="attendees-section">
+                  <div className="attendees-header">
+                    <b>Attendees (max 5)</b>
+                    {boothForm.attendees.length < 5 && (
+                      <button
+                        type="button"
+                        className="small-btn"
+                        onClick={() => addAttendee(boothForm, setBoothForm)}
+                      >
+                        Add
+                      </button>
+                    )}
+                  </div>
+                  {boothForm.attendees.map((att, idx) => (
+                    <div key={idx} className="attendee-row">
+                      <input
+                        type="text"
+                        placeholder="Name"
+                        value={att.name}
+                        onChange={(e) =>
+                          handleAttendeeChange(
+                            boothForm,
+                            setBoothForm,
+                            idx,
+                            "name",
+                            e.target.value
+                          )
+                        }
+                        required
+                      />
+                      <input
+                        type="email"
+                        placeholder="Email"
+                        value={att.email}
+                        onChange={(e) =>
+                          handleAttendeeChange(
+                            boothForm,
+                            setBoothForm,
+                            idx,
+                            "email",
+                            e.target.value
+                          )
+                        }
+                        required
+                      />
+                      <div className="file-input-wrapper">
+                        <input
+                          type="file"
+                          id={`booth-attendee-id-${idx}`}
+                          className="file-input"
+                          accept="image/png, image/jpeg, image/jpg"
+                          onChange={(e) =>
+                            handleAttendeeChange(boothForm, setBoothForm, idx, "idImage", e.target.files[0])
+                          }
+                          required
+                        />
+                        <label htmlFor={`booth-attendee-id-${idx}`} className="file-input-label">
+                          {att.idImage ? '✔️ ' + att.idImage.name.substring(0, 15) + '...' : 'Upload ID'}
+                        </label>
+                      </div>
+                      {boothForm.attendees.length > 1 && (
+                        <button
+                          type="button"
+                          className="remove-btn"
+                          onClick={() => removeAttendee(boothForm, setBoothForm, idx)}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="form-actions">
+              <button type="submit" className="primary-btn">
+                Apply
+              </button>
+            </div>
+          </form>
+        )}
+        {/* Upcoming Bazaars */}
+        {activeView === "viewUpcomingBazaars" && (
           <div className="vendor-card">
-            <h3>My Uploads</h3>
-            <p>This section displays images you have uploaded, such as your company logo.</p>
-            <div className="uploads-grid">
-              {uploads.length > 0 ? (
-                uploads.map((doc) => (
-                  <div key={doc._id} className="upload-item">
-                    <img src={doc.url} alt={doc.filename || 'Uploaded document'} />
-                    <p>{doc.filename || 'Image'}</p>
+            <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
+              &larr; Back to Dashboard
+            </button>
+            <h3>Upcoming Bazaars</h3>
+            <div className="bazaar-cards-grid">
+              {(() => {
+                if (bazaars.length === 0) {
+                  return [...Array(3)].map((_, idx) => (
+                    <div key={`empty-${idx}`} className="bazaar-info-card empty">
+                      <div className="bazaar-info-header"><h4 className="bazaar-info-name">No Bazaars Available</h4><p className="bazaar-info-location">Check back later for new events</p></div>
+                      <div className="bazaar-timeline"><div className="bazaar-timeline-date start"><span>---</span>--</div><div className="bazaar-timeline-bar"></div><div className="bazaar-timeline-date end"><span>---</span>--</div></div>
+                    </div>
+                  ));
+                }
+                const allApplications = [...requests, ...accepted];
+                return bazaars
+                  .slice()
+                  .sort((a, b) => new Date(a.date) - new Date(b.date))
+                  .map((bazaar) => {
+                    const application = allApplications.find(app => app.bazaar === bazaar.id || app.name === bazaar.name);
+                    const startDate = new Date(bazaar.date);
+                    const endDate = bazaar.endDate ? new Date(bazaar.endDate) : startDate;
+                    const startDay = startDate.toLocaleDateString('en-US', { day: '2-digit' });
+                    const startMonth = startDate.toLocaleDateString('en-US', { month: 'short' });
+                    const endDay = endDate.toLocaleDateString('en-US', { day: '2-digit' });
+                    const endMonth = endDate.toLocaleDateString('en-US', { month: 'short' });
+                    return (
+                      <div key={bazaar.id} className="bazaar-info-card">
+                        <div className="bazaar-info-header">
+                          <h4 className="bazaar-info-name">{bazaar.name}</h4>
+                          <p className="bazaar-info-location">{bazaar.location || "Location TBD"}</p>
+                        </div>
+                        <div className="bazaar-timeline">
+                          <div className="bazaar-timeline-date start"><span>{startMonth}</span>{startDay}</div>
+                          <div className="bazaar-timeline-bar"></div>
+                          <div className="bazaar-timeline-date end"><span>{endMonth}</span>{endDay}</div>
+                        </div>
+                        {/* Vendor-specific details overlay */}
+                        <div className="bazaar-vendor-details">
+                          <h4>My Status</h4>
+                          {application ? (
+                            <ul>
+                              <li><strong>Status:</strong> <span className={`badge ${application.status?.toLowerCase()}`}>{application.status || 'N/A'}</span></li>
+                              {application.boothSize && <li><strong>Booth:</strong> {application.boothSize}</li>}
+                              {application.payment?.status && <li><strong>Payment:</strong> {application.payment.status === 'paid' ? '✅ Paid' : 'Payment Due'}</li>}
+                            </ul>
+                          ) : (
+                            <p className="not-applied">Not Applied</p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  });
+              })()}
+            </div>
+          </div>
+        )}
+        {/* Upcoming Participations */}
+        {activeView === "viewAccepted" && (
+          <div className="vendor-card">
+            <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
+              &larr; Back to Dashboard
+            </button>
+            <h3>Upcoming Participations</h3>
+            <div className="bazaar-cards-grid">
+              {accepted.length > 0 ? (
+                accepted
+                  .slice()
+                  .sort((a, b) => new Date(a.date) - new Date(b.date))
+                  .map((item, idx) => {
+                    const startDate = new Date(item.date);
+                    const endDate = item.endDate ? new Date(item.endDate) : startDate;
+                    const startDay = startDate.toLocaleDateString('en-US', { day: '2-digit' });
+                    const startMonth = startDate.toLocaleDateString('en-US', { month: 'short' });
+                    const endDay = endDate.toLocaleDateString('en-US', { day: '2-digit' });
+                    const endMonth = endDate.toLocaleDateString('en-US', { month: 'short' });
+                    return (
+                      <div key={idx} className="bazaar-info-card">
+                        <div className="bazaar-info-header">
+                          <h4 className="bazaar-info-name">{item.name || item.location}</h4>
+                          <p className="bazaar-info-location">{item.type}</p>
+                        </div>
+                        <div className="bazaar-timeline">
+                          <div className="bazaar-timeline-date start"><span>{startMonth}</span>{startDay}</div>
+                          <div className="bazaar-timeline-bar"></div>
+                          <div className="bazaar-timeline-date end"><span>{endMonth}</span>{endDay}</div>
+                        </div>
+                        {/* Hover details overlay */}
+                        <div className="bazaar-vendor-details">
+                          <h4>My Participation Details</h4>
+                          <ul>
+                            {item.boothSize && <li><strong>Booth:</strong> {item.boothSize}</li>}
+                            {item.payment?.status && <li><strong>Payment:</strong> <span className="badge confirmed">Paid</span></li>}
+                            {item.attendees?.length > 0 && <li><strong>Attendees:</strong> {item.attendees.map(a => a.name).join(', ')}</li>}
+                          </ul>
+                        </div>
+                      </div>
+                    );
+                  })
+              ) : (
+                [...Array(3)].map((_, idx) => (
+                  <div key={`empty-${idx}`} className="bazaar-info-card empty">
+                    <div className="bazaar-info-header"><h4 className="bazaar-info-name">No Participations Yet</h4><p className="bazaar-info-location">Your accepted events will show here</p></div>
+                    <div className="bazaar-timeline"><div className="bazaar-timeline-date start"><span>---</span>--</div><div className="bazaar-timeline-bar"></div><div className="bazaar-timeline-date end"><span>---</span>--</div></div>
                   </div>
                 ))
-              ) : (
-                <p>No uploads found.</p>
               )}
             </div>
           </div>
         )}
-
-        {/* Loyalty Program */}
-        {tab === "loyaltyProgram" && (
+        
+        {/* My Requests */}
+        {activeView === "viewRequests" && (
           <div className="vendor-card">
+            <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
+              &larr; Back to Dashboard
+            </button>
+            <h3>My Requests</h3>
+            <div className="requests-cards-grid">
+              {requests.length > 0 ? (
+                requests.map((item, idx) => {
+                  const isAcceptedUnpaid = item.status.toLowerCase() === 'accepted' && item.payment?.status === 'pending';
+                  const isPaid = item.payment?.status === 'paid' || item.status.toLowerCase() === 'confirmed';
+                  const canCancel = !isPaid && item.status.toLowerCase() !== 'rejected' && (item.status.toLowerCase() === 'pending' || item.status.toLowerCase() === 'in_poll' || item.status.toLowerCase() === 'accepted');
+                  const deadline = item.payment?.deadline ? new Date(item.payment.deadline) : null;
+                  const isOverdue = deadline && new Date() > deadline;
+                  return (
+                    <div 
+                      key={idx} 
+                      className="request-card interactive" // Added 'interactive' class
+                      onClick={() => handleViewIdsSidebar(item)}
+                    >
+                      <div className="request-card-header">
+                        <h4 className="request-name">{item.name || item.location}</h4>
+                        <span className="request-type">{item.type}</span>
+                      </div>
+                      <div className="request-card-body">
+                        <div className="request-status-line">
+                          <span>Status:</span>
+                          <div>
+                            <span className={`badge ${item.status.toLowerCase()}`}>{item.status}</span>
+                            {isAcceptedUnpaid && deadline && (
+                              <small className={`due-date ${isOverdue ? 'overdue' : ''}`}>
+                                {isOverdue ? 'Deadline Passed' : `Payment Due: ${deadline.toLocaleDateString()}`}
+                              </small>
+                            )}
+                          </div>
+                        </div>
+                        {item.rejectionReason && (
+                          <p className="rejection-reason"><strong>Reason:</strong> {item.rejectionReason}</p>
+                        )}
+                        {/* --- NEW: Add a visual prompt to click the card --- */}
+                        {item.attendees && item.attendees.length > 0 && (
+                          <p className="view-ids-prompt">
+                            <Info size={16} weight="fill" /> Click card to view IDs
+                          </p>
+                        )}
+                      </div>
+                      <div className="request-card-footer">
+                        <div className="footer-actions-wrapper">
+                          {isAcceptedUnpaid && (
+                            <button
+                              className="primary-btn"
+                              onClick={() => handlePayWithWallet(item.id, item.payment.fee)}
+                              disabled={isOverdue || bazaarForm.payingId === item.id}
+                            >
+                              {bazaarForm.payingId === item.id ? "Processing..." : (
+                                <>
+                                  <span className="btn-line-one">Pay Now</span>
+                                  <span className="btn-line-two">({item.payment.fee} EGP)</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                          {canCancel && (
+                            <button
+                              className="cancel-btn"
+                              onClick={() => handleCancelRequest(item.id)}
+                              disabled={cancellingId === item.id}
+                            >
+                              {cancellingId === item.id ? "Cancelling..." : "Cancel Request"}
+                            </button>
+                          )}
+                        </div>
+                        {isPaid && <span className="paid-status">✅ Paid</span>}
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                [...Array(3)].map((_, idx) => (
+                  <div key={`empty-${idx}`} className="request-card empty">
+                    <div className="request-card-header">
+                      <h4 className="request-name">No Requests Found</h4>
+                    </div>
+                    <div className="request-card-body">
+                      <p>Your pending and rejected applications will appear here.</p>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+        {/* My Uploads */}
+        {activeView === "viewUploads" && (
+          <div className="vendor-card">
+            <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
+              &larr; Back to Dashboard
+            </button>
+            <h3>My Uploads</h3>
+            <p>This section displays all documents you have uploaded, organized by purpose.</p>
+
+            {/* Profile Documents Section */}
+            <div className="upload-section">
+              <h4 className="upload-section-title">Profile Documents</h4>
+              {uploads.profileDocuments.length > 0 ? (
+                <div className="uploads-grid">
+                  {uploads.profileDocuments.map((doc) => {
+                    let docLabel = "Other Upload";
+                    if (user.vendorProfile?.logo === doc.url) {
+                      docLabel = "Company Logo";
+                    } else if (user.vendorProfile?.taxCard === doc.url) {
+                      docLabel = "Tax Card";
+                    }
+                    return (
+                      <div key={doc._id} className="upload-item" onClick={() => handleViewImage(doc.url)}>
+                        <img src={doc.url} alt={docLabel} />
+                        <p className="upload-label">{docLabel}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="empty-upload-section">No profile documents found.</p>
+              )}
+            </div>
+
+            {/* Application Uploads Section */}
+            {uploads.applicationUploads.map((appGroup) => (
+              <div key={appGroup.applicationId} className="upload-section">
+                <h4 className="upload-section-title">{appGroup.applicationTitle}</h4>
+                <div className="uploads-grid">
+                  {appGroup.uploads.map((doc) => (
+                    <div key={doc._id} className="upload-item" onClick={() => handleViewImage(doc.url)}>
+                      <img src={doc.url} alt={doc.docLabel} />
+                      <p className="upload-label">{doc.docLabel}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+
+            {uploads.profileDocuments.length === 0 && uploads.applicationUploads.length === 0 && (
+              <p className="empty-upload-section">No uploads found across your profile or applications.</p>
+            )}
+          </div>
+        )}
+        {/* Loyalty Program */}
+        {activeView === "loyaltyProgram" && (
+          <div className="vendor-card">
+            <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
+              &larr; Back to Dashboard
+            </button>
             <h3>GUC Loyalty Program</h3>
-            <p style={{ marginBottom: "20px", color: "#6b7280" }}>
+            <p className="section-subtitle">
               Apply to participate in the GUC Loyalty Program. Provide your discount rate, promo code, and terms and conditions.
             </p>
-
             {loyaltyProgramStatus ? (
               <div>
                 {/* Show status info */}
-                <div className="loyalty-status-card" style={{
-                  padding: "20px",
-                  background: "#f9fafb",
-                  borderRadius: "12px",
-                  border: "1px solid #e5e7eb",
-                  marginBottom: loyaltyProgramStatus.status === 'cancelled' || loyaltyProgramStatus.status === 'rejected' ? "20px" : "0"
-                }}>
+                <div 
+                  className="loyalty-status-card" 
+                  style={{ marginBottom: loyaltyProgramStatus.status === 'cancelled' || loyaltyProgramStatus.status === 'rejected' ? "20px" : "0" }}
+                >
                   <h4>Application Status</h4>
-                  <div style={{ marginTop: "16px" }}>
-                    <div style={{ marginBottom: "12px" }}>
+                  <div>
+                    <div>
                       <strong>Status:</strong>{" "}
                       <span className={`badge ${loyaltyProgramStatus.status.toLowerCase()}`}>
                         {loyaltyProgramStatus.status.charAt(0).toUpperCase() + loyaltyProgramStatus.status.slice(1)}
                       </span>
                     </div>
-                    <div style={{ marginBottom: "12px" }}>
+                    <div>
                       <strong>Discount Rate:</strong> {loyaltyProgramStatus.discountRate}%
                     </div>
-                    <div style={{ marginBottom: "12px" }}>
+                    <div>
                       <strong>Promo Code:</strong> {loyaltyProgramStatus.promoCode}
                     </div>
-                    <div style={{ marginBottom: "12px" }}>
+                    <div>
                       <strong>Applied At:</strong> {new Date(loyaltyProgramStatus.appliedAt).toLocaleString()}
                     </div>
                     {loyaltyProgramStatus.termsAndConditions && (
-                      <div style={{ marginBottom: "12px" }}>
+                      <div>
                         <strong>Terms and Conditions:</strong>
-                        <p style={{ marginTop: "8px", padding: "12px", background: "#fff", borderRadius: "8px", whiteSpace: "pre-wrap", border: "1px solid #e5e7eb" }}>
+                        <p className="terms-preview">
                           {loyaltyProgramStatus.termsAndConditions}
                         </p>
                       </div>
                     )}
                     {loyaltyProgramStatus.rejectionReason && (
-                      <div style={{ marginBottom: "12px", color: "#ef4444" }}>
-                        <strong>Rejection Reason:</strong> {loyaltyProgramStatus.rejectionReason}
+                      <div className="rejection-reason" style={{ gridColumn: '1 / -1' }}>
+                        <span><strong>Rejection Reason:</strong> {loyaltyProgramStatus.rejectionReason}</span>
+                        <Info size={14} weight="fill" className="info-icon" data-tooltip="This is the reason provided by the Events Office for this status." />
                       </div>
                     )}
-
                     {/* PENDING OR APPROVED STATUS */}
                     {(loyaltyProgramStatus.status === "pending" || loyaltyProgramStatus.status === "approved") && (
                       <>
-                        {loyaltyProgramStatus.status === "pending" && (
-                          <p style={{ color: "#f59e0b", marginTop: "16px" }}>
-                            Your application is pending review. You will be notified once it's reviewed.
-                          </p>
-                        )}
-                        {loyaltyProgramStatus.status === "approved" && (
-                          <p style={{ color: "#10b981", marginTop: "16px" }}>
-                            ✅ You are enrolled in the GUC Loyalty Program!
-                          </p>
-                        )}
-
-                        {/* UPDATED LOGIC: 
-                            Only show cancel button if payment status is NOT 'paid'.
-                            We use optional chaining ?. incase payment object doesn't exist yet.
-                        */}
+                        {loyaltyProgramStatus.status === "pending" && <p className="status-message pending">Your application is pending review. You will be notified once it's reviewed.</p>}
+                        {loyaltyProgramStatus.status === "approved" && <p className="status-message approved">✅ You are enrolled in the GUC Loyalty Program!</p>}
+                        
                         {loyaltyProgramStatus.payment?.status !== 'paid' && (
-                          <div style={{ marginTop: "20px" }}>
+                          <div className="form-actions">
                             <button
                               className="cancel-btn"
                               onClick={handleCancelLoyaltyProgram}
                               disabled={cancellingLoyaltyProgram}
                             >
-                              {cancellingLoyaltyProgram 
-                                ? "Cancelling..." 
-                                : loyaltyProgramStatus.status === "pending" 
-                                  ? "Cancel Application" 
-                                  : "Cancel Participation"
-                              }
+                              {cancellingLoyaltyProgram ? "Cancelling..." : loyaltyProgramStatus.status === "pending" ? "Cancel Application" : "Cancel Participation"}
                             </button>
                           </div>
                         )}
                       </>
                     )}
-
                     {loyaltyProgramStatus.status === "cancelled" && (
                       <>
-                        {loyaltyProgramStatus.cancelledAt && (
-                          <div style={{ marginBottom: "12px" }}>
-                            <strong>Cancelled At:</strong> {new Date(loyaltyProgramStatus.cancelledAt).toLocaleString()}
-                          </div>
-                        )}
-                        <p style={{ color: "#ef4444", marginTop: "16px", marginBottom: "12px" }}>
-                          Your participation in the loyalty program has been cancelled.
-                        </p>
-                        <p style={{ color: "#6b7280", fontSize: "0.9rem" }}>
-                          You can reapply to the loyalty program below.
-                        </p>
+                        {loyaltyProgramStatus.cancelledAt && <div><strong>Cancelled At:</strong> {new Date(loyaltyProgramStatus.cancelledAt).toLocaleString()}</div>}
+                        <p className="status-message cancelled">Your participation in the loyalty program has been cancelled.</p>
+                        <p style={{ color: "#a8b2d1", fontSize: "0.9rem" }}>You can reapply to the loyalty program below.</p>
                       </>
                     )}
                     {loyaltyProgramStatus.status === "rejected" && (
-                      <p style={{ color: "#6b7280", marginTop: "16px" }}>
+                      <p style={{ color: "#a8b2d1", marginTop: "16px" }}>
                         You can reapply to the loyalty program below.
                       </p>
                     )}
@@ -996,8 +1534,8 @@ function VendorDashboard() {
               
               {/* Show reapply form for cancelled or rejected applications */}
               {(loyaltyProgramStatus.status === "cancelled" || loyaltyProgramStatus.status === "rejected") && (
-                <div style={{ marginTop: "24px", paddingTop: "24px", borderTop: "1px solid #e5e7eb" }}>
-                  <h4 style={{ marginBottom: "16px" }}>Reapply to Loyalty Program</h4>
+                <div className="reapply-section">
+                  <h4>Reapply to Loyalty Program</h4>
                   <form onSubmit={handleLoyaltyProgramSubmit}>
                     <div className="form-grid">
                       <div className="form-field">
@@ -1017,11 +1555,8 @@ function VendorDashboard() {
                           placeholder="e.g., 10"
                           required
                         />
-                        <small style={{ color: "#6b7280", marginTop: "4px", display: "block" }}>
-                          Enter a discount rate between 0 and 100
-                        </small>
+                        <small>Enter a discount rate between 0 and 100</small>
                       </div>
-
                       <div className="form-field">
                         <label>Promo Code</label>
                         <input
@@ -1037,13 +1572,10 @@ function VendorDashboard() {
                           maxLength="20"
                           required
                         />
-                        <small style={{ color: "#6b7280", marginTop: "4px", display: "block" }}>
-                          3-20 alphanumeric characters (uppercase)
-                        </small>
+                        <small>3-20 alphanumeric characters (uppercase)</small>
                       </div>
                     </div>
-
-                    <div className="form-field" style={{ marginTop: "16px" }}>
+                    <div className="form-field">
                       <label>Terms and Conditions</label>
                       <textarea
                         value={loyaltyProgramForm.termsAndConditions}
@@ -1056,22 +1588,10 @@ function VendorDashboard() {
                         placeholder="Enter the terms and conditions for your discount offer..."
                         rows="6"
                         required
-                        style={{
-                          width: "100%",
-                          padding: "10px 12px",
-                          border: "1px solid #e5e7eb",
-                          borderRadius: "10px",
-                          outline: "none",
-                          fontFamily: "inherit",
-                          resize: "vertical",
-                        }}
                       />
-                      <small style={{ color: "#6b7280", marginTop: "4px", display: "block" }}>
-                        Minimum 10 characters required
-                      </small>
+                      <small>Minimum 10 characters required</small>
                     </div>
-
-                    <div className="form-actions" style={{ marginTop: "20px" }}>
+                    <div className="form-actions">
                       <button type="submit" className="primary-btn">
                         Submit Application
                       </button>
@@ -1100,11 +1620,8 @@ function VendorDashboard() {
                       placeholder="e.g., 10"
                       required
                     />
-                    <small style={{ color: "#6b7280", marginTop: "4px", display: "block" }}>
-                      Enter a discount rate between 0 and 100
-                    </small>
+                    <small>Enter a discount rate between 0 and 100</small>
                   </div>
-
                   <div className="form-field">
                     <label>Promo Code</label>
                     <input
@@ -1120,13 +1637,10 @@ function VendorDashboard() {
                       maxLength="20"
                       required
                     />
-                    <small style={{ color: "#6b7280", marginTop: "4px", display: "block" }}>
-                      3-20 alphanumeric characters (uppercase)
-                    </small>
+                    <small>3-20 alphanumeric characters (uppercase)</small>
                   </div>
                 </div>
-
-                <div className="form-field" style={{ marginTop: "16px" }}>
+                <div className="form-field">
                   <label>Terms and Conditions</label>
                   <textarea
                     value={loyaltyProgramForm.termsAndConditions}
@@ -1139,22 +1653,10 @@ function VendorDashboard() {
                     placeholder="Enter the terms and conditions for your discount offer..."
                     rows="6"
                     required
-                    style={{
-                      width: "100%",
-                      padding: "10px 12px",
-                      border: "1px solid #e5e7eb",
-                      borderRadius: "10px",
-                      outline: "none",
-                      fontFamily: "inherit",
-                      resize: "vertical",
-                    }}
                   />
-                  <small style={{ color: "#6b7280", marginTop: "4px", display: "block" }}>
-                    Minimum 10 characters required
-                  </small>
+                  <small>Minimum 10 characters required</small>
                 </div>
-
-                <div className="form-actions" style={{ marginTop: "20px" }}>
+                <div className="form-actions">
                   <button type="submit" className="primary-btn">
                     Submit Application
                   </button>
@@ -1163,171 +1665,115 @@ function VendorDashboard() {
             )}
           </div>
         )}
-        
-        {/* Attendee IDs */}
-        {tab === "attendeeIds" && (
-          <div className="vendor-card">
-            <h3>Attendee IDs</h3>
-            <p style={{ color: "#6b7280", marginBottom: "20px" }}>
-              Upload ID numbers for individuals attending your bazaar or booth setup.
-            </p>
-
-            {/* Select application */}
-            <div className="form-field" style={{ marginBottom: "20px" }}>
-              <label>Select Bazaar / Booth</label>
-              {attendeeGroups.length === 0 ? (
-                <div style={{ padding: "20px", textAlign: "center", color: "#6b7280", background: "#f9fafb", borderRadius: "8px", border: "1px solid #e5e7eb" }}>
-                  <p>No applications found.</p>
-                  <p style={{ fontSize: "0.9rem", marginTop: "8px" }}>
-                    Apply to a bazaar or booth first, then return here to upload attendee IDs.
-                  </p>
+        </main>
+        {canHaveWallet && (
+          <WalletModal
+            isOpen={isWalletModalOpen}
+            onClose={() => setIsWalletModalOpen(false)}
+            onWalletUpdate={() => fetchBalance()}
+          />
+        )}
+      {/* --- NEW: Profile Modal --- */}
+      {isProfileModalOpen && createPortal(
+        <div className="profile-modal-overlay" onClick={() => setIsProfileModalOpen(false)}>
+          <div className="profile-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="profile-modal-header">
+              <h3>User Profile</h3>
+              <button className="profile-modal-close" onClick={() => setIsProfileModalOpen(false)}>&times;</button>
+            </div>
+            <div className="profile-modal-body">
+              <div className="profile-details-section">
+                <div className="profile-detail-item">
+                  <span>Company Name</span>
+                  <strong>{user?.vendorProfile?.companyName || user?.firstName || 'Vendor'}</strong>
                 </div>
-              ) : (
-                <select
-                  value={selectedApplication || ""}
-                  onChange={(e) => {
-                    const appId = e.target.value;
-                    setSelectedApplication(appId);
+                <div className="profile-detail-item">
+                  <span>Email</span>
+                  <strong>{user.email}</strong>
+                </div>
+                <div className="profile-detail-item">
+                  <span>Role</span>
+                  <strong className="profile-role-badge">{user.role}</strong>
+                </div>
+              </div>
 
-                    const app = attendeeGroups.find(a => a.applicationId === appId);
-                    if (app) {
-                      // If attendeeIds exist, use them; otherwise initialize with original attendees
-                      if (app.attendeeIds && app.attendeeIds.length > 0) {
-                        setEditingAttendees([...app.attendeeIds]);
-                      } else if (app.attendees && app.attendees.length > 0) {
-                        // Initialize with original attendees, adding empty idNumber field
-                        setEditingAttendees(app.attendees.map(att => ({
-                          name: att.name || "",
-                          email: att.email || "",
-                          idNumber: ""
-                        })));
-                      } else {
-                        setEditingAttendees([]);
-                      }
-                    } else {
-                      setEditingAttendees([]);
-                    }
-                  }}
-                >
-                  <option value="">-- Select Application --</option>
-
-                  <optgroup label="Bazaars">
-                    {attendeeGroups
-                      .filter(a => (a.type === "bazaar" || a.applicationType === "bazaar"))
-                      .map(a => (
-                        <option key={a.applicationId} value={a.applicationId}>
-                          {a.bazaarName || a.name} — {a.bazaarDate ? new Date(a.bazaarDate).toLocaleDateString() : "N/A"}
-                        </option>
-                      ))}
-                  </optgroup>
-
-                  <optgroup label="Booths">
-                    {attendeeGroups
-                      .filter(a => (a.type === "booth" || a.applicationType === "booth"))
-                      .map(a => (
-                        <option key={a.applicationId} value={a.applicationId}>
-                          Booth {a.location} — {a.duration} week(s)
-                        </option>
-                      ))}
-                  </optgroup>
-
-                </select>
+              {user.role === 'vendor' && user.vendorProfile && (
+                <div className="vendor-docs-section">
+                  <h4>Vendor Documents</h4>
+                  <div className="vendor-docs-grid">
+                    {user.vendorProfile.logo && (
+                      <div className="vendor-doc-item" onClick={() => handleViewImage(user.vendorProfile.logo)}>
+                        <img src={user.vendorProfile.logo} alt="Company Logo" />
+                        <p>Company Logo</p>
+                      </div>
+                    )}
+                    {user.vendorProfile.taxCard && (
+                      <div className="vendor-doc-item" onClick={() => handleViewImage(user.vendorProfile.taxCard)}>
+                        <img src={user.vendorProfile.taxCard} alt="Tax Card" />
+                        <p>Tax Card</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
-
-            {/* Attendee list */}
-            {selectedApplication && (
-              <>
-                <div style={{ marginBottom: "16px" }}>
-                  <h4 style={{ margin: "10px 0", display: "inline-block" }}>Attendees</h4>
-                  {editingAttendees.length < 5 && (
-                    <button
-                      type="button"
-                      className="small-btn"
-                      style={{ marginLeft: "12px" }}
-                      onClick={() => {
-                        setEditingAttendees([...editingAttendees, { name: "", email: "", idNumber: "" }]);
-                      }}
-                    >
-                      Add Attendee
-                    </button>
-                  )}
-                </div>
-
-                {editingAttendees.length === 0 ? (
-                  <p style={{ color: "#6b7280", padding: "20px", textAlign: "center" }}>
-                    No attendees found. Click "Add Attendee" to add attendees and their ID numbers.
-                  </p>
-                ) : (
-                  <>
-                    {editingAttendees.map((att, idx) => (
-                      <div key={idx} className="attendee-row">
-                        <input
-                          type="text"
-                          placeholder="Name (optional)"
-                          value={att.name || ""}
-                          onChange={(e) => {
-                            const updated = [...editingAttendees];
-                            updated[idx].name = e.target.value;
-                            setEditingAttendees(updated);
-                          }}
-                        />
-
-                        <input
-                          type="email"
-                          placeholder="Email (optional)"
-                          value={att.email || ""}
-                          onChange={(e) => {
-                            const updated = [...editingAttendees];
-                            updated[idx].email = e.target.value;
-                            setEditingAttendees(updated);
-                          }}
-                        />
-
-                        <input
-                          type="text"
-                          placeholder="ID Number"
-                          value={att.idNumber || ""}
-                          onChange={(e) => {
-                            const updated = [...editingAttendees];
-                            updated[idx].idNumber = e.target.value;
-                            setEditingAttendees(updated);
-                          }}
-                        />
-
-                        {editingAttendees.length > 1 && (
-                          <button
-                            type="button"
-                            className="remove-btn"
-                            onClick={() => {
-                              const updated = editingAttendees.filter((_, i) => i !== idx);
-                              setEditingAttendees(updated);
-                            }}
-                          >
-                            Remove
-                          </button>
-                        )}
-                      </div>
-                    ))}
-
-                    <div className="form-actions" style={{ marginTop: "20px" }}>
-                      <button
-                        className="primary-btn"
-                        onClick={handleSaveAttendeeIds}
-                      >
-                        Save IDs
-                      </button>
-                    </div>
-                  </>
-                )}
-              </>
-            )}
+            <div className="profile-modal-footer">
+              <button className="pd-logout-btn" onClick={handleLogout}>Logout</button>
+            </div>
           </div>
-        )}
+        </div>,
+        document.body
+      )}
 
+        {isModalOpen && createPortal(
+          <div className="image-modal-overlay" onClick={handleCloseModal}>
+            <div className="image-modal-content" onClick={(e) => e.stopPropagation()}>
+              <img src={selectedImage} alt="Document Preview" className="modal-image" />
+              <button onClick={handleCloseModal} className="close-modal-btn">&times;</button>
+              <button
+                onClick={() => handleDownload(selectedImage)}
+                className="download-modal-btn"
+              >
+                <DownloadSimple size={20} />
+                <span>Download</span>
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
+        {/* --- NEW ID VIEWER SIDEBAR --- */}
+        {isIdSidebarOpen && createPortal(
+          <>
+            <div className="id-sidebar-overlay" onClick={() => setIsIdSidebarOpen(false)}></div>
+            <div className="id-sidebar">
+              <div className="id-sidebar-header">
+                <h3>
+                  Attendee IDs for{' '}
+                  <strong>{appForIdViewer?.name || appForIdViewer?.location || 'Application'}</strong>
+                </h3>
+                <button className="id-sidebar-close" onClick={() => setIsIdSidebarOpen(false)}>
+                  <X size={20} weight="bold" />
+                </button>
+              </div>
+              <div className="id-sidebar-body">
+                {(appForIdViewer?.attendees || [])
+                  .filter(att => att.idImage)
+                  .map((attendee, idx) => (
+                    <div key={idx} className="id-sidebar-item" onClick={() => handleViewImage(attendee.idImage)}>
+                      <img src={attendee.idImage} alt={`ID for ${attendee.name}`} className="id-sidebar-thumbnail" />
+                      <div className="id-sidebar-info">
+                        <span className="id-sidebar-name">{attendee.name}</span>
+                        <span className="id-sidebar-email">{attendee.email}</span>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          </>,
+          document.body
+        )}
       </div>
     </>
   );
 }
-
 export default VendorDashboard;

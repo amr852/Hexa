@@ -59,6 +59,8 @@ function StudentDashboard() {
 
   // --- MENU CONFIGURATION FOR PROFESSOR ---
   const studentMenuConfig = [
+    { label: "Dashboard", icon: CalendarCheck, path: "/student-dashboard" },
+    { type: "divider" },
     { label: "View Events", icon: CalendarCheck, path: "/events" },
     { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
     { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
@@ -300,7 +302,7 @@ function StudentDashboard() {
       <Sidebar 
         isOpen={showSidebar}
         onClose={() => setShowSidebar(false)}
-        role="Professor"
+        role="Student"
         menuConfig={studentMenuConfig}
       />
 

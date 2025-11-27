@@ -1,6 +1,6 @@
 import { Router } from "express";
 import {createConference ,getAllConferences ,getConference ,updateConference ,deleteConference} from "../controllers/ConferencesController.js";
-import { getWorkshops, getBooths, getVendorApplications, deleteEvent, getAllVendors, sendQRCodeToVendor, getArchivedEvents, getPendingVendorApplications, updateApplicationsPollStatus } from "../controllers/EventOfficeController.js";
+import { getWorkshops, getBooths, getVendorApplications, deleteEvent, getAllVendors, sendQRCodeToVendor, getArchivedEvents, getPendingVendorApplications, updateApplicationsPollStatus, getReservedBoothLocations } from "../controllers/EventOfficeController.js";
 import { authMiddleware, isEventsOffice } from "../middleware/auth.js";
 import { acceptApplication, rejectApplication } from "../controllers/VendorApplicationStatusController.js";
 import workshopStatusRoutes from './workshopRoutes.js'; // Import the workshop status routes
@@ -35,6 +35,9 @@ router.get('/events/archived', authMiddleware, isEventsOffice, getArchivedEvents
 
 // Route to get all registered vendors
 router.get('/vendors', authMiddleware, isEventsOffice, getAllVendors);
+
+// Route to get all reserved booth locations from the Event model
+router.get('/booths/reserved-locations', authMiddleware, getReservedBoothLocations);
 
 router.get("/search", async (req, res, next) => {
   try {

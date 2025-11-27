@@ -1,5 +1,6 @@
 import Event from "../models/Event.js";
 import VendorApplication from "../models/vendorApplication.js";
+import cloudinary from "../config/cloudinary.js"; // ✅ Import Cloudinary
 import Document from "../models/Document.js"; // Ensure Document model is imported
 import asyncHandler from 'express-async-handler';
 import Notification from "../models/Notification.js";
@@ -8,6 +9,12 @@ import User from "../models/User.js"; // Assuming User model is in this path
 import Wallet from "../models/Wallet.js";
 import Transaction from "../models/Transaction.js";
 import { sendPaymentReceipt } from "../utils/sendEmail.js";
+
+const formatLocation = (loc) => {
+  if (!loc) return "N/A";
+  const parts = [loc.room, loc.building, loc.campus, loc.city].filter(Boolean);
+  return parts.join(", ");
+};
 
 /**
  * Get all upcoming/published bazaars
@@ -22,15 +29,10 @@ export const getUpcomingBazaars = async (req, res, next) => {
       status: { $in: ['approved', 'published'] },
       startDate: { $gte: now }
     })
+    .populate('location') // ✅ POPULATE THE LOCATION FIELD
     .select('title description startDate endDate location capacity')
     .sort({ startDate: 1 });
-
-    const formatLocation = (loc) => {
-      if (!loc) return "N/A";
-      const parts = [loc.room, loc.building, loc.campus, loc.city].filter(Boolean);
-      return parts.join(", ");
-    };
-
+    
     res.json({
       message: "Bazaars retrieved successfully",
       total: bazaars.length,
@@ -53,14 +55,31 @@ export const getUpcomingBazaars = async (req, res, next) => {
  * Apply to join a bazaar
  * POST /api/vendor/apply-bazaar
  */
-export const applyToBazaar = async (req, res, next) => {
+export const applyToBazaar = asyncHandler(async (req, res, next) => {
+  // Assumes 'upload.array('attendeeIdImages')' middleware is used in the route
   try {
-    const { bazaarId, attendees, boothSize } = req.body;
+    const { bazaarId, boothSize } = req.body;
+    let attendees = req.body.attendees; // Expecting a JSON string
+
+    // Parse attendees if it's a string
+    if (typeof attendees === 'string') {
+      try {
+        attendees = JSON.parse(attendees);
+      } catch (e) {
+        return res.status(400).json({ message: "Invalid attendees format" });
+      }
+    }
 
     if (!bazaarId) return res.status(400).json({ message: "Bazaar ID is required" });
     if (!boothSize) return res.status(400).json({ message: "Booth size is required" });
-    if (!attendees || !Array.isArray(attendees) || attendees.length < 1 || attendees.length > 5)
+    if (!attendees || !Array.isArray(attendees) || attendees.length < 1 || attendees.length > 5) {
       return res.status(400).json({ message: "Attendees must be between 1 and 5" });
+    }
+
+    // ✅ Backend validation: Ensure number of files matches number of attendees
+    if (!req.files || req.files.length !== attendees.length) {
+      return res.status(400).json({ message: "An ID image is required for each attendee." });
+    }
 
     const bazaar = await Event.findById(bazaarId);
     if (!bazaar || bazaar.type !== "bazaar")
@@ -77,6 +96,23 @@ export const applyToBazaar = async (req, res, next) => {
       return res.status(400).json({
         message: "You have already applied to this bazaar",
         status: existingApplication.status
+      });
+    }
+
+    // ✅ Upload attendee ID images to Cloudinary and map URLs
+    if (req.files && req.files.length > 0) {
+      const uploadPromises = req.files.map(file => {
+        const b64 = `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
+        return cloudinary.uploader.upload(b64, { folder: "attendee-ids" });
+      });
+
+      const uploadResults = await Promise.all(uploadPromises);
+
+      // Assign the secure URLs to the corresponding attendees
+      uploadResults.forEach((result, index) => {
+        if (attendees[index]) {
+          attendees[index].idImage = result.secure_url;
+        }
       });
     }
 
@@ -124,22 +160,39 @@ export const applyToBazaar = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
+});
 
 
 /**
  * Apply for a standalone booth
  * POST /api/vendor/apply-booth
  */
-export const applyForBooth = async (req, res, next) => {
+export const applyForBooth = asyncHandler(async (req, res, next) => {
+  // Assumes 'upload.array('attendeeIdImages')' middleware is used in the route
   try {
-    const { location, attendees, duration, boothSize } = req.body;
+    const { location, duration, boothSize } = req.body;
+    let attendees = req.body.attendees; // Expecting a JSON string
+
+    // Parse attendees if it's a string
+    if (typeof attendees === 'string') {
+      try {
+        attendees = JSON.parse(attendees);
+      } catch (e) {
+        return res.status(400).json({ message: "Invalid attendees format" });
+      }
+    }
 
     if (!location) return res.status(400).json({ message: "Location is required" });
     if (!duration) return res.status(400).json({ message: "Duration is required" });
     if (!boothSize) return res.status(400).json({ message: "Booth size is required" });
-    if (!attendees || !Array.isArray(attendees) || attendees.length < 1 || attendees.length > 5)
+    if (!attendees || !Array.isArray(attendees) || attendees.length < 1 || attendees.length > 5) {
       return res.status(400).json({ message: "Attendees must be between 1 and 5" });
+    }
+
+    // ✅ Backend validation: Ensure number of files matches number of attendees
+    if (!req.files || req.files.length !== attendees.length) {
+      return res.status(400).json({ message: "An ID image is required for each attendee." });
+    }
 
     const existingApplication = await VendorApplication.findOne({
       vendor: req.user.id,
@@ -152,6 +205,23 @@ export const applyForBooth = async (req, res, next) => {
       return res.status(400).json({
         message: "You have already applied for a booth at this location",
         status: existingApplication.status
+      });
+    }
+
+    // ✅ Upload attendee ID images to Cloudinary and map URLs
+    if (req.files && req.files.length > 0) {
+      const uploadPromises = req.files.map(file => {
+        const b64 = `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
+        return cloudinary.uploader.upload(b64, { folder: "attendee-ids" });
+      });
+
+      const uploadResults = await Promise.all(uploadPromises);
+
+      // Assign the secure URLs to the corresponding attendees
+      uploadResults.forEach((result, index) => {
+        if (attendees[index]) {
+          attendees[index].idImage = result.secure_url;
+        }
       });
     }
 
@@ -201,7 +271,7 @@ export const applyForBooth = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
+});
 
 
 /**
@@ -217,16 +287,22 @@ export const getMyApplications = async (req, res, next) => {
     .populate('bazaar', 'title startDate')
     .sort({ appliedAt: -1 });
 
-    const formattedApplications = applications.map(app => ({
-      id: app._id,
-      type: app.applicationType === 'bazaar' ? 'Bazaar' : 'Booth',
-      name: app.applicationType === 'bazaar' ? app.bazaar?.title : undefined,
-      location: app.applicationType === 'booth' ? app.location : undefined,
-      status: app.status.charAt(0).toUpperCase() + app.status.slice(1),
-      appliedAt: app.appliedAt,
-      rejectionReason: app.rejectionReason,
-      payment: app.payment
-    }));
+    const formattedApplications = applications.map(app => {
+      // Map 'in_poll' status to 'pending' for the vendor's view
+      const displayStatus = app.status === 'in_poll' ? 'pending' : app.status;
+
+      return {
+        id: app._id,
+        type: app.applicationType === 'bazaar' ? 'Bazaar' : 'Booth',
+        name: app.applicationType === 'bazaar' ? app.bazaar?.title : undefined,
+        location: app.applicationType === 'booth' ? app.location : undefined,
+        status: displayStatus.charAt(0).toUpperCase() + displayStatus.slice(1),
+        appliedAt: app.appliedAt,
+        rejectionReason: app.rejectionReason,
+        payment: app.payment,
+        attendees: app.attendees,
+      };
+    });
 
     res.json({
       message: "Applications retrieved successfully",
@@ -274,23 +350,55 @@ export const getMyAcceptedParticipations = async (req, res, next) => {
  * @access  Private (Vendor)
  */
 export const getVendorUploads = asyncHandler(async (req, res) => {
-  // The user's ID is available from the auth middleware
   const vendorId = req.user._id;
 
-  // Find all documents where the owner is the vendor.
-  // Based on your authController.js, the ownerModel is 'User'.
-  const documents = await Document.find({
+  // 1. Fetch standard profile documents (logo, tax card)
+  const standardDocuments = await Document.find({
     owner: vendorId,
     ownerModel: 'User',
-    // Optional: filter for image types if you only want to show images
-    mimeType: { $in: ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'] }
-  }).sort({ uploadedAt: -1 });
+    mimeType: { $in: ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'] },
+  })
+    .sort({ uploadedAt: -1 })
+    .lean();
 
-  if (!documents) {
-    return res.status(404).json({ message: 'No documents found.' });
-  }
+  // 2. Fetch all applications to group attendee ID images
+  const applications = await VendorApplication.find({ vendor: vendorId })
+    .populate('bazaar', 'title startDate')
+    .select('applicationType bazaar location attendees appliedAt duration')
+    .lean();
 
-  res.status(200).json({ documents });
+  const applicationUploads = applications
+    .map((app) => {
+      const uploads = app.attendees
+        ?.filter((attendee) => attendee.idImage)
+        .map((attendee) => ({
+          _id: `${app._id}-${attendee.email}`, // Create a unique key
+          url: attendee.idImage,
+          docLabel: `ID for ${attendee.name}`,
+          uploadedAt: app.appliedAt,
+        }));
+
+      if (!uploads || uploads.length === 0) return null;
+
+      const applicationTitle =
+        app.applicationType === 'bazaar'
+          ? `Bazaar: ${app.bazaar?.title || 'N/A'}`
+          : `Booth: ${app.location}`;
+
+      return {
+        applicationId: app._id,
+        applicationTitle,
+        applicationDate: app.appliedAt,
+        uploads,
+      };
+    })
+    .filter(Boolean) // Remove null entries (applications with no uploads)
+    .sort((a, b) => new Date(b.applicationDate) - new Date(a.applicationDate));
+
+  res.status(200).json({
+    profileDocuments: standardDocuments,
+    applicationUploads: applicationUploads,
+  });
 });
 
 /**
@@ -383,7 +491,7 @@ export const payWithWallet = async (req, res, next) => {
     const vendorId = req.user.id;
 
     // 1. Find the application and the vendor's wallet
-    const application = await VendorApplication.findById(applicationId);
+    const application = await VendorApplication.findById(applicationId).populate('bazaar', 'title');
     const wallet = await Wallet.findOne({ user: vendorId }).populate('user', 'email firstName lastName');
 
     if (!application) {
@@ -786,3 +894,23 @@ export const getAttendeeIdsGrouped = async (req, res, next) => {
     next(err);
   }
 };
+
+/**
+ * @desc    Get all reserved booth locations
+ * @route   GET /api/vendor/booths/reserved
+ * @access  Private (Vendor)
+ */
+export const getReservedBooths = asyncHandler(async (req, res) => {
+  // Find all applications for standalone booths that are either accepted or confirmed
+  const reservedApplications = await VendorApplication.find({
+    applicationType: 'booth',
+    status: { $in: ['accepted', 'confirmed'] }
+  }).select('location');
+
+  // Extract just the location strings
+  const reservedLocations = reservedApplications.map(app => app.location);
+
+  res.status(200).json({
+    reservedLocations
+  });
+});

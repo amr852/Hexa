@@ -35,6 +35,8 @@
   transition: left 0.25s cubic-bezier(0.2, 0.9, 0.2, 1);
   display: flex;
   flex-direction: column;
+  /* constrain sidebar to viewport height and allow internal scrolling */
+  max-height: 100vh;
   font-family: 'Poppins', sans-serif;
 }
 
@@ -75,6 +77,11 @@
   flex-direction: column;
   gap: 0.5rem;
   margin-top: 0.4rem;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding-right: 6px; /* space for scrollbar */
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; /* smooth scrolling on iOS */
 }
 
 .sidebar-item {
@@ -122,3 +129,20 @@
     left: 0;
   }
 }
+
+/* Sidebar scrollbar styles (dark theme) */
+.sidebar-nav::-webkit-scrollbar {
+  width: 10px;
+}
+.sidebar-nav::-webkit-scrollbar-track {
+  background: rgba(255,255,255,0.02);
+  border-radius: 8px;
+}
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(100,255,218,0.12), rgba(100,255,218,0.22));
+  border-radius: 8px;
+}
+.sidebar-nav::-webkit-scrollbar-thumb:hover {
+  filter: brightness(1.1);
+}
+.sidebar-nav { scrollbar-width: thin; scrollbar-color: rgba(100,255,218,0.22) rgba(255,255,255,0.02); }
