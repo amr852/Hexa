@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import { 
   Calendar, 
   Clock, 
@@ -16,9 +18,21 @@ import {
   X,
   WarningCircle // Added for the confirmation modal
 } from "phosphor-react";
+import { List, Bell } from "phosphor-react";
+import Sidebar from "../../components/Sidebar";
 import "./PollManagement.css";
+import "../Professor/ProfessorDashboard.css"; // Use topbar/sidebar shared styles
 
 const PollManagement = () => {
+  const navigate = useNavigate();
+  const [showSidebar, setShowSidebar] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const profileMenuRef = useRef(null);
+  const avatarRef = useRef(null);
+  const notificationRef = useRef(null);
   const [user, setUser] = useState(null);
   const [pendingApplications, setPendingApplications] = useState([]);
   const [myRequests, setMyRequests] = useState([]);
@@ -60,6 +74,60 @@ const PollManagement = () => {
     const userData = JSON.parse(localStorage.getItem("user"));
     setUser(userData);
   }, []);
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target) && avatarRef.current && !avatarRef.current.contains(event.target)) {
+        setIsProfileMenuOpen(false);
+      }
+      if (notificationRef.current && !notificationRef.current.contains(event.target)) {
+        setIsDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const fetchNotifications = useCallback(async () => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    try {
+      const res = await axios.get("http://localhost:3000/api/notifications", { headers: { Authorization: `Bearer ${token}` } });
+      setNotifications(res.data.notifications || []);
+      setUnreadCount(res.data.unreadCount || 0);
+    } catch (err) {
+      console.error("Failed to fetch notifications:", err);
+    }
+  }, []);
+
+  const handleNotificationClick = async (notification) => {
+    if (notification.data?.link) navigate(notification.data.link);
+    if (!notification.read) {
+      try {
+        const token = localStorage.getItem("token");
+        await axios.put(`http://localhost:3000/api/notifications/${notification._id}/read`, {}, { headers: { Authorization: `Bearer ${token}` } });
+        fetchNotifications();
+      } catch (err) { console.error("Failed to mark notification read:", err); }
+    }
+    setIsDropdownOpen(false);
+  };
+
+  const handleMarkAllAsRead = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      await axios.put("http://localhost:3000/api/notifications/read-all", {}, { headers: { Authorization: `Bearer ${token}` } });
+      fetchNotifications();
+    } catch (err) { console.error("Failed to mark all read:", err); }
+  };
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (token) {
+      fetchNotifications();
+      const interval = setInterval(fetchNotifications, 60000);
+      return () => clearInterval(interval);
+    }
+  }, [fetchNotifications]);
 
   const fetchPendingApplications = async () => {
     if (!user) return;
@@ -366,11 +434,74 @@ const PollManagement = () => {
     window.history.back();
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    localStorage.removeItem("userRole");
+    navigate("/login");
+  };
+
   if (!user) return <div className="poll-loading">Loading user...</div>;
   if (loading) return <div className="poll-loading">Loading applications...</div>;
 
+  // Minimal menu configuration for events office
+  const eventsOfficeMenuConfig = [
+    { label: "Dashboard", icon: Calendar, path: "/eventsofficedashboard" },
+    { label: "Vendor Applications", icon: Users, path: "/events-office/vendor-applications" },
+    { label: "Poll Management", icon: ChartBar, path: "/events-office/polls" },
+  ];
+
   return (
-    <>
+    <div className="pd-root">
+      <Sidebar isOpen={showSidebar} onClose={() => setShowSidebar(false) } role={user?.role || "student"} />
+      <header className="pd-topbar">
+        <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
+          <List size={22} weight="bold" />
+        </button>
+        <div className="pd-topbar-right">
+          {/* Notifications - Bell */}
+          <div className="notification-container" ref={notificationRef}>
+            <button className="notification-bell" aria-label="Notifications" onClick={() => setIsDropdownOpen((s) => !s)}>
+              <Bell size={20} />
+              {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+            </button>
+            {isDropdownOpen && (
+              <div className="notification-dropdown">
+                <div className="dropdown-header">
+                  <h3>Notifications</h3>
+                  {unreadCount > 0 && <button className="mark-all-read" onClick={handleMarkAllAsRead}>Mark all read</button>}
+                </div>
+                <div className="dropdown-body">
+                  {notifications.length > 0 ? (
+                    notifications.map((notif) => (
+                      <div key={notif._id} className={`notification-item ${notif.read ? "read" : "unread"}`} onClick={() => handleNotificationClick(notif)}>
+                        <p className="notification-title">{notif.title}</p>
+                        <p className="notification-message">{notif.message}</p>
+                        <span className="notification-time">{new Date(notif.createdAt).toLocaleString()}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="no-notifications">No notifications yet.</p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+          <div style={{ position: 'relative' }}>
+            <button className="pd-avatar" aria-label="Open profile menu" ref={avatarRef} onClick={() => setIsProfileMenuOpen((p) => !p)}>
+              <Users size={20} weight="duotone" />
+            </button>
+            {isProfileMenuOpen && (
+              <div className="pd-profile-menu" ref={profileMenuRef}>
+                <div className="pd-menu-user-info">
+                  <strong>Events Office</strong>
+                </div>
+                <button className="pd-logout-btn" onClick={handleLogout}>Log Out</button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
       {/* NEW: Close Poll Confirmation Modal */}
       {closeModal.isOpen && (
         <div className="modal-overlay" onClick={() => setCloseModal({ isOpen: false, pollId: null })}>
@@ -548,7 +679,8 @@ const PollManagement = () => {
         </div>
       )}
 
-      <div className="poll-container">
+      <main className="pd-main">
+        <div className="poll-container">
         <div className="content-max-width">
           <button className="back-btn" onClick={handleBack}>
             <ArrowLeft size={20} weight="bold" />
@@ -888,8 +1020,9 @@ const PollManagement = () => {
             </div>
           )}
         </div>
-      </div>
-    </>
+        </div>
+      </main>
+    </div>
   );
 };
 
