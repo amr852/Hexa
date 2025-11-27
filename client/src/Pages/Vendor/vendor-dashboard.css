@@ -707,7 +707,7 @@ textarea {
 /* ------------------------------- */
 
 .primary-btn {
-  padding: 12px 24px;
+  padding: 10px 18px;
   border-radius: 12px;
   background: var(--accent);
   border: none;
@@ -1439,15 +1439,15 @@ tr:hover {
   background: var(--bg-dark);
   border-radius: 16px;
   border: 1px solid rgba(100, 255, 218, 0.2);
-  max-width: 90vw;
-  max-height: 90vh;
+  max-width: 60vw; /* Reduced width */
+  max-height: 80vh; /* Reduced height */
   box-shadow: 0 10px 40px var(--shadow-color);
 }
 
 .modal-image {
   display: block;
   max-width: 100%;
-  max-height: 80vh;
+  max-height: 70vh; /* Reduced image height */
   border-radius: 12px;
 }
 
@@ -1505,27 +1505,27 @@ tr:hover {
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(4px);
-  z-index: 1100;
+  z-index: 2000; /* Ensure it's above all other modals and headers */
   animation: fadeIn 0.3s ease;
 }
 
 .id-sidebar {
   position: fixed;
   top: 0;
-  right: 0; /* Changed from left to right */
+  right: 0;
   width: 400px;
   height: 100%;
   background: var(--bg-dark);
-  border-left: 1px solid rgba(100, 255, 218, 0.2); /* Changed from border-right */
-  box-shadow: -5px 0 30px rgba(0,0,0,0.5); /* Adjusted shadow direction */
-  z-index: 1101;
+  border-left: 1px solid rgba(100, 255, 218, 0.2);
+  box-shadow: -5px 0 30px rgba(0,0,0,0.5);
+  z-index: 2001; /* Ensure it's above all other modals and headers */
   display: flex;
   flex-direction: column;
-  animation: slideInFromRight 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94); /* Changed animation name */
+  animation: slideInFromRight 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
 .id-sidebar-header {
-  padding: 1.5rem;
+  padding: 1rem 1.5rem; /* Reduced vertical padding */
   border-bottom: 1px solid rgba(100, 255, 218, 0.1);
   display: flex;
   justify-content: space-between;
@@ -1534,7 +1534,7 @@ tr:hover {
 
 .id-sidebar-header h3 {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1.1rem; /* Reduced font size */
   color: var(--light-text);
 }
 .id-sidebar-header strong {
@@ -1551,6 +1551,7 @@ tr:hover {
   display: grid;
   place-items: center;
   cursor: pointer;
+  z-index: 2002; /* Ensure close button is on top of everything */
   transition: background 0.2s ease, color 0.2s ease;
 }
 .id-sidebar-close:hover {
@@ -1560,12 +1561,29 @@ tr:hover {
 
 .id-sidebar-body {
   flex-grow: 1;
-  overflow-y: auto;
+  overflow-y: auto; /* Re-enabled scrollbar */
   padding: 1rem; /* Adjusted padding */
   display: flex;
   flex-direction: column;
-  gap: 1rem; /* Keep gap between items */
-  justify-content: flex-start; /* Align items to the top */
+  gap: 1rem;
+  justify-content: flex-start; /* Align items to the top and prevent stretching */
+}
+
+/* Themed scrollbar for ID sidebar */
+.id-sidebar-body::-webkit-scrollbar {
+  width: 10px;
+}
+.id-sidebar-body::-webkit-scrollbar-track {
+  background: rgba(255,255,255,0.02);
+  border-radius: 8px;
+}
+.id-sidebar-body::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(100,255,218,0.12), rgba(100,255,218,0.22));
+  border-radius: 8px;
+}
+.id-sidebar-body {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100,255,218,0.22) rgba(255,255,255,0.02);
 }
 
 .id-sidebar-item {
@@ -1578,10 +1596,8 @@ tr:hover {
   border: 1px solid rgba(100, 255, 218, 0.1);
   transition: border-color 0.2s ease, transform 0.2s ease;
   cursor: pointer;
-  flex-shrink: 0; /* Prevent items from shrinking */
-  min-height: 120px; /* Set a minimum height for each card */
-  flex-grow: 1; /* Allow items to grow to fill space */
-  max-height: 240px; /* But not grow excessively large */
+  flex-shrink: 0;
+  height: 120px; /* Set a fixed height for each card */
 }
 .id-sidebar-item:hover { border-color: var(--accent); }
 .id-sidebar-thumbnail { 
