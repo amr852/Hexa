@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import Header from '../../components/Header';
 import EventCard from '../../components/EventCard';
 import './Events.css'; // This CSS file now contains all our dark styles
 
@@ -41,7 +40,6 @@ const MyFavorites = () => {
   if (loading) {
     return (
       <div className="events-dark-container">
-        <Header />
         <div className="events-dark-loading"><strong>Loading Favorites...</strong></div>
       </div>
     );
@@ -50,7 +48,6 @@ const MyFavorites = () => {
   if (error) {
     return (
       <div className="events-dark-container">
-        <Header />
         <div className="events-dark-error">{error}</div>
       </div>
     );
@@ -58,7 +55,6 @@ const MyFavorites = () => {
 
   return (
     <div className="events-dark-container">
-      <Header />
       <div className="events-dark-content">
         <button className="events-dark-backbtn" onClick={() => navigate(-1)}>← Back</button>
         <h1 className="events-dark-title">My Favorite Events</h1>
