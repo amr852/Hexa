@@ -27,14 +27,14 @@
   background: rgba(17, 34, 64, 0.5);
 }
 
-.event-title {
+.event-card-title {
   font-size: 1.2rem;
   font-weight: 600;
   color: #e6f1ff;
   margin: 0;
 }
 
-.event-favorite-btn {
+.event-card-favorite-btn {
   background: none;
   border: none;
   font-size: 1.5rem;
@@ -85,20 +85,21 @@
 .event-status-tag.ongoing { background-color: #27ae60; }
 .event-status-tag.passed { background-color: #7f8c8d; }
 
-.event-description {
+.event-card-description {
   font-size: 0.9rem;
   margin-bottom: 1rem;
   line-height: 1.5;
 }
 
-.event-details {
+.event-card-details {
   display: grid;
   gap: 0.5rem;
 }
 
-.event-detail-item {
-  display: flex;
-  justify-content: space-between;
+.event-card-detail-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem;
   font-size: 0.85rem;
 }
 

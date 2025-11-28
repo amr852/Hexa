@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import './Events.css'; // Reusing styles from Events page
+import './EventDetailPage.css'; // Using dedicated styles
 
 const EVENT_TYPE_COLORS = {
     workshop: "#e74c3c",
@@ -53,11 +53,11 @@ const EventDetailPage = () => {
     }, [id, type]);
 
     if (loading) {
-        return <div className="events-dark-loading">Loading...</div>;
+        return <div className="event-detail-loading">Loading...</div>;
     }
 
     if (!event) {
-        return <div className="events-dark-error">Event not found.</div>;
+        return <div className="event-detail-error">Event not found.</div>;
     }
 
     const color = EVENT_TYPE_COLORS[type] || EVENT_TYPE_COLORS.other;
@@ -82,25 +82,25 @@ const EventDetailPage = () => {
       ].filter(d => d.value);
 
     return (
-        <div className="events-dark-container">
-            <div className="events-dark-content">
+        <div className="event-detail-container">
+            <div className="event-detail-content">
                 <button
-                    className="events-dark-backbtn"
+                    className="event-detail-back-btn"
                     onClick={() => navigate(-1)}
                     aria-label="Go back"
                 >
                     ← Back
                 </button>
-                <div className="event-card" style={{ borderTopColor: color, margin: '2rem auto', float: 'none' }}>
-                    <div className="event-card-header">
-                        <h1 className="event-title">{event.title}</h1>
+                <div className="event-detail-page" style={{ borderTopColor: color, margin: '2rem auto', float: 'none' }}>
+                    <div className="event-detail-page__header">
+                        <h1 className="event-detail-page__title">{event.title}</h1>
                     </div>
-                    <div className="event-card-body">
-                        <p className="event-description">{event.description}</p>
-                        <div className="event-details">
+                    <div className="event-detail-page__body">
+                        <p className="event-detail-page__description">{event.description}</p>
+                        <div className="event-detail-page__details">
                             {details.map((d) => (
-                              <div key={d.label} className="event-detail-item">
-                                <span className="event-detail-label">{d.label}:</span>
+                              <div key={d.label} className="event-detail-page__detail-item">
+                                <span className="event-detail-page__detail-label">{d.label}:</span>
                                 <span className="event-detail-value">{d.value}</span>
                               </div>
                             ))}
