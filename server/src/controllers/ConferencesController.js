@@ -128,7 +128,7 @@ export async function getConference(req, res, next) {
     const { id } = req.params;
     const doc = await Event.findOne({ _id: id, type: 'conference' });
     if (!doc) return res.status(404).json({ message: 'Conference not found' });
-    res.status(200).json({ Conference: doc });
+    res.status(200).json({ data: doc });
   } catch (err) {
     next(err);
   }

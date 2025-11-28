@@ -3,7 +3,9 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useStripe, useElements, CardElement } from "@stripe/react-stripe-js";
+import { Link } from "react-router-dom";
 import "./EventCard.css";
+import "./EventCardLink.css";
 import { toast } from "react-toastify";
 import EditEventModal from "./EditEventModal";
 import RegistrationModal from "./RegistrationModal";
@@ -22,6 +24,17 @@ const EVENT_TYPE_COLORS = {
 
 const capitalize = (str) =>
   str ? str.charAt(0).toUpperCase() + str.slice(1) : "";
+
+const CardWrapper = ({ isArchivedView, event, children, type }) => {
+  if (isArchivedView) {
+    return <div className="event-card-link">{children}</div>;
+  }
+  return (
+    <Link to={`/events/${type}/${event._id}`} className="event-card-link">
+      {children}
+    </Link>
+  );
+};
 
 const EventCard = ({
   event,
@@ -368,91 +381,105 @@ const EventCard = ({
     ["Start", "Location", "Price"].includes(d.label)
   );
 
+  const handleButtonClick = (e, action) => {
+    e.preventDefault();
+    e.stopPropagation();
+    action();
+  };
+
   return (
     <>
-      <div className="event-card" style={{ borderTopColor: color }}>
-        <div className="event-card-header">
-          <h3 className="event-title">{event.title}</h3>
-          {["student", "staff", "ta", "professor"].includes(userRole) && (
-            <button
-              className={`event-favorite-btn ${isFavorite ? "favorited" : ""}`}
-              onClick={handleToggleFavorite}
-            >
-              {isFavorite ? "★" : "☆"}
-            </button>
-          )}
-        </div>
-
-        <div className="event-card-body">
-          <div className="event-card-tag-container">
-            <span className="event-card-tag" style={{ backgroundColor: color }}>
-              {capitalize(type)}
-            </span>
-            <span className={`event-status-tag ${eventStatus}`}>
-              {capitalize(eventStatus)}
-            </span>
-          </div>
-          
-          <p className="event-description">{event.description}</p>
-
-          <div className="event-details">
-            {summaryDetails.map((d) => (
-              <div key={d.label} className="event-detail-item">
-                <span className="event-detail-label">{d.label}:</span>
-                <span className="event-detail-value">{d.value}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="event-card-footer">
-          <div className="event-actions">
-            {userRole === "events_office" && (
+      <CardWrapper isArchivedView={isArchivedView} event={event} type={type}>
+        <div className="event-card" style={{ borderTopColor: color }}>
+          <div className="event-card-header">
+            <h3 className="event-title">{event.title}</h3>
+            {["student", "staff", "ta", "professor"].includes(userRole) && (
               <button
-                className="btn-edit"
-                onClick={() => setIsEditModalOpen(true)}
-                disabled={!isEditable}
+                className={`event-favorite-btn ${isFavorite ? "favorited" : ""}`}
+                onClick={(e) => handleButtonClick(e, handleToggleFavorite)}
               >
-                Edit
+                {isFavorite ? "★" : "☆"}
               </button>
             )}
+          </div>
 
-            {(userRole === "admin" || userRole === "events_office") && (
-              <button className="btn-delete" onClick={handleDelete}>
-                Delete
-              </button>
-            )}
+          <div className="event-card-body">
+            <div className="event-card-tag-container">
+              <span className="event-card-tag" style={{ backgroundColor: color }}>
+                {capitalize(type)}
+              </span>
+              <span className={`event-status-tag ${eventStatus}`}>
+                {capitalize(eventStatus)}
+              </span>
+            </div>
+            
+            <p className="event-description">{event.description}</p>
 
-            {userRole === "events_office" &&
-              eventStatus === "passed" &&
-              !isArchivedView && (
-                <button className="btn-archive" onClick={handleArchive}>
-                  Archive
-                </button>
-              )}
+            <div className="event-details">
+              {summaryDetails.map((d) => (
+                <div key={d.label} className="event-detail-item">
+                  <span className="event-detail-label">{d.label}:</span>
+                  <span className="event-detail-value">{d.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
 
-            {userRole === "events_office" &&
-              event.type !== "conference" &&
-              onExport && (
+          <div className="event-card-footer">
+            <div className="event-actions">
+              {userRole === "events_office" && (
                 <button
-                  className="btn-export"
-                  onClick={() => onExport(event._id, event.title)}
+                  className="btn-edit"
+                  onClick={(e) => handleButtonClick(e, () => setIsEditModalOpen(true))}
+                  disabled={!isEditable}
                 >
-                  Export
+                  Edit
                 </button>
               )}
 
-            {canRegister && (
-              <button
-                className="btn-register"
-                onClick={() => setIsRegisterModalOpen(true)}
-              >
-                Register
-              </button>
-            )}
+              {(userRole === "admin" || userRole === "events_office") && (
+                <button
+                  className="btn-delete"
+                  onClick={(e) => handleButtonClick(e, handleDelete)}
+                >
+                  Delete
+                </button>
+              )}
+
+              {userRole === "events_office" &&
+                eventStatus === "passed" &&
+                !isArchivedView && (
+                  <button
+                    className="btn-archive"
+                    onClick={(e) => handleButtonClick(e, handleArchive)}
+                  >
+                    Archive
+                  </button>
+                )}
+
+              {userRole === "events_office" &&
+                event.type !== "conference" &&
+                onExport && (
+                  <button
+                    className="btn-export"
+                    onClick={(e) => handleButtonClick(e, () => onExport(event._id, event.title))}
+                  >
+                    Export
+                  </button>
+                )}
+
+              {canRegister && (
+                <button
+                  className="btn-register"
+                  onClick={(e) => handleButtonClick(e, () => setIsRegisterModalOpen(true))}
+                >
+                  Register
+                </button>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </CardWrapper>
 
       {/* Modals */}
       {isEditModalOpen && (

@@ -95,7 +95,7 @@ export async function getBazaarById(req, res) {
   try {
     const bazaar = await Event.findOne({ _id: req.params.id, type: 'bazaar' });
     if (!bazaar) return res.status(404).json({ message: 'Cannot find this bazaar :c' });
-    res.status(200).json(bazaar);
+    res.status(200).json({ data: bazaar });
   } catch (error) {
     res.status(500).json({ message: 'Server error :P', error: error.message });
   }

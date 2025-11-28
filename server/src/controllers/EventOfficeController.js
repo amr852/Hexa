@@ -222,6 +222,29 @@ export const getArchivedEvents = async (req, res, next) => {
     next(error);
   }
 };
+
+/**
+ * @desc    Get a single event by its ID (generic)
+ * @route   GET /api/events-office/events/:id
+ * @access  Public
+ */
+export async function getEventById(req, res, next) {
+  try {
+    const { id } = req.params;
+    const event = await Event.findById(id).populate('organizer', 'firstName lastName');
+
+    if (!event) {
+      return res.status(404).json({ message: "Event not found." });
+    }
+
+    // Standardized response
+    res.status(200).json({ data: event });
+
+  } catch (err) {
+    next(err);
+  }
+}
+
 // In EventOfficeController.js - ADD THIS NEW FUNCTION
 
 export async function getPendingVendorApplications(req, res) {

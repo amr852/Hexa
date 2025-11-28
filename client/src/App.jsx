@@ -48,6 +48,7 @@ import AllVendors from "./Pages/Event/AllVendors.jsx";
 
 // Events (from Main)
 import Events from "./Pages/Event/Events.jsx";
+import EventDetailPage from "./Pages/Event/EventDetailPage.jsx";
 import CreateEventPage from "./Pages/Event/CreateEventPage.jsx";
 import ManageVendorApplications from "./Pages/Event/ManageVendorApplications.jsx";
 import ManageWorkshops from "./Pages/Event/ManageWorkshops.jsx";
@@ -179,6 +180,7 @@ function App() {
         {/* --- SHARED GUC MEMBER ROUTES --- */}
         {/* (Links from Professor Sidebar will point here) */}
         <Route path="/events" element={<GucMemberRoute><Events /></GucMemberRoute>} />
+        <Route path="/events/:type/:id" element={<GucMemberRoute><EventDetailPage /></GucMemberRoute>} />
         <Route path="/my-registrations" element={<GucMemberRoute><MyRegistrations /></GucMemberRoute>} />
         <Route path="/my-favorites" element={<GucMemberRoute><MyFavorites /></GucMemberRoute>} />
         <Route path="/loyalty-program/partners" element={<LoyaltyPartnersRoute><LoyaltyProgramPartners /></LoyaltyPartnersRoute>} />
