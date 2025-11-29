@@ -4,7 +4,6 @@ import { createPortal } from "react-dom";
 import axios from "axios";
 // Import Sidebar and Wallet
 import Sidebar from "../../components/Sidebar";
-import ConfirmModal from '../../components/ConfirmModal';
 import WalletModal from "../../components/WalletModal";
 
 import "./GymSession.css"; 
@@ -148,41 +147,6 @@ function GymSession() {
   const [successMessage, setSuccessMessage] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [editingSession, setEditingSession] = useState(null);
-  // Confirm modal state
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [confirmTitle, setConfirmTitle] = useState('');
-  const [confirmMessage, setConfirmMessage] = useState('');
-  const [confirmCallback, setConfirmCallback] = useState(null);
-  const [confirmType, setConfirmType] = useState('danger');
-  const [confirmText, setConfirmText] = useState('Confirm');
-  const [cancelText, setCancelText] = useState('Cancel');
-
-  const openConfirmModal = (title, message, callback, type = 'danger', confirmText = 'Confirm', cancelText = 'Cancel') => {
-    setConfirmTitle(title);
-    setConfirmMessage(message);
-    setConfirmCallback(() => callback);
-    setConfirmType(type);
-    setConfirmText(confirmText);
-    setCancelText(cancelText);
-    setShowConfirmModal(true);
-  };
-
-  const closeConfirmModal = () => {
-    setShowConfirmModal(false);
-    setConfirmCallback(null);
-  };
-
-  const handleConfirmModal = async () => {
-    try {
-      if (confirmCallback) await confirmCallback();
-    } catch (err) {
-      console.error('Confirm action error', err);
-      setError(err.message || 'Action failed.');
-    } finally {
-      closeConfirmModal();
-      fetchSessions();
-    }
-  };
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterMonth, setFilterMonth] = useState("all");
   const [viewMode, setViewMode] = useState("list");
@@ -325,25 +289,23 @@ function GymSession() {
   };
 
   const cancelSession = async (id) => {
-    const doCancel = async () => {
+    if (window.confirm("Are you sure you want to cancel this session?")) {
       try {
         await axios.put(`${API_BASE_URL}/${id}`, { status: "cancelled" }, { headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` } });
         setSuccessMessage("Session cancelled successfully");
         fetchSessions();
       } catch (err) { setError("Error cancelling session."); }
-    };
-    openConfirmModal('Cancel Session', 'Are you sure you want to cancel this session?', doCancel, 'danger', 'Cancel', 'Back');
+    }
   };
 
   const deleteSession = async (id) => {
-    const doDelete = async () => {
+    if (window.confirm("Are you sure you want to delete this session permanently?")) {
       try {
         await axios.delete(`${API_BASE_URL}/${id}`, { headers: { Authorization: `Bearer ${token}` } });
         setSuccessMessage("Session deleted successfully");
         fetchSessions();
       } catch (err) { setError("Error deleting session."); }
-    };
-    openConfirmModal('Delete Session', 'Are you sure you want to delete this session permanently?', doDelete, 'danger', 'Delete', 'Back');
+    }
   };
 
   const handleEditClick = (session) => {
@@ -662,16 +624,6 @@ function GymSession() {
             setFormData={setFormData}
             onSubmit={editingSession ? handleUpdate : handleCreate}
             isEditing={!!editingSession}
-        />
-        <ConfirmModal
-          isOpen={showConfirmModal}
-          onClose={closeConfirmModal}
-          onConfirm={handleConfirmModal}
-          title={confirmTitle}
-          message={confirmMessage}
-          confirmText={confirmText}
-          cancelText={cancelText}
-          type={confirmType}
         />
 
         {canHaveWallet && (
