@@ -692,6 +692,30 @@
   color: #0a192f;
 }
 
+/* --- NEW: Styles for new card content --- */
+.eo-event-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-bottom: 0.75rem;
+  font-weight: 500;
+}
+
+.eo-event-subtitle svg {
+  color: var(--accent);
+}
+
+.eo-event-type-badge.status-pending {
+  background: rgba(245, 158, 11, 0.15); /* Amber color */
+  color: #f59e0b;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+/* --- End of new styles --- */
+
 /* Loading, Error, Empty States */
 .eo-loading-state {
   color: #a8b2d1;

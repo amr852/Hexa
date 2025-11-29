@@ -15,6 +15,7 @@ import {
   Buildings,
   ChalkboardTeacher,
   ArchiveBox,
+  Clock,
   Users as UsersIcon,
 } from "phosphor-react";
 
@@ -47,6 +48,12 @@ function EventsOfficeDashboard() {
   const [allEvents, setAllEvents] = useState([]);
   const [loadingEvents, setLoadingEvents] = useState(true);
   const [errorEvents, setErrorEvents] = useState(null);
+
+  // --- NEW: State for pending items ---
+  const [pendingWorkshops, setPendingWorkshops] = useState([]);
+  const [loadingWorkshops, setLoadingWorkshops] = useState(true);
+  const [pendingVendorApps, setPendingVendorApps] = useState([]);
+  const [loadingVendorApps, setLoadingVendorApps] = useState(true);
 
   const token = localStorage.getItem("token");
 
@@ -189,6 +196,47 @@ function EventsOfficeDashboard() {
     }
   }, [token]);
 
+  // --- NEW: Fetch pending workshops ---
+  const fetchPendingWorkshops = useCallback(async () => {
+    setLoadingWorkshops(true);
+    try {
+      const res = await axios.get("http://localhost:3000/api/events-office/workshops", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const pending = (res.data.data || [])
+        .filter((w) => w.status === "pending")
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      setPendingWorkshops(pending);
+    } catch (err) {
+      console.error("fetchPendingWorkshops:", err);
+      // Not setting a global error, just logging it.
+    } finally {
+      setLoadingWorkshops(false);
+    }
+  }, [token]);
+
+  // --- NEW: Fetch pending vendor applications ---
+  const fetchPendingVendorApps = useCallback(async () => {
+    setLoadingVendorApps(true);
+    try {
+      const res = await axios.get(
+        "http://localhost:3000/api/events-office/vendor-applications",
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      const pending = (res.data.applications || [])
+        .filter((app) => app.status === "pending")
+        .sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt));
+      setPendingVendorApps(pending);
+    } catch (err) {
+      console.error("fetchPendingVendorApps:", err);
+      // Not setting a global error, just logging it.
+    } finally {
+      setLoadingVendorApps(false);
+    }
+  }, [token]);
+
   // Initial data fetch
   useEffect(() => {
     if (!token) {
@@ -196,11 +244,13 @@ function EventsOfficeDashboard() {
       return;
     }
     fetchAllEvents();
+    fetchPendingWorkshops();
+    fetchPendingVendorApps();
     fetchNotifications();
 
     const interval = setInterval(fetchNotifications, 60000);
     return () => clearInterval(interval);
-  }, [fetchAllEvents, token, navigate, fetchNotifications]);
+  }, [fetchAllEvents, fetchPendingWorkshops, fetchPendingVendorApps, token, navigate, fetchNotifications]);
 
   // Modal scroll lock
   useEffect(() => {
@@ -497,6 +547,108 @@ function EventsOfficeDashboard() {
 
                   <div className="eo-event-card-footer">
                     <button className="eo-event-learn-btn">Learn More</button>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+        </section>
+
+        {/* --- NEW: Pending Workshop Requests Section --- */}
+        <section className="eo-events-section">
+          <div className="eo-section-header-modern">
+            <h2>
+              <ChalkboardTeacher size={28} weight="duotone" />
+              Pending Workshop Requests
+            </h2>
+            <button
+              className="eo-view-all-btn"
+              onClick={() => navigate("/events-office/workshops")}
+            >
+              Manage All →
+            </button>
+          </div>
+
+          <div className="eo-cards-grid">
+            {loadingWorkshops ? (
+              <div className="eo-loading-state">Loading workshop requests...</div>
+            ) : pendingWorkshops.length === 0 ? (
+              <div className="eo-empty-state">No pending workshop requests.</div>
+            ) : (
+              pendingWorkshops.slice(0, 4).map((ws) => (
+                <article
+                  className="eo-event-card-modern"
+                  key={ws._id}
+                  onClick={() => navigate("/events-office/workshops")}
+                >
+                  <div className="eo-event-type-badge status-pending">
+                    <Clock size={12} weight="bold" />
+                    <span>Pending</span>
+                  </div>
+
+                  <h3 className="eo-event-card-title">{ws.title}</h3>
+
+                  <div className="eo-event-subtitle">
+                    <UsersIcon size={16} weight="duotone" />
+                    <span>
+                      {ws.organizer
+                        ? `${ws.organizer.firstName} ${ws.organizer.lastName}`
+                        : "Unknown Professor"}
+                    </span>
+                  </div>
+
+                  <div className="eo-event-date">
+                    <Calendar size={16} weight="duotone" />
+                    <span>{formatDate(ws.startDate)}</span>
+                  </div>
+
+                  <div className="eo-event-card-footer">
+                    <button className="eo-event-learn-btn">Review Request</button>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+        </section>
+
+        {/* --- NEW: Pending Vendor Applications Section --- */}
+        <section className="eo-events-section">
+          <div className="eo-section-header-modern">
+            <h2>
+              <Storefront size={28} weight="duotone" />
+              Pending Vendor Applications
+            </h2>
+            <button
+              className="eo-view-all-btn"
+              onClick={() => navigate("/events-office/vendor-applications")}
+            >
+              Manage All →
+            </button>
+          </div>
+
+          <div className="eo-cards-grid">
+            {loadingVendorApps ? (
+              <div className="eo-loading-state">Loading vendor applications...</div>
+            ) : pendingVendorApps.length === 0 ? (
+              <div className="eo-empty-state">No pending vendor applications.</div>
+            ) : (
+              pendingVendorApps.slice(0, 4).map((app) => (
+                <article
+                  className="eo-event-card-modern"
+                  key={app._id}
+                  onClick={() => navigate("/events-office/vendor-applications")}
+                >
+                  <div className="eo-event-type-badge">{app.applicationType}</div>
+
+                  <h3 className="eo-event-card-title">{app.vendor?.vendorProfile?.companyName || "Unnamed Vendor"}</h3>
+
+                  <div className="eo-event-date">
+                    <Calendar size={16} weight="duotone" />
+                    <span>Applied on: {formatDate(app.appliedAt)}</span>
+                  </div>
+
+                  <div className="eo-event-card-footer">
+                    <button className="eo-event-learn-btn">Review Application</button>
                   </div>
                 </article>
               ))
