@@ -3,7 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { 
   X, Users, House, User, Gear, SignOut, ChartBar, FileText, CalendarBlank, Bell,
   Activity, CalendarCheck, Storefront, Buildings, UsersThree, Gift, Handshake,
-  Users as UsersIcon, ChalkboardTeacher, ArchiveBox
+  Users as UsersIcon, ChalkboardTeacher, ArchiveBox, PaperPlaneTilt,List,  CheckSquare,
+  Upload,
+  ListChecks,
+  IdentificationCard,
+  Wallet,
+  DownloadSimple,
+  Info,
 } from "phosphor-react";
 import "./Sidebar.css";
 
@@ -108,6 +114,17 @@ const DEFAULT_MENU_CONFIGS = {
     { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
     { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
   ],
+  vendor:[
+      { label: "Dashboard", icon: Storefront, viewId: "dashboard", path:"/vendor-dashboard" },
+      { type: "divider" },
+      { label: "Apply to Bazaar", icon: PaperPlaneTilt, viewId: "applyBazaar", path:"/vendor-dashboard" },
+      { label: "Apply for Booth", icon: PaperPlaneTilt, viewId: "applyBooth" },
+      { type: "divider" },
+      { label: "Upcoming Bazaars", icon: List, viewId: "viewUpcomingBazaars" },
+      { label: "Upcoming Participations", icon: CheckSquare, viewId: "viewAccepted" },
+      { label: "My Requests", icon: ListChecks, viewId: "viewRequests" },
+      { label: "Loyalty Program", icon: Handshake, viewId: "loyaltyProgram" },
+    ]
 };
 
 const Sidebar = ({ 

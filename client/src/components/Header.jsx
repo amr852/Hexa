@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Bell, Wallet } from "phosphor-react"; // keep List out here, we dispatch event instead
+import { Bell, Wallet, Users, List } from "phosphor-react";
 import "./Header.css";
-import WalletModal from "./WalletModal"; // keep your existing modal component
+import Sidebar from "./Sidebar";
+import WalletModal from "./WalletModal";
 
 const Header = () => {
   const navigate = useNavigate();
@@ -13,17 +14,20 @@ const Header = () => {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false); // State for the new modal
-
-  const ALLOWED_ROLES_FOR_WALLET = ["student", "staff", "ta", "professor", "vendor"];
-  const canHaveWallet = user && ALLOWED_ROLES_FOR_WALLET.includes(user.role);
 
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [balance, setBalance] = useState(null);
 
-  // State for viewing images in a modal
-  const [isImageModalOpen, setIsImageModalOpen] = useState(false);
-  const [selectedImage, setSelectedImage] = useState(null);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [showSidebar, setShowSidebar] = useState(false);
+
+  const notificationRef = useRef(null);
+  const avatarRef = useRef(null);
+  const profileMenuRef = useRef(null);
+
+  const ALLOWED_ROLES_FOR_WALLET = ["student", "staff", "ta", "professor", "vendor"];
+  const canHaveWallet = user && ALLOWED_ROLES_FOR_WALLET.includes(user.role);
 
   const fetchNotifications = useCallback(async () => {
     if (!token) return;
@@ -38,12 +42,6 @@ const Header = () => {
     }
   }, [token]);
 
-  useEffect(() => {
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 60000);
-    return () => clearInterval(interval);
-  }, [fetchNotifications]);
-
   const fetchBalance = useCallback(async () => {
     if (!token) return;
     try {
@@ -57,31 +55,46 @@ const Header = () => {
   }, [token]);
 
   useEffect(() => {
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 60000);
+    return () => clearInterval(interval);
+  }, [fetchNotifications]);
+
+  useEffect(() => {
     if (canHaveWallet) fetchBalance();
   }, [fetchBalance, canHaveWallet]);
 
+  // Close dropdowns when clicking outside
   useEffect(() => {
-    const handleWalletUpdateEvent = () => fetchBalance();
-    window.addEventListener("walletUpdate", handleWalletUpdateEvent);
-    return () => window.removeEventListener("walletUpdate", handleWalletUpdateEvent);
-  }, [fetchBalance]);
-
-  const handleNotificationClick = async (notification) => {
-    if (notification.data?.link) navigate(notification.data.link);
-    if (!notification.read) {
-      try {
-        await axios.put(
-          `http://localhost:3000/api/notifications/${notification._id}/read`,
-          {},
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        fetchNotifications();
-      } catch (error) {
-        console.error("Failed to mark notification read:", error);
+    const handleClickOutside = (event) => {
+      // Close notification dropdown
+      if (
+        isDropdownOpen &&
+        notificationRef.current &&
+        !notificationRef.current.contains(event.target)
+      ) {
+        setIsDropdownOpen(false);
       }
-    }
-    setIsDropdownOpen(false);
-  };
+
+      // Close profile menu
+      if (
+        isProfileMenuOpen &&
+        avatarRef.current &&
+        !avatarRef.current.contains(event.target) &&
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(event.target)
+      ) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isDropdownOpen, isProfileMenuOpen]);
+
+  const openSidebar = () => setShowSidebar(true);
 
   const handleMarkAllAsRead = async () => {
     try {
@@ -91,9 +104,24 @@ const Header = () => {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       fetchNotifications();
-    } catch (error) {
-      console.error("Failed to mark all read:", error);
+    } catch (err) {
+      console.error(err);
     }
+  };
+
+  const handleNotificationClick = async (notif) => {
+    if (notif.data?.link) navigate(notif.data.link);
+
+    if (!notif.isRead) {
+      await axios.put(
+        `http://localhost:3000/api/notifications/${notif._id}/read`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      fetchNotifications();
+    }
+
+    setIsDropdownOpen(false);
   };
 
   const handleLogout = () => {
@@ -102,59 +130,43 @@ const Header = () => {
     navigate("/login");
   };
 
-  // Handlers for the image viewer modal
-  const handleViewImage = (imageUrl) => {
-    setSelectedImage(imageUrl);
-    setIsImageModalOpen(true);
-  };
-
   if (!user) return null;
 
-  const userName =
-    user?.role === "vendor"
-      ? user?.vendorProfile?.companyName || "Vendor"
-      : user?.firstName
-      ? `${user.firstName} ${user.lastName || ""}`.trim()
-      : user?.email || "User";
-
-  // Sidebar toggle: dispatch a global event which pages can listen to.
-  const toggleSidebar = () => {
-    window.dispatchEvent(new CustomEvent("toggleSidebar"));
-  };
+  const userDisplayName =
+    user?.vendorProfile?.companyName ||
+    `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
+    user.email;
 
   return (
     <>
-      <header className="app-header">
-        <div className="header-left">
-          <button
-            className="sidebar-toggle-btn"
-            aria-label="Toggle navigation"
-            onClick={toggleSidebar}
-          >
-            {/* three-line icon visually */}
-            <svg width="20" height="14" viewBox="0 0 20 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect y="0" width="20" height="2" rx="1" fill="currentColor" />
-              <rect y="6" width="20" height="2" rx="1" fill="currentColor" />
-              <rect y="12" width="20" height="2" rx="1" fill="currentColor" />
-            </svg>
-          </button>
+      {/* =========================
+          NEW HEADER EXACT MATCH
+      ========================== */}
+      <header className="pd-topbar">
+        {/* --- Left: Sidebar button --- */}
+        <button
+          className="pd-iconbtn"
+          onClick={openSidebar}
+          aria-label="Open menu"
+        >
+          <List size={22} weight="bold" />
+        </button>
 
-          <div className="user-info">
-            <p>
-              Welcome, <strong>{userName}</strong> <span className="user-role">({user?.role})</span>
-            </p>
-          </div>
-        </div>
-
-        <div className="header-right">
-          <div className="notification-container">
+        {/* --- Right section --- */}
+        <div className="pd-topbar-right">
+          {/* ------------------------
+              Notifications
+          ------------------------- */}
+          <div className="notification-container" ref={notificationRef}>
             <button
               className="notification-bell"
               aria-label="Notifications"
               onClick={() => setIsDropdownOpen((s) => !s)}
             >
               <Bell size={20} />
-              {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+              {unreadCount > 0 && (
+                <span className="notification-badge">{unreadCount}</span>
+              )}
             </button>
 
             {isDropdownOpen && (
@@ -167,18 +179,19 @@ const Header = () => {
                     </button>
                   )}
                 </div>
+
                 <div className="dropdown-body">
                   {notifications.length > 0 ? (
-                    notifications.map((notif) => (
+                    notifications.map((n) => (
                       <div
-                        key={notif._id}
-                        className={`notification-item ${notif.read ? "read" : "unread"}`}
-                        onClick={() => handleNotificationClick(notif)}
+                        key={n._id}
+                        className={`notif-item ${n.isRead ? "notif-read" : "notif-unread"}`}
+                        onClick={() => handleNotificationClick(n)}
                       >
-                        <p className="notification-title">{notif.title}</p>
-                        <p className="notification-message">{notif.message}</p>
+                        <p className="notification-title">{n.title}</p>
+                        <p className="notification-message">{n.message}</p>
                         <span className="notification-time">
-                          {new Date(notif.createdAt).toLocaleString()}
+                          {new Date(n.createdAt).toLocaleString()}
                         </span>
                       </div>
                     ))
@@ -190,80 +203,110 @@ const Header = () => {
             )}
           </div>
 
+          {/* ------------------------
+              Wallet button
+          ------------------------- */}
           {canHaveWallet && (
-            <button className="wallet-display" onClick={() => setIsWalletModalOpen(true)}>
+            <button
+              className="wallet-display"
+              onClick={() => setIsWalletModalOpen(true)}
+            >
               <Wallet size={18} weight="duotone" />
               <span>{balance !== null ? `EGP ${balance.toFixed(2)}` : "Loading..."}</span>
             </button>
           )}
 
-          <button className="logout-button" onClick={handleLogout}>
-            Logout
-          </button>
+          {/* ------------------------
+              Profile avatar
+          ------------------------- */}
+          <div style={{ position: "relative" }}>
+            <button
+              className="pd-avatar"
+              aria-label="Open profile menu"
+              ref={avatarRef}
+              onClick={() => setIsProfileMenuOpen((v) => !v)}
+            >
+              <Users size={20} weight="duotone" />
+            </button>
+
+            {isProfileMenuOpen && (
+              <div className="pd-profile-menu" ref={profileMenuRef}>
+                <div className="pd-profile-menu-header">
+                  <p>Signed in as</p>
+                  <strong>{userDisplayName}</strong>
+                </div>
+
+                <button
+                  className="pd-profile-link"
+                  onClick={() => {
+                    setIsProfileModalOpen(true);
+                    setIsProfileMenuOpen(false);
+                  }}
+                >
+                  View Profile
+                </button>
+
+                <button className="pd-logout-btn" onClick={handleLogout}>
+                  Log Out
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
-      {canHaveWallet && (
-        <WalletModal
-          isOpen={isWalletModalOpen}
-          onClose={() => setIsWalletModalOpen(false)}
-          onWalletUpdate={() => window.dispatchEvent(new Event("walletUpdate"))}
-        />
-      )}
+      {/* Wallet Modal */}
+      <WalletModal
+        isOpen={canHaveWallet && isWalletModalOpen}
+        onClose={() => setIsWalletModalOpen(false)}
+        onWalletUpdate={() => window.dispatchEvent(new Event("walletUpdate"))}
+      />
 
-      {/* --- NEW: Profile Modal (Not connected) --- */}
+      {/* Profile Modal */}
       {isProfileModalOpen && (
         <div className="profile-modal-overlay" onClick={() => setIsProfileModalOpen(false)}>
           <div className="profile-modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="profile-modal-header">
               <h3>User Profile</h3>
-              <button className="profile-modal-close" onClick={() => setIsProfileModalOpen(false)}>&times;</button>
+              <button
+                className="profile-modal-close"
+                onClick={() => setIsProfileModalOpen(false)}
+              >
+                ×
+              </button>
             </div>
+
             <div className="profile-modal-body">
-              <div className="profile-details-section">
-                <div className="profile-detail-item">
-                  <span>Name</span>
-                  <strong>{userName}</strong>
-                </div>
-                <div className="profile-detail-item">
-                  <span>Email</span>
-                  <strong>{user.email}</strong>
-                </div>
-                <div className="profile-detail-item">
-                  <span>Role</span>
-                  <strong className="profile-role-badge">{user.role}</strong>
-                </div>
+              <div className="profile-detail-item">
+                <span>Name</span>
+                <strong>{userDisplayName}</strong>
               </div>
 
-              {user.role === 'vendor' && user.vendorProfile && (
-                <div className="vendor-docs-section">
-                  <h4>Vendor Documents</h4>
-                  <div className="vendor-docs-grid">
-                    <div className="vendor-doc-item" onClick={() => handleViewImage(user.vendorProfile.logo)}>
-                      <img src={user.vendorProfile.logo} alt="Company Logo" />
-                      <p>Company Logo</p>
-                    </div>
-                    <div className="vendor-doc-item" onClick={() => handleViewImage(user.vendorProfile.taxCard)}>
-                      <img src={user.vendorProfile.taxCard} alt="Tax Card" />
-                      <p>Tax Card</p>
-                    </div>
-                  </div>
-                </div>
-              )}
+              <div className="profile-detail-item">
+                <span>Email</span>
+                <strong>{user.email}</strong>
+              </div>
+
+              <div className="profile-detail-item">
+                <span>Role</span>
+                <strong>{user.role}</strong>
+              </div>
             </div>
+
             <div className="profile-modal-footer">
-              <button className="logout-button" onClick={handleLogout}>Logout</button>
+              <button className="pd-logout-btn" onClick={handleLogout}>
+                Log Out
+              </button>
             </div>
           </div>
         </div>
       )}
-
-      {/* Re-using the image viewer modal logic */}
-      {isImageModalOpen && (
-        <div className="image-modal-overlay" onClick={() => setIsImageModalOpen(false)}>
-          <img src={selectedImage} alt="Full view" className="modal-image-full" />
-        </div>
-      )}
+      
+      <Sidebar
+        isOpen={showSidebar}
+        onClose={() => setShowSidebar(false)}
+        role={user?.role || "student"}
+      />
     </>
   );
 };

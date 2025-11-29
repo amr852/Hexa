@@ -1,7 +1,7 @@
-/* Header.css - translucent, fixed, compact header matching the hero */
-
-/* base */
-.app-header {
+/* ----------------------------------------------------------
+   HEADER BASE
+---------------------------------------------------------- */
+.pd-topbar {
   position: fixed;
   top: 0;
   left: 0;
@@ -13,7 +13,6 @@
   padding: 0.7rem 1.5rem;
   font-family: "Poppins", sans-serif;
 
-  /* translucent so hero shows through; not a dark bar */
   background: rgba(10, 25, 47, 0.28);
   backdrop-filter: blur(6px) saturate(120%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.03);
@@ -21,22 +20,16 @@
   gap: 1rem;
 }
 
-/* left / right containers */
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  min-width: 0;
-}
-
-.header-right {
+.pd-topbar-right {
   display: flex;
   align-items: center;
   gap: 0.85rem;
 }
 
-/* sidebar toggle button (flush left) */
-.sidebar-toggle-btn {
+/* ----------------------------------------------------------
+   SIDEBAR BUTTON
+---------------------------------------------------------- */
+.pd-iconbtn {
   display: inline-grid;
   place-items: center;
   padding: 0.5rem;
@@ -48,24 +41,18 @@
   transition: transform 0.14s ease, background 0.14s ease;
 }
 
-.sidebar-toggle-btn:hover {
+.pd-iconbtn:hover {
   transform: translateY(-3px);
   background: rgba(100, 255, 218, 0.04);
 }
 
-/* user info */
-.user-info p {
-  margin: 0;
-  color: #cbd5e1;
-  font-size: 0.95rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* ----------------------------------------------------------
+   NOTIFICATIONS
+---------------------------------------------------------- */
+.notification-container {
+  position: relative;
 }
-.user-info strong { color: #f8fafc; font-weight: 700; }
-.user-role { color: #9fb3c9; font-weight: 500; margin-left: 0.25rem; }
 
-/* notification */
 .notification-bell {
   position: relative;
   padding: 0.45rem;
@@ -75,7 +62,10 @@
   color: #64ffda;
   cursor: pointer;
 }
-.notification-bell:hover { background: rgba(255,255,255,0.02); }
+
+.notification-bell:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
 
 .notification-badge {
   position: absolute;
@@ -89,12 +79,15 @@
   font-weight: 700;
 }
 
-/* dropdown */
+/* ----------------------------------------------------------
+   DROPDOWN
+---------------------------------------------------------- */
 .notification-dropdown {
   position: absolute;
   right: 0;
   top: calc(100% + 8px);
   width: 340px;
+
   background: rgba(17, 34, 64, 0.98);
   border: 1px solid rgba(100, 255, 218, 0.08);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
@@ -103,38 +96,86 @@
   z-index: 300;
 }
 
-.notification-dropdown .dropdown-header {
+.dropdown-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 0.85rem 1rem;
-  border-bottom: 1px solid rgba(255,255,255,0.02);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
-.notification-dropdown h3 { margin: 0; font-size: 1rem; color: #f8fafc; }
-.mark-all-read { background: transparent; border: none; color: #64ffda; cursor: pointer; }
 
-.notification-dropdown .dropdown-body {
+.dropdown-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: #f8fafc;
+}
+
+.mark-all-read {
+  background: transparent;
+  border: none;
+  color: #64ffda;
+  cursor: pointer;
+}
+
+.dropdown-body {
   max-height: 320px;
   overflow-y: auto;
   padding: 0.6rem;
 }
 
-/* notification item */
-.notification-item {
-  padding: 0.6rem;
-  border-radius: 8px;
+/* ----------------------------------------------------------
+   NOTIFICATION ITEM — READ / UNREAD
+---------------------------------------------------------- */
+
+/* Base */
+.notif-item {
+  padding: 0.75rem;
+  border-radius: 10px;
   cursor: pointer;
-  margin-bottom: 0.45rem;
-  background: transparent;
+  margin-bottom: 0.55rem;
+  transition: filter 0.12s ease, background 0.12s ease;
 }
-.notification-item.unread { background: rgba(100, 255, 218, 0.03); }
-.notification-item:hover { background: rgba(100, 255, 218, 0.04); }
 
-.notification-title { color: #f8fafc; font-weight: 700; margin: 0 0 0.15rem 0; }
-.notification-message { color: #a8b2d1; margin: 0; font-size: 0.9rem; }
-.notification-time { color: #8fa3bd; font-size: 0.75rem; display: block; margin-top: 0.35rem; }
+/* UNREAD — highlighted */
+.notif-unread {
+  background: rgba(239, 68, 68, 0.15);
+  border-left: 4px solid #ef4444;
+}
 
-/* wallet display */
+/* READ — normal */
+.notif-read {
+  background: rgba(255,255,255,0.03);
+  border-left: 4px solid transparent;
+}
+
+/* Hover SHOULD NOT break the read/unread colors */
+.notif-item:hover {
+  filter: brightness(1.15);
+}
+
+/* Text inside item */
+.notification-title {
+  color: #f8fafc;
+  font-weight: 700;
+  margin: 0 0 0.15rem 0;
+}
+
+.notification-message {
+  color: #a8b2d1;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.notification-time {
+  color: #8fa3bd;
+  font-size: 0.75rem;
+  display: block;
+  margin-top: 0.35rem;
+}
+
+/* ----------------------------------------------------------
+   WALLET BUTTON
+---------------------------------------------------------- */
 .wallet-display {
   display: flex;
   gap: 0.5rem;
@@ -147,26 +188,15 @@
   cursor: pointer;
   font-weight: 600;
 }
-.wallet-display:hover { box-shadow: 0 6px 18px rgba(100,255,218,0.06); }
 
-/* logout */
-.logout-button {
-  padding: 0.45rem 0.85rem;
-  border-radius: 8px;
-  background: #e74c3c;
-  color: white;
-  border: none;
-  cursor: pointer;
-  font-weight: 600;
-}
-.logout-button:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(231,76,60,0.18); }
-
-/* profile avatar & dropdown */
-.profile-menu-container {
-  position: relative;
+.wallet-display:hover {
+  box-shadow: 0 6px 18px rgba(100,255,218,0.06);
 }
 
-.profile-avatar-btn {
+/* ----------------------------------------------------------
+   PROFILE AVATAR & DROPDOWN
+---------------------------------------------------------- */
+.pd-avatar {
   display: inline-grid;
   place-items: center;
   padding: 0.5rem;
@@ -177,28 +207,37 @@
   cursor: pointer;
   transition: transform 0.14s ease, background 0.14s ease;
 }
-.profile-avatar-btn:hover {
+
+.pd-avatar:hover {
   transform: translateY(-3px);
   background: rgba(100, 255, 218, 0.04);
 }
 
-/* responsive */
-@media (max-width: 980px) {
-  .user-info { display: none; } /* keep header compact on mobile */
-  .notification-dropdown { right: 6px; width: 92vw; left: auto; }
+.pd-profile-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+
+  width: 260px;
+  background: rgba(10, 25, 47, 0.98);
+  border: 1px solid rgba(100, 255, 218, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  z-index: 999;
 }
 
-/* --- NEW: Profile Modal Styles --- */
+/* ----------------------------------------------------------
+   PROFILE MODAL & IMAGE MODAL
+---------------------------------------------------------- */
 .profile-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0,0,0,0.6);
   backdrop-filter: blur(5px);
   z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: fadeIn 0.3s ease;
 }
 
 .profile-modal-content {
@@ -207,127 +246,21 @@
   border-radius: 16px;
   width: 90%;
   max-width: 550px;
-  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
-  animation: slideUp 0.4s ease-out;
 }
 
-.profile-modal-header {
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid rgba(100, 255, 218, 0.1);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.profile-modal-header h3 {
-  margin: 0;
-  color: #64ffda;
-  font-size: 1.2rem;
-}
-
-.profile-modal-close {
-  background: none;
-  border: none;
-  color: #a8b2d1;
-  font-size: 1.8rem;
-  cursor: pointer;
-}
-
-.profile-modal-body {
-  padding: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.profile-details-section {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.profile-detail-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: rgba(255, 255, 255, 0.02);
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-}
-
-.profile-detail-item span { color: #a8b2d1; }
-.profile-detail-item strong { color: #f8fafc; font-weight: 600; }
-.profile-role-badge {
-  background: rgba(100, 255, 218, 0.1);
-  color: #64ffda !important;
-  padding: 0.25rem 0.6rem;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  text-transform: capitalize;
-}
-
-.vendor-docs-section h4 {
-  color: #64ffda;
-  margin: 0 0 1rem 0;
-  font-size: 1.1rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid rgba(100, 255, 218, 0.1);
-}
-
-.vendor-docs-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
-.vendor-doc-item {
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(100, 255, 218, 0.1);
-  border-radius: 12px;
-  overflow: hidden;
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-.vendor-doc-item:hover { transform: translateY(-4px); }
-.vendor-doc-item img {
-  width: 100%;
-  height: 120px;
-  object-fit: cover;
-  background: #020617;
-}
-.vendor-doc-item p {
-  margin: 0;
-  padding: 0.75rem;
-  text-align: center;
-  font-weight: 600;
-  color: #a8b2d1;
-}
-
-.profile-modal-footer {
-  padding: 1rem 1.5rem;
-  border-top: 1px solid rgba(100, 255, 218, 0.1);
-  display: flex;
-  justify-content: flex-end;
-}
-
-/* --- Image Viewer Modal --- */
 .image-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.8);
+  background: rgba(0,0,0,0.8);
   backdrop-filter: blur(8px);
   z-index: 1100;
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
 }
+
 .modal-image-full {
   max-width: 90vw;
   max-height: 90vh;
   border-radius: 8px;
-  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
 }
-
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
