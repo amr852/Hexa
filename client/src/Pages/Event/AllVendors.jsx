@@ -9,13 +9,10 @@ import {
   X,
   List,
   Bell,
-  Wallet,
   Users,
 } from "phosphor-react";
 import "./AllVendors.css";
-import Sidebar from "../../components/Sidebar"; // Import Sidebar
-import WalletModal from "../../components/WalletModal";
-import { createPortal } from "react-dom";
+import Sidebar from "../../components/Sidebar";
 
 const AllVendors = () => {
   const [vendors, setVendors] = useState([]);
@@ -36,17 +33,14 @@ const AllVendors = () => {
 
   // --- State from VendorDashboard Header ---
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [balance, setBalance] = useState(null);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const canHaveWallet = user && ["student", "staff", "ta", "professor", "vendor", "events_office", "admin"].includes(user.role);
+  const [notifications, setNotifications] = useState([]); // State for notifications
+  const [unreadCount, setUnreadCount] = useState(0); // State for unread count
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false); // State for dropdown visibility
 
   // --- Refs for click-away handlers ---
   const profileMenuRef = useRef(null);
   const avatarRef = useRef(null);
-  const notificationRef = useRef(null);
+  const notificationRef = useRef(null); // Ref for notification dropdown
 
   const fetchAllVendors = useCallback(async () => {
     setLoading(true);
@@ -75,20 +69,7 @@ const AllVendors = () => {
   }, [fetchAllVendors]);
 
   // --- Handlers & Effects from Header ---
-  const fetchBalance = useCallback(async () => {
-    if (!canHaveWallet || !token) return;
-    try {
-      const { data } = await axios.get("http://localhost:3000/api/wallet", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setBalance(data.balance);
-    } catch (error) {
-      console.error("Failed to fetch wallet balance:", error);
-      setBalance(0);
-    }
-  }, [token, canHaveWallet]);
-
-  const fetchNotifications = useCallback(async () => {
+  const fetchNotifications = useCallback(async () => { // Function to fetch notifications
     if (!token) return;
     try {
       const res = await axios.get("http://localhost:3000/api/notifications", {
@@ -101,7 +82,7 @@ const AllVendors = () => {
     }
   }, [token]);
 
-  const handleNotificationClick = async (notification) => {
+  const handleNotificationClick = async (notification) => { // Handler for clicking a notification
     if (notification.data?.link) navigate(notification.data.link);
     if (!notification.read) {
       try {
@@ -118,7 +99,7 @@ const AllVendors = () => {
     setIsDropdownOpen(false);
   };
 
-  const handleMarkAllAsRead = async () => {
+  const handleMarkAllAsRead = async () => { // Handler to mark all notifications as read
     try {
       await axios.put(
         "http://localhost:3000/api/notifications/read-all",
@@ -138,23 +119,16 @@ const AllVendors = () => {
     navigate("/login");
   };
 
-  useEffect(() => {
+  useEffect(() => { // Effect to fetch notifications periodically
     fetchNotifications();
-    if (canHaveWallet) fetchBalance();
     const interval = setInterval(fetchNotifications, 60000);
     return () => clearInterval(interval);
-  }, [fetchNotifications, canHaveWallet, fetchBalance]);
-
-  useEffect(() => {
-    const handleWalletUpdateEvent = () => fetchBalance();
-    window.addEventListener("walletUpdate", handleWalletUpdateEvent);
-    return () => window.removeEventListener("walletUpdate", handleWalletUpdateEvent);
-  }, [fetchBalance]);
+  }, [fetchNotifications]);
 
   useEffect(() => {
     function handleClickOutside(event) {
       if (profileMenuRef.current && !profileMenuRef.current.contains(event.target) && avatarRef.current && !avatarRef.current.contains(event.target)) setIsProfileMenuOpen(false);
-      if (notificationRef.current && !notificationRef.current.contains(event.target)) setIsDropdownOpen(false);
+      if (notificationRef.current && !notificationRef.current.contains(event.target)) setIsDropdownOpen(false); // Close dropdown on outside click
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -223,6 +197,7 @@ const AllVendors = () => {
           <List size={22} weight="bold" />
         </button>
         <div className="pd-topbar-right">
+          {/* --- NEW: Notification Bell Section --- */}
           <div className="notification-container" ref={notificationRef}>
             <button className="notification-bell" aria-label="Notifications" onClick={() => setIsDropdownOpen((s) => !s)}>
               <Bell size={20} />
@@ -250,12 +225,6 @@ const AllVendors = () => {
               </div>
             )}
           </div>
-          {canHaveWallet && (
-            <button className="wallet-display" onClick={() => setIsWalletModalOpen(true)}>
-              <Wallet size={18} weight="duotone" />
-              <span>{balance !== null ? `EGP ${balance.toFixed(2)}` : "Loading..."}</span>
-            </button>
-          )}
           <div style={{ position: 'relative' }}>
             <button className="pd-avatar" aria-label="Open profile menu" ref={avatarRef} onClick={() => setIsProfileMenuOpen((p) => !p)}>
               <Users size={20} weight="duotone" />
@@ -425,15 +394,6 @@ const AllVendors = () => {
           </div>
         )}
       </main>
-
-      {/* --- Modals --- */}
-      {canHaveWallet && (
-        <WalletModal
-          isOpen={isWalletModalOpen}
-          onClose={() => setIsWalletModalOpen(false)}
-          onWalletUpdate={() => fetchBalance()}
-        />
-      )}
     </div>
   );
 };

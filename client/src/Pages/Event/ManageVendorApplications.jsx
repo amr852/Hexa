@@ -9,12 +9,10 @@ import {
   Image,
   List,
   Bell,
-  Wallet,
   Users,
 } from "phosphor-react";
 import "./ManageVendorApplications.css";
 import Sidebar from "../../components/Sidebar";
-import WalletModal from "../../components/WalletModal";
 
 const ManageVendorApplications = () => {
   const [applications, setApplications] = useState([]);
@@ -38,12 +36,9 @@ const ManageVendorApplications = () => {
 
   // --- State from Header ---
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [balance, setBalance] = useState(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const canHaveWallet = user && ["student", "staff", "ta", "professor", "vendor", "events_office", "admin"].includes(user.role);
 
   // --- Refs for click-away handlers ---
   const profileMenuRef = useRef(null);
@@ -78,19 +73,6 @@ const ManageVendorApplications = () => {
   }, [fetchPendingApplications]);
 
   // --- Handlers & Effects from Header ---
-  const fetchBalance = useCallback(async () => {
-    if (!canHaveWallet || !token) return;
-    try {
-      const { data } = await axios.get("http://localhost:3000/api/wallet", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setBalance(data.balance);
-    } catch (error) {
-      console.error("Failed to fetch wallet balance:", error);
-      setBalance(0);
-    }
-  }, [token, canHaveWallet]);
-
   const fetchNotifications = useCallback(async () => {
     if (!token) return;
     try {
@@ -143,10 +125,9 @@ const ManageVendorApplications = () => {
 
   useEffect(() => {
     fetchNotifications();
-    if (canHaveWallet) fetchBalance();
     const interval = setInterval(fetchNotifications, 60000);
     return () => clearInterval(interval);
-  }, [fetchNotifications, canHaveWallet, fetchBalance]);
+  }, [fetchNotifications]);
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -321,12 +302,6 @@ const ManageVendorApplications = () => {
               </div>
             )}
           </div>
-          {canHaveWallet && (
-            <button className="wallet-display" onClick={() => setIsWalletModalOpen(true)}>
-              <Wallet size={18} weight="duotone" />
-              <span>{balance !== null ? `EGP ${balance.toFixed(2)}` : "Loading..."}</span>
-            </button>
-          )}
           <div style={{ position: 'relative' }}>
             <button className="pd-avatar" aria-label="Open profile menu" ref={avatarRef} onClick={() => setIsProfileMenuOpen((p) => !p)}>
               <Users size={20} weight="duotone" />
@@ -500,14 +475,6 @@ const ManageVendorApplications = () => {
           )}
         </div>
       </main>
-
-      {canHaveWallet && (
-        <WalletModal
-          isOpen={isWalletModalOpen}
-          onClose={() => setIsWalletModalOpen(false)}
-          onWalletUpdate={fetchBalance}
-        />
-      )}
     </div>
   );
 };

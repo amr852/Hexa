@@ -48,6 +48,8 @@ export default function AdminDashboard() {
   const [pendingVendors, setPendingVendors] = useState(0);
   const [boothRequests, setBoothRequests] = useState(0);
   const [bazaarRequests, setBazaarRequests] = useState(0);
+  const [latestApplications, setLatestApplications] = useState([]);
+  const [totalVendorApps, setTotalVendorApps] = useState(0);
 
   // MENU
   const adminMenuConfig = [
@@ -153,6 +155,8 @@ export default function AdminDashboard() {
       setPendingVendors(allApps.filter(a => a.status === "pending").length);
       setBoothRequests(allApps.filter(a => a.applicationType === "booth").length);
       setBazaarRequests(allApps.filter(a => a.applicationType === "bazaar").length);
+      setLatestApplications(allApps.filter(app => app.status === 'pending').slice(0, 4)); // Get the 4 most recent PENDING
+      setTotalVendorApps(allApps.length);
 
     } catch (err) {
       console.error("Failed to load vendor stats", err);
@@ -318,6 +322,8 @@ export default function AdminDashboard() {
                 <div className="pd-stat-label">Bazaar Applications</div>
               </div>
 
+              
+
             </div>
           </div>
         </section>
@@ -367,6 +373,49 @@ export default function AdminDashboard() {
                 </div>
               </article>
             ))}
+          </div>
+        </section>
+
+        {/* Latest Vendor Applications */}
+        <section className="pd-events-section">
+          <div className="pd-section-header-modern">
+            <h2>
+              <Storefront size={28} />
+              Latest Pending Applications
+            </h2>
+            <button className="pd-view-all-btn" onClick={() => navigate("/events-office/vendor-applications")}>
+              View All →
+            </button>
+          </div>
+
+          <div className="pd-cards-grid">
+            {latestApplications.length > 0 ? latestApplications.map((app) => (
+              <article
+                className="pd-event-card-modern"
+                key={app._id}
+                onClick={() => navigate("/events-office/vendor-applications")}
+              >
+                <div className={`pd-event-type-badge status-${app.status}`}>
+                  {app.status}
+                </div>
+
+                <h3 className="pd-event-card-title">
+                  {app.vendor?.vendorProfile?.companyName || 'Unknown Vendor'}
+                </h3>
+                <p className="pd-event-subtitle">
+                  Applied for: {app.applicationType === 'bazaar' ? app.bazaar?.title : app.location}
+                </p>
+
+                <div className="pd-event-date">
+                  <Calendar size={16} />
+                  <span>Applied on: {formatDate(app.appliedAt)}</span>
+                </div>
+
+                <div className="pd-event-card-footer">
+                  <button className="pd-event-learn-btn">Review</button>
+                </div>
+              </article>
+            )) : <div className="pd-loading-state">No pending applications.</div>}
           </div>
         </section>
       </main>
