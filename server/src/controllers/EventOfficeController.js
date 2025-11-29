@@ -1,4 +1,5 @@
 import Event from '../models/Event.js';
+import mongoose from 'mongoose';
 import VendorApplication from '../models/vendorApplication.js';
 import Registration from '../models/Registration.js';
 import xlsx from 'xlsx';
@@ -59,6 +60,9 @@ export async function getVendorApplications(req, res) {
 export async function deleteEvent(req, res, next) {
   try {
     const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid event ID format.' });
+    }
 
     // Find the event first (don't delete yet)
     const event = await Event.findById(id);
@@ -93,7 +97,11 @@ export async function deleteEvent(req, res, next) {
  */
 export const archiveEvent = async (req, res, next) => {
   try {
-    const event = await Event.findById(req.params.id);
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid event ID format.' });
+    }
+    const event = await Event.findById(id);
 
     if (!event) {
       return res.status(404).json({ message: 'Event not found.' });
@@ -119,6 +127,9 @@ export const archiveEvent = async (req, res, next) => {
 export const exportEventRegistrations = async (req, res, next) => {
   try {
     const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid event ID format.' });
+    }
 
     const event = await Event.findById(id);
     if (!event) {
@@ -210,6 +221,14 @@ export const exportEventRegistrations = async (req, res, next) => {
  */
 export const getArchivedEvents = async (req, res, next) => {
   try {
+    // Debugging helper - show which user is requesting archived events
+    if (process.env.NODE_ENV !== 'production') {
+      try {
+        console.debug(`[getArchivedEvents] Requested by user ID: ${req.user?.id || 'unknown'}, role: ${req.user?.role || 'unknown'}`);
+      } catch (logErr) {
+        console.debug('[getArchivedEvents] Failed to read req.user for debugging', logErr);
+      }
+    }
     const archivedEvents = await Event.find({ isArchived: true })
       .populate('organizer', 'firstName lastName')
       .sort({ endDate: -1 }); // Sort by when they ended, most recent first
@@ -219,6 +238,12 @@ export const getArchivedEvents = async (req, res, next) => {
       events: archivedEvents,
     });
   } catch (error) {
+    // Provide more context in dev logs to help trace the issue
+    console.error("Error in getArchivedEvents:", error);
+    // Attach a readable debug message but do not leak stack in production
+    if (process.env.NODE_ENV !== 'production') {
+      return res.status(500).json({ message: 'Error fetching archived events', error: error.message, stack: error.stack });
+    }
     next(error);
   }
 };
@@ -231,6 +256,10 @@ export const getArchivedEvents = async (req, res, next) => {
 export async function getEventById(req, res, next) {
   try {
     const { id } = req.params;
+    // Validate provided id is a valid ObjectId - return 400 if malformed
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid event ID format.' });
+    }
     const event = await Event.findById(id).populate('organizer', 'firstName lastName');
 
     if (!event) {

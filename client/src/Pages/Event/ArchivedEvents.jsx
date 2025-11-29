@@ -98,8 +98,10 @@ const ArchivedEvents = () => {
       );
       setArchivedEvents(res.data.events || []);
     } catch (err) {
-      setError('Failed to fetch archived events.');
-      console.error(err);
+      // Prefer descriptive server messages when available
+      console.error('Fetch archived events error:', err);
+      const serverMsg = err?.response?.data?.message || err?.message || 'Failed to fetch archived events.';
+      setError(serverMsg);
     } finally {
       setLoading(false);
     }

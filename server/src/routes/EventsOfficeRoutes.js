@@ -31,8 +31,9 @@ router.put('/vendor-applications/update-poll-status', authMiddleware, isEventsOf
 
 // Generic route for Events Office to delete any event
 router.delete('/events/:id', authMiddleware, isEventsOffice, deleteEvent);
-router.get('/events/:id', getEventById); // Generic public route to get any event by ID
+// Handle more specific event list endpoints before the param route
 router.get('/events/archived', authMiddleware, isEventsOffice, getArchivedEvents);
+router.get('/events/:id', getEventById); // Generic public route to get any event by ID
 
 // Route to get all registered vendors
 router.get('/vendors', authMiddleware, isEventsOffice, getAllVendors);

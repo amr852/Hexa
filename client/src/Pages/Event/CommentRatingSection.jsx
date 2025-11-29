@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
+import ConfirmModal from "../../components/ConfirmModal";
 import "./CommentRatingSection.css";
 
 // A simple Star component for display and input
@@ -28,9 +29,13 @@ const CommentRatingSection = ({ eventId }) => {
   const [editText, setEditText] = useState("");
   const [editScore, setEditScore] = useState(0);
   const [editHoverRating, setEditHoverRating] = useState(0);
+  
+  // Confirm modal state
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const user = JSON.parse(localStorage.getItem("user")) || {};
-  const currentUserId = user.id;
+  const currentUserId = user.id || user._id; // Handle both id and _id
   const isAdmin = user.role === "admin";
 
   const handleSubmit = async (e) => {
@@ -128,9 +133,12 @@ const CommentRatingSection = ({ eventId }) => {
   };
 
   const handleDelete = async (sub) => {
-    if (!window.confirm(`Are you sure you want to delete this ${sub.type}?`)) {
-      return;
-    }
+    setDeleteTarget(sub);
+    setShowConfirmModal(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
 
     const token = localStorage.getItem("token");
     if (!token) return toast.error("Please login to delete.");
@@ -138,11 +146,11 @@ const CommentRatingSection = ({ eventId }) => {
     const headers = { headers: { Authorization: `Bearer ${token}` } };
 
     try {
-      if (sub.type === "rating") {
-        await axios.delete(`http://localhost:3000/api/ratings/${sub._id}`, headers);
+      if (deleteTarget.type === "rating") {
+        await axios.delete(`http://localhost:3000/api/ratings/${deleteTarget._id}`, headers);
         toast.success("Rating deleted successfully.");
       } else {
-        await axios.delete(`http://localhost:3000/api/comments/${sub._id}`, headers);
+        await axios.delete(`http://localhost:3000/api/comments/${deleteTarget._id}`, headers);
         toast.success("Comment deleted successfully.");
       }
       
@@ -231,7 +239,7 @@ const CommentRatingSection = ({ eventId }) => {
           <div className="status">No comments or ratings yet.</div>
         )}
         {submissions.map((sub) => {
-          const isOwner = sub.user?._id === currentUserId;
+          const isOwner = sub.user?._id?.toString() === currentUserId?.toString();
           const isEditing = editingId === sub._id;
 
           return (
@@ -327,6 +335,21 @@ const CommentRatingSection = ({ eventId }) => {
           );
         })}
       </div>
+
+      {/* Confirm Delete Modal */}
+      <ConfirmModal
+        isOpen={showConfirmModal}
+        onClose={() => {
+          setShowConfirmModal(false);
+          setDeleteTarget(null);
+        }}
+        onConfirm={confirmDelete}
+        title="Delete Confirmation"
+        message={`Are you sure you want to delete this ${deleteTarget?.type}? This action cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        type="danger"
+      />
     </div>
   );
 };
