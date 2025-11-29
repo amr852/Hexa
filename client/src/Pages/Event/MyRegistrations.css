@@ -1,219 +1,178 @@
-/* ===== CONTAINER ===== */
-.myregistrationsdark-container {
-  min-height: 100vh;
-  background: linear-gradient(145deg, #0a192f 0%, #020c1b 100%);
-  display: flex;
-  flex-direction: column; /* Changed to column to allow Header to be on top */
-  align-items: center; /* Center the card */
-  padding: 3rem 2rem;
-  padding-top: 8rem; /* Add padding to account for fixed Header */
-  font-family: "Poppins", sans-serif;
-  color: #e6f1ff;
-  animation: fadeIn 0.8s ease-in-out;
-  box-sizing: border-box; /* Ensure padding is included in height */
+/* === REGISTRATION CARD USES SAME STYLES AS EVENT CARD === */
+
+/* Link wrapper for clickable cards */
+.event-card-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+  height: 100%;
 }
 
-/* ===== CARD ===== */
-.myregistrationsdark-card {
-  background: rgba(17, 34, 64, 0.95);
-  width: 100%;
-  max-width: 1200px;
-  padding: 2.5rem 3rem;
-  border-radius: 16px;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(8px);
-  color: #e6f1ff;
-  animation: slideUp 0.8s ease-out;
-}
-
-/* ===== BACK BUTTON ===== */
-.myregistrationsdark-backbtn {
-  display: inline-block;
-  background: rgba(100, 255, 218, 0.1); /* Themed background */
-  color: #64ffda; /* Themed text */
-  border: 1px solid rgba(100, 255, 218, 0.2); /* Themed border */
-  border-radius: 8px;
-  padding: 0.7rem 1.4rem;
-  font-weight: 600;
-  cursor: pointer;
-  margin-bottom: 1.5rem;
-  transition: all 0.3s ease;
-}
-.myregistrationsdark-backbtn:hover {
-  background: #64ffda;
-  color: #0a192f;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(100, 255, 218, 0.2); /* Themed shadow */
-}
-
-/* ===== TITLE ===== */
-.myregistrationsdark-title {
-  text-align: center;
-  font-size: 2rem;
-  color: #64ffda;
-  font-weight: 700;
-  margin-bottom: 2rem;
-  text-shadow: 0 0 10px rgba(100, 255, 218, 0.4);
-}
-
-/* ===== TABLE WRAPPER ===== */
-.myregistrationsdark-tablewrapper {
-  width: 100%;
-  background: rgba(10, 25, 47, 0.9);
-  border-radius: 14px;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
-  overflow-x: auto;
-  border: 1px solid rgba(100, 255, 218, 0.1); /* Added border */
-}
-
-/* ===== TABLE ===== */
-.myregistrationsdark-table {
-  width: 100%;
-  border-collapse: collapse;
-  color: #e6f1ff;
-  font-size: 0.95rem;
-}
-
-.myregistrationsdark-table th,
-.myregistrationsdark-table td {
-  padding: 16px 18px;
-  border-bottom: 1px solid rgba(100, 255, 218, 0.1); /* Themed border */
-  text-align: left;
-  white-space: nowrap; /* Prevent text wrapping */
-}
-
-.myregistrationsdark-table th {
-  background: rgba(17, 34, 64, 0.9);
-  color: #64ffda;
-  text-transform: uppercase;
-  font-size: 0.85rem;
-  letter-spacing: 0.05em;
-}
-
-.myregistrationsdark-table tr:hover {
-  background: rgba(100, 255, 218, 0.05);
-}
-
-.myregistrationsdark-empty {
-  text-align: center;
-  padding: 2rem;
+/* === EVENT CARD BASE === */
+.event-card {
+  background: #0a192f;
+  border-radius: 12px;
   color: #a8b2d1;
-  font-style: italic;
-  white-space: normal;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  border-top: 4px solid;
+  height: 100%;
 }
 
-/* ===== STATUS BADGES ===== */
-.myregistrationsdark-regstatus,
-.myregistrationsdark-eventstatus {
-  padding: 6px 14px;
-  border-radius: 15px;
-  font-size: 0.8rem;
+.event-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.4);
+}
+
+/* === CARD HEADER === */
+.event-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  background: rgba(17, 34, 64, 0.5);
+}
+
+.event-card-title {
+  font-size: 1.2rem;
   font-weight: 600;
+  color: #e6f1ff;
+  margin: 0;
+}
+
+/* === CARD BODY === */
+.event-card-body {
+  padding: 1rem 1.25rem;
+  flex-grow: 1;
+}
+
+.event-card-tag-container {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.event-card-tag {
+  border-radius: 6px;
+  padding: 0.3rem 0.6rem;
+  font-weight: 700;
+  font-size: 0.75rem;
   color: #fff;
+  text-transform: uppercase;
+}
+
+.event-status-tag {
+  border-radius: 6px;
+  padding: 0.3rem 0.6rem;
+  font-weight: 600;
+  font-size: 0.75rem;
   text-transform: capitalize;
+  color: #fff;
 }
 
-/* Registration Status Colors */
-.myregistrationsdark-regstatus.status-registered {
-  background-color: #22c55e;
-}
-.myregistrationsdark-regstatus.status-waitlisted {
-  background-color: #f59e0b;
-}
-.myregistrationsdark-regstatus.status-cancelled {
-  background-color: #ef4444;
-}
-
-/* Event Status Colors */
-.myregistrationsdark-eventstatus.upcoming {
+.event-status-tag.upcoming {
   background-color: #3498db;
 }
-.myregistrationsdark-eventstatus.ongoing {
+
+.event-status-tag.ongoing {
   background-color: #27ae60;
 }
-.myregistrationsdark-eventstatus.passed {
+
+.event-status-tag.passed {
   background-color: #7f8c8d;
 }
 
-/* ===== LOADING & ERROR ===== */
-.myregistrationsdark-loading {
-  text-align: center;
-  padding: 2rem;
-  border-radius: 10px;
-  margin-top: 1rem;
-  font-size: 1.1rem;
+.event-card-description {
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+  line-height: 1.5;
+}
+
+.event-card-details {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.event-card-detail-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem;
+  font-size: 0.85rem;
+}
+
+.event-detail-label {
+  font-weight: 500;
+  color: #8892b0;
+}
+
+.event-detail-value {
   color: #a8b2d1;
 }
 
-.myregistrationsdark-error {
-  text-align: center;
-  padding: 2rem;
-  border-radius: 10px;
-  margin-top: 1rem;
-  font-size: 1.1rem;
-  background: rgba(255, 0, 0, 0.1);
-  color: #ff6b6b;
-  border: 1px solid rgba(255, 0, 0, 0.3);
+/* === CARD FOOTER === */
+.event-card-footer {
+  padding: 1rem 1.25rem;
+  border-top: 1px solid #112240;
+  background: rgba(17, 34, 64, 0.5);
 }
 
-/* ===== ANIMATIONS ===== */
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.event-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(40px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* ===== RESPONSIVE ===== */
-@media (max-width: 768px) {
-  .myregistrationsdark-card {
-    padding: 1.5rem;
-  }
-  .myregistrationsdark-title {
-    font-size: 1.6rem;
-  }
-  .myregistrationsdark-table th,
-  .myregistrationsdark-table td {
-    padding: 12px 10px;
-  }
-}
-
-/* ===== NEW THEMED BUTTONS & STARS ===== */
-
-/* New button style to match dashboard */
-.pd-button-accent {
-  background: #64ffda;
-  color: #0a192f;
-  border: none;
-  padding: 0.45rem 0.85rem;
+/* === UNREGISTER BUTTON === */
+.btn-unregister {
+  background-color: transparent;
+  border: 1px solid #30405a;
+  color: #a8b2d1;
   border-radius: 8px;
-  font-weight: 700;
+  padding: 0.5rem 0.8rem;
+  font-weight: 600;
   cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 0.8rem;
   font-family: "Poppins", sans-serif;
-  transition: transform 0.2s ease;
-  font-size: 0.9rem;
-  white-space: nowrap;
-}
-.pd-button-accent:hover {
-  transform: translateY(-3px);
-  background: #7affea;
 }
 
-/* Star Rating Display (Themed) */
-.star-rating {
-  display: inline-flex;
-}
-.star-rating .star {
-  font-size: 1.5rem;
-  color: rgba(255, 255, 255, 0.2); /* Muted empty stars */
-}
-.star-rating .star.filled {
-  color: #64ffda; /* Themed accent color */
+.btn-unregister:hover {
+  background-color: #e74c3c;
+  border-color: #e74c3c;
+  color: #fff;
 }
 
-/* REMOVED old button styles */
-/* .registrations-unregister-btn { ... } */
-/* .rate-event-btn { ... } */
+/* === RESPONSIVE DESIGN === */
+@media (max-width: 768px) {
+  .event-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .event-card-title {
+    font-size: 1rem;
+  }
+
+  .event-card-body {
+    padding: 0.75rem 1rem;
+  }
+
+  .event-card-footer {
+    padding: 0.75rem 1rem;
+  }
+
+  .event-actions {
+    width: 100%;
+  }
+
+  .btn-unregister {
+    width: 100%;
+  }
+}

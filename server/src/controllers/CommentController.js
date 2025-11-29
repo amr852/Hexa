@@ -10,7 +10,7 @@ export const addComment = async (req, res, next) => {
     const { eventId, text } = req.body;
     const userId = req.user.id;
 
-    // Check if the user is registered for the event and has attended
+    // Check if the user is registered for the event
     const registration = await Registration.findOne({
       event: eventId,
       user: userId,
@@ -24,13 +24,6 @@ export const addComment = async (req, res, next) => {
     const event = await Event.findById(eventId);
     if (!event) {
       return res.status(404).json({ message: "Event not found." });
-    }
-
-    // Check if the event has started
-    if (new Date(event.startDate) > new Date()) {
-      return res
-        .status(403)
-        .json({ message: "You can only comment on events that have started." });
     }
 
     // Check if the user has already commented

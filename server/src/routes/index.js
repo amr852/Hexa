@@ -17,6 +17,7 @@ import vendorRoutes from './vendorRoutes.js';
 import walletRoutes from './walletRoutes.js';
 import transactionRoutes from './transactionRoutes.js';
 import EventsReportRoutes from './EventsReportRoutes.js';
+import RatingRoutes from './ratingRoutes.js';
 
 import pollRoutes from './PollRoutes.js'; 
 
@@ -35,6 +36,7 @@ router.use("/trips", tripsRoutes);
 router.use("/bazaar", bazaarRoutes)
 router.use("/workshop",workshopRoutes);
 router.use("/comments", commentRoutes);
+router.use("/ratings", RatingRoutes);
 
 router.use('/notifications', notificationRoutes);
 

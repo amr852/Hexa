@@ -26,13 +26,6 @@ export const addRating = async (req, res, next) => {
       return res.status(404).json({ message: "Event not found." });
     }
 
-    // Check if the event has started
-    if (new Date(event.startDate) > new Date()) {
-      return res
-        .status(403)
-        .json({ message: "You can only rate events that have started." });
-    }
-
     // Check if the user has already rated (covered by schema index, but good for user-friendly message)
     const existingRating = await Rating.findOne({
       event: eventId,
