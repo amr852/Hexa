@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import './EventCard.css'; // Reuse styles from EventCard
+import './EditEventModal.css'; // Reuse styles from EventCard
 
-const EditEventModal = ({ event, isOpen, onClose, onSave }) => {
+const EditEventModal = ({ event, isOpen, onClose, onSave, onUpdate }) => {
   const [formData, setFormData] = useState({ allowedRoles: [] });
   const [error, setError] = useState('');
   
@@ -62,7 +62,12 @@ const EditEventModal = ({ event, isOpen, onClose, onSave }) => {
       delete payload.registrationDeadline;
     }
 
-    onSave(event._id, payload);
+    const saver = onSave || onUpdate;
+    if (saver) {
+      saver(event._id, payload);
+    } else {
+      console.warn('No onSave/onUpdate handler provided to EditEventModal');
+    }
   };
 
   if (!isOpen || !event) {

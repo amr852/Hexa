@@ -8,6 +8,7 @@ import "./EventCard.css";
 import "./EventCardLink.css";
 import { toast } from "react-toastify";
 import EditEventModal from "./EditEventModal";
+import ConfirmModal from "./ConfirmModal";
 import RegistrationModal from "./RegistrationModal";
 import EventRegistration from "../Pages/Event/EventRegistration";
 import ViewCommentsModal from "./ViewCommentsModal";
@@ -25,10 +26,8 @@ const EVENT_TYPE_COLORS = {
 const capitalize = (str) =>
   str ? str.charAt(0).toUpperCase() + str.slice(1) : "";
 
+// UPDATED: CardWrapper now always returns a Link, ensuring clickability
 const CardWrapper = ({ isArchivedView, event, children, type }) => {
-  if (isArchivedView) {
-    return <div className="event-card-link">{children}</div>;
-  }
   return (
     <Link to={`/events/${type}/${event._id}`} className="event-card-link">
       {children}
@@ -45,6 +44,8 @@ const EventCard = ({
   onExport,
   isInitiallyFavorite = false,
   isArchivedView = false,
+  onRequestDelete,
+  onRequestArchive,
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -58,6 +59,41 @@ const EventCard = ({
   const [comments, setComments] = useState([]);
   const [ratings, setRatings] = useState([]);
   const [isFavorite, setIsFavorite] = useState(isInitiallyFavorite);
+
+  // Confirm modal state for local actions (e.g., delete comment)
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmTitle, setConfirmTitle] = useState('');
+  const [confirmMessage, setConfirmMessage] = useState('');
+  const [confirmCallback, setConfirmCallback] = useState(null);
+  const [confirmType, setConfirmType] = useState('danger');
+  const [confirmText, setConfirmText] = useState('Confirm');
+  const [cancelText, setCancelText] = useState('Cancel');
+
+  const openConfirmModal = (title, message, callback, type = 'danger', confirmText = 'Confirm', cancelText = 'Cancel') => {
+    setConfirmTitle(title);
+    setConfirmMessage(message);
+    setConfirmCallback(() => callback);
+    setConfirmType(type);
+    setConfirmText(confirmText);
+    setCancelText(cancelText);
+    setShowConfirmModal(true);
+  };
+
+  const closeConfirmModal = () => {
+    setShowConfirmModal(false);
+    setConfirmCallback(null);
+  };
+
+  const handleConfirmModal = async () => {
+    try {
+      if (confirmCallback) await confirmCallback();
+    } catch (err) {
+      console.error('Error executing confirmed action:', err);
+      toast.error(err.response?.data?.message || 'Action failed.');
+    } finally {
+      closeConfirmModal();
+    }
+  };
 
   const user = JSON.parse(localStorage.getItem("user")) || {};
 
@@ -137,7 +173,8 @@ const EventCard = ({
   // DELETE
   // -------------------------------------------------------------------
   const handleDelete = async () => {
-    if (!window.confirm("Are you sure you want to delete this event?")) return;
+    // Local deletion function
+    const doDelete = async () => {
 
     let deleteUrl =
       userRole === "events_office" || userRole === "admin"
@@ -161,13 +198,23 @@ const EventCard = ({
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to delete event.");
     }
+    };
+
+    // If a parent wants to take responsibility for confirmation show, call them
+    if (onRequestDelete) {
+      onRequestDelete(event, doDelete);
+      return;
+    }
+
+    if (!window.confirm("Are you sure you want to delete this event?")) return;
+    await doDelete();
   };
 
   // -------------------------------------------------------------------
   // ARCHIVE
   // -------------------------------------------------------------------
   const handleArchive = async () => {
-    if (!window.confirm("Archive this event?")) return;
+    const doArchive = async () => {
 
     try {
       const token = localStorage.getItem("token");
@@ -182,6 +229,15 @@ const EventCard = ({
     } catch (error) {
       toast.error(error.response?.data?.message || "Could not archive event.");
     }
+    };
+
+    if (onRequestArchive) {
+      onRequestArchive(event, doArchive);
+      return;
+    }
+
+    if (!window.confirm("Archive this event?")) return;
+    await doArchive();
   };
 
   // -------------------------------------------------------------------
@@ -228,11 +284,11 @@ const EventCard = ({
       const response =
         type === "bazaar" || type === "workshop"
           ? await axios.put(url, updatedData, {
-            headers: { Authorization: `Bearer ${token}` },
-          })
+              headers: { Authorization: `Bearer ${token}` },
+            })
           : await axios.patch(url, updatedData, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
+              headers: { Authorization: `Bearer ${token}` },
+            });
 
       onUpdate(response.data.data);
       setIsEditModalOpen(false);
@@ -319,18 +375,21 @@ const EventCard = ({
   };
 
   const handleDeleteComment = async (commentId) => {
-    if (!window.confirm("Delete comment?")) return;
+    const doDelete = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        await axios.delete(`http://localhost:3000/api/comments/${commentId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setComments((prev) => prev.filter((c) => c._id !== commentId));
+        toast.success("Comment deleted.");
+      } catch {
+        toast.error("Failed to delete comment.");
+      }
+    };
 
-    try {
-      const token = localStorage.getItem("token");
-      await axios.delete(`http://localhost:3000/api/comments/${commentId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setComments((prev) => prev.filter((c) => c._id !== commentId));
-      toast.success("Comment deleted.");
-    } catch {
-      toast.error("Failed to delete comment.");
-    }
+    // If the parent supplied a confirm handler use it, otherwise use local confirm modal
+    openConfirmModal('Delete Comment', 'Are you sure you want to delete this comment? This action cannot be undone.', doDelete, 'danger', 'Delete', 'Cancel');
   };
 
   const isUserRoleAllowed =
@@ -485,8 +544,9 @@ const EventCard = ({
       {isEditModalOpen && (
         <EditEventModal
           event={event}
+          isOpen={isEditModalOpen}
           onClose={() => setIsEditModalOpen(false)}
-          onUpdate={handleUpdateEvent}
+          onSave={handleUpdateEvent}
         />
       )}
       {isRegisterModalOpen && (
@@ -519,6 +579,18 @@ const EventCard = ({
           onClose={() => setShowRatingsModal(false)}
         />
       )}
+
+          {/* Confirm Modal for actions within the card (comments) */}
+          <ConfirmModal
+            isOpen={showConfirmModal}
+            onClose={closeConfirmModal}
+            onConfirm={handleConfirmModal}
+            title={confirmTitle}
+            message={confirmMessage}
+            confirmText={confirmText}
+            cancelText={cancelText}
+            type={confirmType}
+          />
     </>
   );
 };

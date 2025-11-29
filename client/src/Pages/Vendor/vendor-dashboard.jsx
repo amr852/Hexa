@@ -21,6 +21,7 @@ import {
 } from "phosphor-react";
 import "./vendor-dashboard.css"; // Will be updated to match student dashboard styles
 import Sidebar from "../../components/Sidebar";
+import ConfirmModal from "../../components/ConfirmModal";
 import WalletModal from "../../components/WalletModal";
 
 function VendorDashboard() {
@@ -77,6 +78,40 @@ function VendorDashboard() {
 
   // --- State for new ID viewer sidebar ---
   const [isIdSidebarOpen, setIsIdSidebarOpen] = useState(false);
+  // Confirm modal state
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmTitle, setConfirmTitle] = useState('');
+  const [confirmMessage, setConfirmMessage] = useState('');
+  const [confirmCallback, setConfirmCallback] = useState(null);
+  const [confirmType, setConfirmType] = useState('danger');
+  const [confirmText, setConfirmText] = useState('Confirm');
+  const [cancelText, setCancelText] = useState('Cancel');
+
+  const openConfirmModal = (title, message, callback, type = 'danger', confirmText = 'Confirm', cancelText = 'Cancel') => {
+    setConfirmTitle(title);
+    setConfirmMessage(message);
+    setConfirmCallback(() => callback);
+    setConfirmType(type);
+    setConfirmText(confirmText);
+    setCancelText(cancelText);
+    setShowConfirmModal(true);
+  };
+
+  const closeConfirmModal = () => {
+    setShowConfirmModal(false);
+    setConfirmCallback(null);
+  };
+
+  const handleConfirmModal = async () => {
+    try {
+      if (confirmCallback) await confirmCallback();
+    } catch (err) {
+      console.error('Error in confirmed action', err);
+      toast.error(err.response?.data?.message || 'Action failed.');
+    } finally {
+      closeConfirmModal();
+    }
+  };
   const [appForIdViewer, setAppForIdViewer] = useState(null);
 
   // --- Refs for click-away handlers ---
@@ -443,26 +478,27 @@ function VendorDashboard() {
   };
 
   const handleCancelRequest = async (applicationId) => {
-    if (!window.confirm("Are you sure you want to cancel this participation request?")) {
-      return;
-    }
-    try {
-      setCancellingId(applicationId);
-      const response = await fetch(`/api/vendor/cancel-request/${applicationId}`, {
-        method: "DELETE",
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Failed to cancel request");
-      toast.success(data.message || "Participation request cancelled successfully");
-      await fetchRequests(); 
-    } catch (err) {
-      toast.error(err.message || "Failed to cancel request");
-    } finally {
-      setCancellingId(null);
-    }
+    const doCancel = async () => {
+      try {
+        setCancellingId(applicationId);
+        const response = await fetch(`/api/vendor/cancel-request/${applicationId}`, {
+          method: "DELETE",
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Failed to cancel request");
+        toast.success(data.message || "Participation request cancelled successfully");
+        await fetchRequests();
+      } catch (err) {
+        toast.error(err.message || "Failed to cancel request");
+      } finally {
+        setCancellingId(null);
+      }
+    };
+
+    openConfirmModal('Cancel Request', 'Are you sure you want to cancel this participation request?', doCancel, 'danger', 'Cancel', 'Back');
   };
 
   const handleLoyaltyProgramSubmit = async (e) => {
@@ -491,52 +527,54 @@ function VendorDashboard() {
   };
 
   const handleCancelLoyaltyProgram = async () => {
-    if (!window.confirm("Are you sure you want to cancel your participation in the GUC Loyalty Program? This action cannot be undone.")) {
-      return;
-    }
-    try {
-      setCancellingLoyaltyProgram(true);
-      const response = await fetch("/api/vendor/cancel-loyalty-program", {
-        method: "DELETE",
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Failed to cancel loyalty program participation");
-      toast.success(data.message || "Loyalty program participation cancelled successfully");
-      await fetchLoyaltyProgramStatus(); 
-    } catch (err) {
-      toast.error(err.message || "Failed to cancel loyalty program participation");
-    } finally {
-      setCancellingLoyaltyProgram(false);
-    }
+    const doCancelLoyalty = async () => {
+      try {
+        setCancellingLoyaltyProgram(true);
+        const response = await fetch("/api/vendor/cancel-loyalty-program", {
+          method: "DELETE",
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Failed to cancel loyalty program participation");
+        toast.success(data.message || "Loyalty program participation cancelled successfully");
+        await fetchLoyaltyProgramStatus();
+      } catch (err) {
+        toast.error(err.message || "Failed to cancel loyalty program participation");
+      } finally {
+        setCancellingLoyaltyProgram(false);
+      }
+    };
+
+    openConfirmModal('Cancel Participation', 'Are you sure you want to cancel your participation in the GUC Loyalty Program? This action cannot be undone.', doCancelLoyalty, 'danger', 'Cancel Participation', 'Back');
   };
 
   const handlePayWithWallet = async (applicationId, fee) => {
-    if (!window.confirm(`Confirm payment of ${fee} EGP from your wallet?`)) {
-      return;
-    }
-    try {
-      setBazaarForm(prev => ({ ...prev, payingId: applicationId }));
-      const response = await fetch(`/api/vendor/applications/${applicationId}/pay-with-wallet`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.message || "Payment failed");
+    const doPay = async () => {
+      try {
+        setBazaarForm(prev => ({ ...prev, payingId: applicationId }));
+        const response = await fetch(`/api/vendor/applications/${applicationId}/pay-with-wallet`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.message || "Payment failed");
+        }
+        toast.success(data.message || "Payment successful!");
+        await Promise.all([fetchRequests(), fetchAccepted()]);
+      } catch (err) {
+        toast.error(`Payment Error: ${err.message}`);
+      } finally {
+        setBazaarForm(prev => ({ ...prev, payingId: null }));
       }
-      toast.success(data.message || "Payment successful!");
-      await Promise.all([fetchRequests(), fetchAccepted()]);
-    } catch (err) {
-      toast.error(`Payment Error: ${err.message}`);
-    } finally {
-      setBazaarForm(prev => ({ ...prev, payingId: null }));
-    }
+    };
+
+    openConfirmModal('Confirm Payment', `Confirm payment of ${fee} EGP from your wallet?`, doPay, 'warning', 'Pay', 'Cancel');
   };
 
   // --- Modal Handlers ---
@@ -1741,6 +1779,17 @@ function VendorDashboard() {
           </div>,
           document.body
         )}
+        {/* Confirm Modal (Vendor Dashboard) */}
+        <ConfirmModal
+          isOpen={showConfirmModal}
+          onClose={closeConfirmModal}
+          onConfirm={handleConfirmModal}
+          title={confirmTitle}
+          message={confirmMessage}
+          confirmText={confirmText}
+          cancelText={cancelText}
+          type={confirmType}
+        />
         {/* --- NEW ID VIEWER SIDEBAR --- */}
         {isIdSidebarOpen && createPortal(
           <>

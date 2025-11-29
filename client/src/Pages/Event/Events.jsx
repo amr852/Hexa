@@ -8,6 +8,7 @@ import { useRef } from 'react'; // Add to existing React import
 import Sidebar from '../../components/Sidebar';
 import WalletModal from '../../components/WalletModal';
 import { List, Bell, Wallet, Users } from 'phosphor-react';
+import ConfirmModal from '../../components/ConfirmModal';
 
 const Events = () => {
   const navigate = useNavigate();
@@ -184,6 +185,43 @@ const handleLogout = () => {
       setLoading(false);
     }
   }, [allowedToFavorite]); // Added dependency
+
+  // Confirm modal state for event-level actions
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmTitle, setConfirmTitle] = useState('');
+  const [confirmMessage, setConfirmMessage] = useState('');
+  const [confirmCallback, setConfirmCallback] = useState(null);
+  const [confirmType, setConfirmType] = useState('danger');
+  const [confirmText, setConfirmText] = useState('Confirm');
+  const [cancelText, setCancelText] = useState('Cancel');
+
+  const openConfirmModal = (title, message, callback, type = 'danger', confirmText = 'Confirm', cancelText = 'Cancel') => {
+    setConfirmTitle(title);
+    setConfirmMessage(message);
+    setConfirmCallback(() => callback);
+    setConfirmType(type);
+    setConfirmText(confirmText);
+    setCancelText(cancelText);
+    setShowConfirmModal(true);
+  };
+
+  const closeConfirmModal = () => {
+    setShowConfirmModal(false);
+    setConfirmCallback(null);
+  };
+
+  const handleConfirmModal = async () => {
+    try {
+      if (confirmCallback) await confirmCallback();
+    } catch (err) {
+      console.error('Error executing confirmed action:', err);
+      toast.error(err.response?.data?.message || 'Action failed.');
+    } finally {
+      closeConfirmModal();
+      // refresh events after an action
+      fetchEvents();
+    }
+  };
 
   useEffect(() => {
     fetchEvents();
@@ -534,7 +572,7 @@ useEffect(() => {
             {filteredEvents.length === 0 ? (
               <div className="events-dark-empty">No matching events found.</div>
             ) : (
-              filteredEvents.map((event) => (
+                filteredEvents.map((event) => (
                 <EventCard
                   key={event._id}
                   event={event}
@@ -543,6 +581,22 @@ useEffect(() => {
                   onUpdate={handleEventUpdate}
                   isInitiallyFavorite={favoriteIds.has(event._id)}
                   onExport={handleExportRegistrations}
+                    onRequestDelete={(evt, cb) => openConfirmModal(
+                      'Delete Confirmation',
+                      `Are you sure you want to delete this event: "${evt.title}"? This action cannot be undone.`,
+                      cb,
+                      'danger',
+                      'Delete',
+                      'Cancel'
+                    )}
+                    onRequestArchive={(evt, cb) => openConfirmModal(
+                      'Archive Event',
+                      `Archive event: "${evt.title}"?`,
+                      cb,
+                      'default',
+                      'Archive',
+                      'Cancel'
+                    )}
                 />
               ))
             )}
@@ -559,6 +613,18 @@ useEffect(() => {
             onWalletUpdate={() => fetchBalance()}
         />
     )}
+
+    {/* Global Confirm Modal for this page */}
+    <ConfirmModal
+      isOpen={showConfirmModal}
+      onClose={closeConfirmModal}
+      onConfirm={handleConfirmModal}
+      title={confirmTitle}
+      message={confirmMessage}
+      confirmText={confirmText}
+      cancelText={cancelText}
+      type={confirmType}
+    />
   </div>
 );
 };

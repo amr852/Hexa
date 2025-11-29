@@ -3,6 +3,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { useNavigate, Link } from "react-router-dom";
 import Sidebar from '../../components/Sidebar';
+import ConfirmModal from '../../components/ConfirmModal';
 import WalletModal from '../../components/WalletModal';
 import { List, Bell, Wallet, Users } from 'phosphor-react';
 import "./MyRegistrations.css";
@@ -147,6 +148,43 @@ const MyRegistrations = () => {
     return () => window.removeEventListener("walletUpdate", handleWalletUpdateEvent);
   }, [fetchBalance]);
 
+  // Confirm modal state
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmTitle, setConfirmTitle] = useState('');
+  const [confirmMessage, setConfirmMessage] = useState('');
+  const [confirmCallback, setConfirmCallback] = useState(null);
+  const [confirmType, setConfirmType] = useState('danger');
+  const [confirmText, setConfirmText] = useState('Confirm');
+  const [cancelText, setCancelText] = useState('Cancel');
+
+  const openConfirmModal = (title, message, callback, type = 'danger', confirmText = 'Confirm', cancelText = 'Cancel') => {
+    setConfirmTitle(title);
+    setConfirmMessage(message);
+    setConfirmCallback(() => callback);
+    setConfirmType(type);
+    setConfirmText(confirmText);
+    setCancelText(cancelText);
+    setShowConfirmModal(true);
+  };
+
+  const closeConfirmModal = () => {
+    setShowConfirmModal(false);
+    setConfirmCallback(null);
+  };
+
+  const handleConfirmModal = async () => {
+    try {
+      if (confirmCallback) await confirmCallback();
+    } catch (err) {
+      console.error('Confirm action error', err);
+      toast.error(err.response?.data?.message || 'Action failed.');
+    } finally {
+      closeConfirmModal();
+      fetchRegistrations();
+      window.dispatchEvent(new CustomEvent('walletUpdate'));
+    }
+  };
+
   useEffect(() => {
     if (token) {
       fetchNotifications();
@@ -168,7 +206,7 @@ const MyRegistrations = () => {
   const handleUnregister = async (registrationId, e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (window.confirm("Are you sure you want to unregister from this event?")) {
+    const doUnregister = async () => {
       try {
         const res = await axios.delete(
           `http://localhost:3000/api/users/events/unregister/${registrationId}`,
@@ -183,7 +221,9 @@ const MyRegistrations = () => {
           error.response?.data?.message || "Failed to unregister. Please try again."
         );
       }
-    }
+    };
+
+    openConfirmModal('Unregister', 'Are you sure you want to unregister from this event?', doUnregister, 'danger', 'Unregister', 'Back');
   };
 
   const handleBackNavigation = () => {
@@ -425,6 +465,16 @@ const MyRegistrations = () => {
           onWalletUpdate={() => fetchBalance()}
         />
       )}
+      <ConfirmModal
+        isOpen={showConfirmModal}
+        onClose={closeConfirmModal}
+        onConfirm={handleConfirmModal}
+        title={confirmTitle}
+        message={confirmMessage}
+        confirmText={confirmText}
+        cancelText={cancelText}
+        type={confirmType}
+      />
     </div>
   );
 };

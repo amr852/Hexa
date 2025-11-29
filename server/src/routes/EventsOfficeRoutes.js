@@ -1,6 +1,6 @@
 import { Router } from "express";
 import {createConference ,getAllConferences ,getConference ,updateConference ,deleteConference} from "../controllers/ConferencesController.js";
-import { getWorkshops, getBooths, getVendorApplications, deleteEvent, getEventById, getAllVendors, sendQRCodeToVendor, getArchivedEvents, getPendingVendorApplications, updateApplicationsPollStatus, getReservedBoothLocations } from "../controllers/EventOfficeController.js";
+import { getWorkshops, getBooths, getVendorApplications, deleteEvent, getEventById, getAllVendors, sendQRCodeToVendor, getArchivedEvents, getPendingVendorApplications, updateApplicationsPollStatus, getReservedBoothLocations, archiveEvent, exportEventRegistrations } from "../controllers/EventOfficeController.js";
 import { authMiddleware, isEventsOffice } from "../middleware/auth.js";
 import { acceptApplication, rejectApplication } from "../controllers/VendorApplicationStatusController.js";
 import workshopStatusRoutes from './workshopRoutes.js'; // Import the workshop status routes
@@ -33,7 +33,10 @@ router.put('/vendor-applications/update-poll-status', authMiddleware, isEventsOf
 router.delete('/events/:id', authMiddleware, isEventsOffice, deleteEvent);
 // Handle more specific event list endpoints before the param route
 router.get('/events/archived', authMiddleware, isEventsOffice, getArchivedEvents);
+router.put('/events/:id/archive', authMiddleware, isEventsOffice, archiveEvent);
 router.get('/events/:id', getEventById); // Generic public route to get any event by ID
+
+router.get('/events/:id/registrations/export', authMiddleware, isEventsOffice, exportEventRegistrations);
 
 // Route to get all registered vendors
 router.get('/vendors', authMiddleware, isEventsOffice, getAllVendors);

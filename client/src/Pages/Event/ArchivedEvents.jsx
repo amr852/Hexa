@@ -1,28 +1,21 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify'; // Added for export notifications
 import { 
   ArchiveBox, 
   ArrowLeft, 
   List,
   Users,
   Bell,
-  CalendarCheck,
-  Buildings,
-  Activity,
-  ChalkboardTeacher,
-  Storefront,
-  Handshake,
-  Users as UsersIcon,
 } from 'phosphor-react';
 
 // Component Imports
-// import Header from '../../components/Header'; // We will integrate the header directly
 import EventCard from '../../components/EventCard';
 import Sidebar from '../../components/Sidebar';
 
 // Style Imports
-import '../Professor/ProfessorDashboard.css'; // Re-use the modern dashboard styles
+import '../Professor/ProfessorDashboard.css'; 
 
 const ArchivedEvents = () => {
   const navigate = useNavigate();
@@ -31,11 +24,18 @@ const ArchivedEvents = () => {
   const [error, setError] = useState(null);
   const [showSidebar, setShowSidebar] = useState(false);
   const user = JSON.parse(localStorage.getItem("user")) || {};
+  const token = localStorage.getItem("token");
 
-  // --- Header State ---
+  // --- Header State (Profile) ---
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef(null);
   const avatarRef = useRef(null);
+
+  // --- Header State (Notifications) ---
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const notificationRef = useRef(null);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -44,52 +44,86 @@ const ArchivedEvents = () => {
     navigate("/login");
   };
 
+  // --- Notification Handlers ---
+  const fetchNotifications = useCallback(async () => {
+    if (!token) return;
+    try {
+        const res = await axios.get("http://localhost:3000/api/notifications", {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        setNotifications(res.data.notifications || []);
+        setUnreadCount(res.data.unreadCount || 0);
+    } catch (error) {
+       console.error("Failed to fetch notifications:", error);
+    }
+  }, [token]);
 
-  // A simple config for the sidebar, can be expanded based on user role
-  const menuConfig = [
-    { label: "All Upcoming Events", icon: CalendarCheck, path: "/events" },
-    {
-      label: "All Vendors",
-      icon: UsersIcon,
-      path: "/events-office/all-vendors",
-    },
-    { label: "Create Events", icon: Buildings, path: "/create-event" },
-    { label: "Poll Management", icon: Activity, path: "/events-office/polls" },
-    { label: "Gym Sessions", icon: Activity, path: "/gymsessions/manage" },
-    {
-      label: "Professor Workshops Requests",
-      icon: ChalkboardTeacher,
-      path: "/events-office/workshops",
-    },
-    {
-      label: "Vendor Applications",
-      icon: Storefront,
-      path: "/events-office/vendor-applications",
-    },
-    {
-      label: "Loyalty Program",
-      icon: Handshake,
-      path: "/loyalty-program/partners",
-    },
-    {
-      label: "Archived Events",
-      icon: ArchiveBox,
-      path: "/events-office/archived-events",
-    },
-    { type: "divider" },
-    {
-      label: "Attendees Report",
-      icon: Users,
-      path: "/events-attendees-report",
-    },
-    { label: "Sales Report", icon: Storefront, path: "/sales-report" },
-    { label: "Vendors List", icon: Users, path: "/vendors-list" },
-  ];
+  const handleNotificationClick = async (notification) => {
+    if (notification.data?.link) navigate(notification.data.link);
+    if (!notification.read) {
+      try {
+        await axios.put(
+          `http://localhost:3000/api/notifications/${notification._id}/read`,
+          {},
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        fetchNotifications();
+      } catch (error) {
+        console.error("Failed to mark notification read:", error);
+      }
+    }
+    setIsDropdownOpen(false);
+  };
 
+  const handleMarkAllAsRead = async () => {
+    try {
+      await axios.put(
+        "http://localhost:3000/api/notifications/read-all",
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      fetchNotifications();
+    } catch (error) {
+      console.error("Failed to mark all read:", error);
+    }
+  };
+
+  // --- Export Functionality (Adapted from Events.jsx) ---
+  const handleExportRegistrations = async (eventId, eventTitle) => {
+    // Role check to ensure only authorized users can export
+    if (!['events_office', 'admin'].includes(user.role)) return;
+
+    try {
+      const response = await axios.get(`http://localhost:3000/api/events-office/events/${eventId}/registrations/export`, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: 'blob', // Important for file download
+      });
+
+      // Create a download link for the Excel file
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+
+      // Sanitize title for filename
+      const safeTitle = eventTitle ? eventTitle.replace(/[^a-z0-9]/gi, '_').toLowerCase() : 'event';
+      link.setAttribute('download', `registrations_${safeTitle}.xlsx`);
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      
+      // Notify user
+      if(toast) toast.success("Registrations exported successfully!");
+    } catch (err) {
+      console.error("Export error:", err);
+      if(toast) toast.error(err.response?.data?.message || 'No registrations found for this event.');
+    }
+  };
+
+  // --- Event Fetching ---
   const fetchArchivedEvents = useCallback(async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem("token");
       const res = await axios.get(
         'http://localhost:3000/api/events-office/events/archived',
         {
@@ -98,38 +132,41 @@ const ArchivedEvents = () => {
       );
       setArchivedEvents(res.data.events || []);
     } catch (err) {
-      // Prefer descriptive server messages when available
       console.error('Fetch archived events error:', err);
       const serverMsg = err?.response?.data?.message || err?.message || 'Failed to fetch archived events.';
       setError(serverMsg);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token]);
 
+  // --- Effects ---
   useEffect(() => {
-    if (!localStorage.getItem("token")) {
+    if (!token) {
       navigate("/login");
       return;
     }
     fetchArchivedEvents();
-  }, [fetchArchivedEvents, navigate]);
+    fetchNotifications();
+    
+    const interval = setInterval(fetchNotifications, 60000);
+    return () => clearInterval(interval);
+  }, [fetchArchivedEvents, fetchNotifications, navigate, token]);
 
-  // Click away handler for profile menu
+  // Click away handler
   useEffect(() => {
     function handleClickOutside(event) {
-      if (
-        profileMenuRef.current &&
-        !profileMenuRef.current.contains(event.target) &&
-        avatarRef.current &&
-        !avatarRef.current.contains(event.target)
-      ) {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target) && avatarRef.current && !avatarRef.current.contains(event.target)) {
         setIsProfileMenuOpen(false);
+      }
+      if (notificationRef.current && !notificationRef.current.contains(event.target)) {
+        setIsDropdownOpen(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
   return (
     <div className="pd-root">
       <Sidebar
@@ -137,13 +174,58 @@ const ArchivedEvents = () => {
         onClose={() => setShowSidebar(false)}
         role={user.role}
       />
-      {/* Integrated Topbar for reliable sidebar toggle */}
+      
+      {/* Header */}
       <header className="pd-topbar">
         <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
           <List size={22} weight="bold" />
         </button>
+        
         <div className="pd-topbar-right">
-          {/* You can add Notifications or Wallet here if needed */}
+          {/* Notifications */}
+          <div className="notification-container" ref={notificationRef}>
+            <button
+              className="notification-bell"
+              aria-label="Notifications"
+              onClick={() => setIsDropdownOpen((s) => !s)}
+            >
+              <Bell size={20} />
+              {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+            </button>
+            {isDropdownOpen && (
+              <div className="notification-dropdown">
+                <div className="dropdown-header">
+                  <h3>Notifications</h3>
+                  {unreadCount > 0 && (
+                    <button className="mark-all-read" onClick={handleMarkAllAsRead}>
+                      Mark all read
+                    </button>
+                  )}
+                </div>
+                <div className="dropdown-body">
+                  {notifications.length > 0 ? (
+                    notifications.map((notif) => (
+                      <div
+                        key={notif._id}
+                        className={`notification-item ${notif.read ? "read" : "unread"}`}
+                        onClick={() => handleNotificationClick(notif)}
+                      >
+                        <p className="notification-title">{notif.title}</p>
+                        <p className="notification-message">{notif.message}</p>
+                        <span className="notification-time">
+                          {new Date(notif.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="no-notifications">No notifications yet.</p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Profile */}
           <div style={{ position: 'relative' }}>
             <button
               className="pd-avatar"
@@ -155,6 +237,9 @@ const ArchivedEvents = () => {
             </button>
             {isProfileMenuOpen && (
               <div className="pd-profile-menu" ref={profileMenuRef}>
+                <div style={{padding: '0.5rem 1rem', fontSize:'0.85rem', color: '#666', borderBottom:'1px solid #eee'}}>
+                    Events Office
+                </div>
                 <button className="pd-logout-btn" onClick={handleLogout}>
                   Log Out
                 </button>
@@ -166,15 +251,15 @@ const ArchivedEvents = () => {
 
       <main className="pd-main">
         <section className="pd-events-section" style={{ position: 'relative' }}>
-          {/* Back button positioned at the top-left of the section */}
+          {/* Back button */}
           <div style={{ position: 'absolute', top: '1.5rem', left: '0', zIndex: 2 }}>
             <button className="pd-view-all-btn" onClick={() => navigate("/eventsofficedashboard")} style={{ background: 'rgba(100, 255, 218, 0.05)' }}>
               <ArrowLeft size={18} /> 
-              </button>
+            </button>
           </div>
 
-          {/* Centered Page Title */}
-          <div style={{ textAlign: 'center', marginBottom: '2rem', paddingTop: '2rem' }}> {/* Added paddingTop to account for absolute positioned back button */}
+          {/* Page Title */}
+          <div style={{ textAlign: 'center', marginBottom: '2rem', paddingTop: '2rem' }}> 
             <h2 className="pd-section-header-modern" style={{ justifyContent: 'center', marginBottom: '0.5rem' }}>
               <ArchiveBox size={32} weight="duotone" />
               Archived Events
@@ -196,8 +281,10 @@ const ArchivedEvents = () => {
                     key={event._id}
                     event={event}
                     userRole={user.role}
-                    isArchivedView={true}
-                    useModernStyle={true} // Prop to toggle modern card style
+                    isArchivedView={true} // Maintains visual style for archives
+                    useModernStyle={true}
+                    // Added: Pass the export function to make the card actions interactive
+                    onExport={handleExportRegistrations} 
                   />
                 ))
               )}

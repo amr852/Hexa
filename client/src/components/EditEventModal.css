@@ -1,0 +1,275 @@
+/* --- EDIT EVENT MODAL STYLES (USED BY EditEventModal) --- */
+
+/* ------------------ MODAL STRUCTURE ------------------ */
+
+.event-modal-overlay.active {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.75); /* Darker backdrop */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    backdrop-filter: blur(5px);
+}
+
+.event-modal {
+    background-color: #1e1e1e; /* Dark background */
+    color: #f0f0f0; /* Light text */
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05); /* Deep shadow with subtle border */
+    width: 90%;
+    max-width: 600px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden; /* Important for inner scrolling */
+    transform: scale(1);
+    transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+}
+
+.event-modal-header {
+    padding: 20px;
+    border-bottom: 1px solid #333; /* Darker separator */
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #252525; /* Slightly lighter dark header */
+    border-radius: 12px 12px 0 0;
+}
+
+.event-modal-title {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.event-modal-close-btn {
+    background: none;
+    border: none;
+    color: #f0f0f0;
+    font-size: 1.8rem;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.event-modal-close-btn:hover {
+    color: #ff6b6b; /* Reddish hover for close */
+}
+
+/* ------------------ MODAL BODY (SCROLLABLE CONTENT) ------------------ */
+
+.event-modal-body {
+    padding: 20px;
+    overflow-y: auto; /* Enable vertical scrolling */
+    flex-grow: 1; /* Allows the body to take up available space */
+}
+
+.event-modal-body form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    margin-bottom: 5px;
+    font-weight: 500;
+    color: #a0a0a0; /* Slightly lighter label color */
+    font-size: 0.9rem;
+}
+
+.event-modal-body input[type="text"],
+.event-modal-body input[type="number"],
+.event-modal-body input[type="datetime-local"],
+.event-modal-body textarea,
+/* Target all relevant inputs/textareas */
+.event-modal-body input {
+    padding: 10px;
+    border: 1px solid #444; /* Darker border */
+    border-radius: 6px;
+    background-color: #2c2c2c !important; /* Input background - Added !important for robustness */
+    color: #f0f0f0 !important; /* Input text color - Added !important for robustness */
+    font-size: 1rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+}
+
+/* Specific fix for date/time inputs which sometimes resist styling */
+.event-modal-body input[type="datetime-local"] {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+.event-modal-body input:focus,
+.event-modal-body textarea:focus {
+    border-color: #007bff; /* Blue focus indicator */
+    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.3);
+}
+
+.event-modal-body textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+
+/* ------------------ SCROLLBAR STYLING (For WebKit - Chrome, Safari) ------------------ */
+.event-modal-body::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.event-modal-body::-webkit-scrollbar-track {
+    background: #2c2c2c; /* Dark track */
+    border-radius: 10px;
+}
+
+.event-modal-body::-webkit-scrollbar-thumb {
+    background-color: #555; /* Medium dark thumb */
+    border-radius: 10px;
+}
+
+.event-modal-body::-webkit-scrollbar-thumb:hover {
+    background-color: #777; /* Lighter thumb on hover */
+}
+
+/* ------------------ ROLE CHECKBOXES ------------------ */
+
+.role-options-edit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 10px;
+    background-color: #2c2c2c;
+    border-radius: 8px;
+    border: 1px solid #3c3c3c;
+}
+
+.role-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.role-option label {
+    margin: 0;
+    font-size: 1rem;
+    color: #f0f0f0;
+    cursor: pointer;
+}
+
+/* Checkbox specific styling */
+.role-option input[type="checkbox"] {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #555;
+    border-radius: 4px;
+    background-color: #1e1e1e;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s;
+}
+
+.role-option input[type="checkbox"]:checked {
+    background-color: #007bff; /* Blue check color */
+    border-color: #007bff;
+}
+
+.role-option input[type="checkbox"]:checked::after {
+    content: '✓';
+    color: #fff;
+    font-size: 14px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.form-group small {
+    color: #777;
+    margin-top: 5px;
+    font-style: italic;
+}
+
+
+/* ------------------ MODAL FOOTER & BUTTONS ------------------ */
+
+.event-modal-footer {
+    padding: 15px 20px;
+    border-top: 1px solid #333;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    background-color: #252525;
+    border-radius: 0 0 12px 12px;
+}
+
+.event-cancel-btn,
+.event-expand-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.2s, transform 0.1s;
+    font-size: 1rem;
+}
+
+.event-cancel-btn {
+    background-color: #444;
+    color: #f0f0f0;
+}
+
+.event-cancel-btn:hover {
+    background-color: #555;
+}
+
+.event-expand-btn {
+    background-color: #007bff; /* Primary action color */
+    color: #fff;
+}
+
+.event-expand-btn:hover {
+    background-color: #0056b3;
+    transform: translateY(-1px);
+}
+
+/* ------------------ RESPONSIVENESS ------------------ */
+
+@media (max-width: 640px) {
+    .event-modal {
+        width: 95%;
+        margin: 20px;
+    }
+
+    .event-modal-header {
+        padding: 15px;
+    }
+
+    .event-modal-title {
+        font-size: 1.3rem;
+    }
+
+    .event-modal-body {
+        padding: 15px;
+    }
+
+    .event-modal-footer {
+        padding: 10px 15px;
+    }
+
+    .event-cancel-btn,
+    .event-expand-btn {
+        padding: 8px 16px;
+        font-size: 0.9rem;
+    }
+}

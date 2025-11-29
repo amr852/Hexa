@@ -151,6 +151,21 @@
   transform: translateY(-2px);
 }
 
+/* Default (teal) variant used for neutral confirm actions like Archive */
+.confirm-modal-btn-confirm.default {
+  background: rgba(100, 255, 218, 0.12);
+  border-color: rgba(100, 255, 218, 0.35);
+  color: #64ffda;
+}
+
+.confirm-modal-btn-confirm.default:hover {
+  background: #64ffda;
+  border-color: #64ffda;
+  color: #0a192f;
+  box-shadow: 0 4px 15px rgba(100, 255, 218, 0.25);
+  transform: translateY(-2px);
+}
+
 /* Responsive */
 @media (max-width: 600px) {
   .confirm-modal-content {
