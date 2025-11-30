@@ -43,7 +43,13 @@ const EventDetailPage = () => {
   const notificationRef = useRef(null);
 
   // Wallet eligibility
-  const ALLOWED_ROLES_FOR_WALLET = ["student", "staff", "ta", "professor", "vendor"];
+  const ALLOWED_ROLES_FOR_WALLET = [
+    "student",
+    "staff",
+    "ta",
+    "professor",
+    "vendor",
+  ];
   const canHaveWallet = user && ALLOWED_ROLES_FOR_WALLET.includes(user.role);
 
   // Auth guard
@@ -83,18 +89,30 @@ const EventDetailPage = () => {
     if (notification.data?.link) navigate(notification.data.link);
     if (!notification.read) {
       try {
-        await axios.put(`http://localhost:3000/api/notifications/${notification._id}/read`, {}, { headers: { Authorization: `Bearer ${token}` } });
+        await axios.put(
+          `http://localhost:3000/api/notifications/${notification._id}/read`,
+          {},
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
         fetchNotifications();
-      } catch (error) { console.error("Failed to mark notification read:", error); }
+      } catch (error) {
+        console.error("Failed to mark notification read:", error);
+      }
     }
     setIsDropdownOpen(false);
   };
 
   const handleMarkAllAsRead = async () => {
     try {
-      await axios.put("http://localhost:3000/api/notifications/read-all", {}, { headers: { Authorization: `Bearer ${token}` } });
+      await axios.put(
+        "http://localhost:3000/api/notifications/read-all",
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
       fetchNotifications();
-    } catch (error) { console.error("Failed to mark all read:", error); }
+    } catch (error) {
+      console.error("Failed to mark all read:", error);
+    }
   };
 
   const handleLogout = () => {
@@ -106,10 +124,18 @@ const EventDetailPage = () => {
 
   useEffect(() => {
     function handleClickOutside(event) {
-      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target) && avatarRef.current && !avatarRef.current.contains(event.target)) {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(event.target) &&
+        avatarRef.current &&
+        !avatarRef.current.contains(event.target)
+      ) {
         setIsProfileMenuOpen(false);
       }
-      if (notificationRef.current && !notificationRef.current.contains(event.target)) {
+      if (
+        notificationRef.current &&
+        !notificationRef.current.contains(event.target)
+      ) {
         setIsDropdownOpen(false);
       }
     }
@@ -120,7 +146,8 @@ const EventDetailPage = () => {
   useEffect(() => {
     const handleWalletUpdateEvent = () => fetchBalance();
     window.addEventListener("walletUpdate", handleWalletUpdateEvent);
-    return () => window.removeEventListener("walletUpdate", handleWalletUpdateEvent);
+    return () =>
+      window.removeEventListener("walletUpdate", handleWalletUpdateEvent);
   }, [fetchBalance]);
 
   useEffect(() => {
@@ -171,9 +198,17 @@ const EventDetailPage = () => {
   if (loading) {
     return (
       <div className="pd-root">
-        <Sidebar isOpen={showSidebar} onClose={() => setShowSidebar(false)} role={user?.role || "student"} />
+        <Sidebar
+          isOpen={showSidebar}
+          onClose={() => setShowSidebar(false)}
+          role={user?.role || "student"}
+        />
         <header className="pd-topbar">
-          <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
+          <button
+            className="pd-iconbtn"
+            onClick={() => setShowSidebar(true)}
+            aria-label="Open menu"
+          >
             <List size={22} weight="bold" />
           </button>
         </header>
@@ -187,9 +222,17 @@ const EventDetailPage = () => {
   if (!event) {
     return (
       <div className="pd-root">
-        <Sidebar isOpen={showSidebar} onClose={() => setShowSidebar(false)} role={user?.role || "student"} />
+        <Sidebar
+          isOpen={showSidebar}
+          onClose={() => setShowSidebar(false)}
+          role={user?.role || "student"}
+        />
         <header className="pd-topbar">
-          <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
+          <button
+            className="pd-iconbtn"
+            onClick={() => setShowSidebar(true)}
+            aria-label="Open menu"
+          >
             <List size={22} weight="bold" />
           </button>
         </header>
@@ -205,56 +248,106 @@ const EventDetailPage = () => {
 
   return (
     <div className="pd-root">
-      <Sidebar isOpen={showSidebar} onClose={() => setShowSidebar(false)} role={user?.role || "student"} />
+      <Sidebar
+        isOpen={showSidebar}
+        onClose={() => setShowSidebar(false)}
+        role={user?.role || "student"}
+      />
 
       <header className="pd-topbar">
-        <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
+        <button
+          className="pd-iconbtn"
+          onClick={() => setShowSidebar(true)}
+          aria-label="Open menu"
+        >
           <List size={22} weight="bold" />
         </button>
         <div className="pd-topbar-right">
           <div className="notification-container" ref={notificationRef}>
-            <button className="notification-bell" aria-label="Notifications" onClick={() => setIsDropdownOpen((s) => !s)}>
+            <button
+              className="notification-bell"
+              aria-label="Notifications"
+              onClick={() => setIsDropdownOpen((s) => !s)}
+            >
               <Bell size={20} />
-              {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
+              {unreadCount > 0 && (
+                <span className="notification-badge">{unreadCount}</span>
+              )}
             </button>
             {isDropdownOpen && (
               <div className="notification-dropdown">
                 <div className="dropdown-header">
                   <h3>Notifications</h3>
-                  {unreadCount > 0 && <button className="mark-all-read" onClick={handleMarkAllAsRead}>Mark all read</button>}
+                  {unreadCount > 0 && (
+                    <button
+                      className="mark-all-read"
+                      onClick={handleMarkAllAsRead}
+                    >
+                      Mark all read
+                    </button>
+                  )}
                 </div>
                 <div className="dropdown-body">
                   {notifications.length > 0 ? (
                     notifications.map((notif) => (
-                      <div key={notif._id} className={`notification-item ${notif.read ? "read" : "unread"}`} onClick={() => handleNotificationClick(notif)}>
+                      <div
+                        key={notif._id}
+                        className={`notification-item ${
+                          notif.read ? "read" : "unread"
+                        }`}
+                        onClick={() => handleNotificationClick(notif)}
+                      >
                         <p className="notification-title">{notif.title}</p>
                         <p className="notification-message">{notif.message}</p>
-                        <span className="notification-time">{new Date(notif.createdAt).toLocaleString()}</span>
+                        <span className="notification-time">
+                          {new Date(notif.createdAt).toLocaleString()}
+                        </span>
                       </div>
                     ))
-                  ) : (<p className="no-notifications">No notifications yet.</p>)}
+                  ) : (
+                    <p className="no-notifications">No notifications yet.</p>
+                  )}
                 </div>
               </div>
             )}
           </div>
 
           {canHaveWallet && (
-            <button className="wallet-display" onClick={() => setIsWalletModalOpen(true)}>
+            <button
+              className="wallet-display"
+              onClick={() => setIsWalletModalOpen(true)}
+            >
               <Wallet size={18} weight="duotone" />
-              <span>{balance !== null ? `EGP ${balance.toFixed(2)}` : "Loading..."}</span>
+              <span>
+                {balance !== null ? `EGP ${balance.toFixed(2)}` : "Loading..."}
+              </span>
             </button>
           )}
 
-          <div style={{ position: 'relative' }}>
-            <button className="pd-avatar" aria-label="Open profile menu" ref={avatarRef} onClick={() => setIsProfileMenuOpen((p) => !p)}>
+          <div style={{ position: "relative" }}>
+            <button
+              className="pd-avatar"
+              aria-label="Open profile menu"
+              ref={avatarRef}
+              onClick={() => setIsProfileMenuOpen((p) => !p)}
+            >
               <Users size={20} weight="duotone" />
             </button>
             {isProfileMenuOpen && (
               <div className="pd-profile-menu" ref={profileMenuRef}>
-                <div style={{padding: '0.5rem 1rem', fontSize:'0.85rem', color: '#666', borderBottom:'1px solid #eee'}}>
+                <div
+                  style={{
+                    padding: "0.5rem 1rem",
+                    fontSize: "0.85rem",
+                    color: "#666",
+                    borderBottom: "1px solid #eee",
+                  }}
+                >
                   Logged in as: <strong>{user?.role}</strong>
                 </div>
-                <button className="pd-logout-btn" onClick={handleLogout}>Log Out</button>
+                <button className="pd-logout-btn" onClick={handleLogout}>
+                  Log Out
+                </button>
               </div>
             )}
           </div>
@@ -263,7 +356,11 @@ const EventDetailPage = () => {
 
       <main className="pd-main">
         <div className="event-detail-content">
-          <button className="event-detail-back-btn" onClick={() => navigate(-1)} aria-label="Go back">
+          <button
+            className="event-detail-back-btn"
+            onClick={() => navigate(-1)}
+            aria-label="Go back"
+          >
             <CaretLeft size={18} weight="bold" />
             <span>Back</span>
           </button>
@@ -273,7 +370,10 @@ const EventDetailPage = () => {
               <div className="event-detail-header-content">
                 <h1 className="event-detail-title">{event.title}</h1>
                 <div className="event-detail-tags">
-                  <span className="event-type-badge" style={{ backgroundColor: color }}>
+                  <span
+                    className="event-type-badge"
+                    style={{ backgroundColor: color }}
+                  >
                     {capitalize(type)}
                   </span>
                   <span className={`event-status-badge ${eventStatus}`}>
@@ -298,7 +398,9 @@ const EventDetailPage = () => {
                     <span className="info-icon">📅</span>
                     <div className="info-content">
                       <span className="info-label">Start Date</span>
-                      <span className="info-value">{new Date(event.startDate).toLocaleString()}</span>
+                      <span className="info-value">
+                        {new Date(event.startDate).toLocaleString()}
+                      </span>
                     </div>
                   </div>
                 )}
@@ -308,7 +410,9 @@ const EventDetailPage = () => {
                     <span className="info-icon">🏁</span>
                     <div className="info-content">
                       <span className="info-label">End Date</span>
-                      <span className="info-value">{new Date(event.endDate).toLocaleString()}</span>
+                      <span className="info-value">
+                        {new Date(event.endDate).toLocaleString()}
+                      </span>
                     </div>
                   </div>
                 )}
@@ -318,7 +422,9 @@ const EventDetailPage = () => {
                     <span className="info-icon">📍</span>
                     <div className="info-content">
                       <span className="info-label">Location</span>
-                      <span className="info-value">{event.location.campus || event.location.city}</span>
+                      <span className="info-value">
+                        {event.location.campus || event.location.city}
+                      </span>
                     </div>
                   </div>
                 )}
@@ -348,7 +454,9 @@ const EventDetailPage = () => {
                   <div className="info-content">
                     <span className="info-label">Price</span>
                     <span className="info-value">
-                      {event.price ? `${event.price} ${event.currency || "EGP"}` : "Free"}
+                      {event.price
+                        ? `${event.price} ${event.currency || "EGP"}`
+                        : "Free"}
                     </span>
                   </div>
                 </div>
@@ -363,7 +471,8 @@ const EventDetailPage = () => {
                   </div>
                 )}
 
-                {((type === "workshop" && event.organizer) || event.organizerType) && (
+                {((type === "workshop" && event.organizer) ||
+                  event.organizerType) && (
                   <div className="info-item">
                     <span className="info-icon">👤</span>
                     <div className="info-content">
@@ -382,13 +491,41 @@ const EventDetailPage = () => {
                     <span className="info-icon">ℹ️</span>
                     <div className="info-content">
                       <span className="info-label">Status</span>
-                      <span className="info-value">{capitalize(event.status)}</span>
+                      <span className="info-value">
+                        {capitalize(event.status)}
+                      </span>
                     </div>
                   </div>
                 )}
               </div>
             </div>
           </div>
+
+          {(type === "bazaar" || type === "booth") &&
+            event.vendors &&
+            event.vendors.length > 0 && (
+              <div
+                className="event-detail-card"
+                style={{ borderTopColor: color }}
+              >
+                <div className="event-detail-section">
+                  <h2 className="section-title">Participating Vendors</h2>
+                  <div className="vendor-list">
+                    {event.vendors.map((vendor) => (
+                      <div key={vendor._id} className="vendor-item">
+                        <div className="vendor-info">
+                          <span className="vendor-name">
+                            {vendor.vendorProfile?.companyName ||
+                              `${vendor.firstName} ${vendor.lastName}`}
+                          </span>
+                          <span className="vendor-email">{vendor.email}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
 
           <CommentRatingSection eventId={id} />
         </div>

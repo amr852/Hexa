@@ -6,8 +6,8 @@ import "./CommentRatingSection.css";
 
 // A simple Star component for display and input
 const Star = ({ filled, onClick, onMouseEnter, onMouseLeave }) => (
-  <span 
-    className={`star ${filled ? "filled" : ""}`} 
+  <span
+    className={`star ${filled ? "filled" : ""}`}
     onClick={onClick}
     onMouseEnter={onMouseEnter}
     onMouseLeave={onMouseLeave}
@@ -23,13 +23,13 @@ const CommentRatingSection = ({ eventId }) => {
   const [newComment, setNewComment] = useState("");
   const [newRating, setNewRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
-  
+
   // Edit state
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState("");
   const [editScore, setEditScore] = useState(0);
   const [editHoverRating, setEditHoverRating] = useState(0);
-  
+
   // Confirm modal state
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -40,8 +40,8 @@ const CommentRatingSection = ({ eventId }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!newComment && newRating === 0) {
-      toast.warning("Please add a rating or a comment before submitting.");
+    if (!newComment.trim() || newRating === 0) {
+      toast.warning("Please provide both a rating and a comment to submit.");
       return;
     }
     if (!eventId) return toast.error("Event not specified.");
@@ -56,30 +56,26 @@ const CommentRatingSection = ({ eventId }) => {
     const headers = { headers: { Authorization: `Bearer ${token}` } };
 
     try {
-      // If user gave a rating, submit rating (it can include a text)
-      if (newRating > 0) {
-        const payload = { eventId, score: newRating, text: newComment };
-        const res = await axios.post("http://localhost:3000/api/ratings", payload, headers);
-        if (res?.data?.rating) {
-          toast.success("Rating submitted.");
-          fetchCommentsAndRatings();
-        }
-      } else {
-        // only a comment
-        const payload = { eventId, text: newComment };
-        const res = await axios.post("http://localhost:3000/api/comments", payload, headers);
-        if (res?.data?.comment) {
-          toast.success("Comment submitted.");
-          fetchCommentsAndRatings();
-        }
+      // A rating and comment are always submitted together now.
+      const payload = { eventId, score: newRating, text: newComment };
+      const res = await axios.post(
+        "http://localhost:3000/api/ratings",
+        payload,
+        headers
+      );
+      if (res?.data?.rating) {
+        toast.success("Your feedback has been submitted.");
+        fetchCommentsAndRatings();
       }
 
       // reset inputs
       setNewComment("");
       setNewRating(0);
+      setHoverRating(0); // Also reset hover state
     } catch (err) {
       console.error("Submit failed:", err);
-      const msg = err.response?.data?.message || "Failed to submit. Please try again.";
+      const msg =
+        err.response?.data?.message || "Failed to submit. Please try again.";
       toast.error(msg);
     } finally {
       setIsSubmitting(false);
@@ -123,7 +119,7 @@ const CommentRatingSection = ({ eventId }) => {
         );
         toast.success("Comment updated successfully.");
       }
-      
+
       handleCancelEdit();
       fetchCommentsAndRatings();
     } catch (err) {
@@ -147,13 +143,19 @@ const CommentRatingSection = ({ eventId }) => {
 
     try {
       if (deleteTarget.type === "rating") {
-        await axios.delete(`http://localhost:3000/api/ratings/${deleteTarget._id}`, headers);
+        await axios.delete(
+          `http://localhost:3000/api/ratings/${deleteTarget._id}`,
+          headers
+        );
         toast.success("Rating deleted successfully.");
       } else {
-        await axios.delete(`http://localhost:3000/api/comments/${deleteTarget._id}`, headers);
+        await axios.delete(
+          `http://localhost:3000/api/comments/${deleteTarget._id}`,
+          headers
+        );
         toast.success("Comment deleted successfully.");
       }
-      
+
       fetchCommentsAndRatings();
     } catch (err) {
       console.error("Delete failed:", err);
@@ -165,22 +167,37 @@ const CommentRatingSection = ({ eventId }) => {
     if (!eventId) return;
     setLoading(true);
     const token = localStorage.getItem("token");
-    const headers = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+    const headers = token
+      ? { headers: { Authorization: `Bearer ${token}` } }
+      : {};
     try {
       const [commentsRes, ratingsRes] = await Promise.all([
-        axios.get(`http://localhost:3000/api/comments/event/${eventId}`, headers),
-        axios.get(`http://localhost:3000/api/ratings/event/${eventId}`, headers),
+        axios.get(
+          `http://localhost:3000/api/comments/event/${eventId}`,
+          headers
+        ),
+        axios.get(
+          `http://localhost:3000/api/ratings/event/${eventId}`,
+          headers
+        ),
       ]);
 
       // Merge into a displayable list and sort by createdAt descending
-      const commentsList = (commentsRes.data || []).map((c) => ({ ...c, type: 'comment' }));
-      const ratingsList = (ratingsRes.data || []).map((r) => ({ ...r, type: 'rating' }));
+      const commentsList = (commentsRes.data || []).map((c) => ({
+        ...c,
+        type: "comment",
+      }));
+      const ratingsList = (ratingsRes.data || []).map((r) => ({
+        ...r,
+        type: "rating",
+      }));
       const combined = [...commentsList, ...ratingsList];
       combined.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
       setSubmissions(combined);
     } catch (err) {
-      console.error('Failed to load comments/ratings:', err);
-      toast.error('Failed to load comments or ratings.');
+      console.error("Failed to load comments/ratings:", err);
+      toast.error("Failed to load comments or ratings.");
     } finally {
       setLoading(false);
     }
@@ -198,7 +215,10 @@ const CommentRatingSection = ({ eventId }) => {
       <form className="comment-form" onSubmit={handleSubmit}>
         <div className="comment-input-area">
           <img
-            src={user.profilePicture || "https://static.vecteezy.com/system/resources/thumbnails/009/292/244/small/default-avatar-icon-of-social-media-user-vector.jpg"}
+            src={
+              user.profilePicture ||
+              "https://static.vecteezy.com/system/resources/thumbnails/009/292/244/small/default-avatar-icon-of-social-media-user-vector.jpg"
+            }
             alt="Your avatar"
             className="user-avatar"
           />
@@ -225,7 +245,7 @@ const CommentRatingSection = ({ eventId }) => {
           <button
             type="submit"
             className="submit-btn"
-            disabled={isSubmitting || (!newComment && newRating === 0)}
+            disabled={isSubmitting || !newComment.trim() || newRating === 0}
           >
             {isSubmitting ? "Submitting..." : "Submit"}
           </button>
@@ -239,24 +259,30 @@ const CommentRatingSection = ({ eventId }) => {
           <div className="status">No comments or ratings yet.</div>
         )}
         {submissions.map((sub) => {
-          const isOwner = sub.user?._id?.toString() === currentUserId?.toString();
+          const isOwner =
+            sub.user?._id?.toString() === currentUserId?.toString();
           const isEditing = editingId === sub._id;
 
           return (
             <div key={sub._id || sub.id} className="comment-item">
               <img
-                src={sub.user?.profilePicture || "https://static.vecteezy.com/system/resources/thumbnails/009/292/244/small/default-avatar-icon-of-social-media-user-vector.jpg"}
-                alt={`${sub.user?.firstName || ''}'s avatar`}
+                src={
+                  sub.user?.profilePicture ||
+                  "https://static.vecteezy.com/system/resources/thumbnails/009/292/244/small/default-avatar-icon-of-social-media-user-vector.jpg"
+                }
+                alt={`${sub.user?.firstName || ""}'s avatar`}
                 className="user-avatar"
               />
               <div className="comment-body">
                 <div className="comment-header">
-                  <span className="user-name">{`${sub.user?.firstName || ''} ${sub.user?.lastName || ''}`}</span>
+                  <span className="user-name">{`${sub.user?.firstName || ""} ${
+                    sub.user?.lastName || ""
+                  }`}</span>
                   <div className="comment-header-right">
                     <span className="comment-date">
                       {new Date(sub.createdAt).toLocaleDateString()}
                     </span>
-                    
+
                     {/* Show Edit button if user is the owner */}
                     {isOwner && !isEditing && (
                       <button
@@ -267,7 +293,7 @@ const CommentRatingSection = ({ eventId }) => {
                         ✏️
                       </button>
                     )}
-                    
+
                     {/* Show Delete button if user is admin */}
                     {isAdmin && !isEditing && (
                       <button
@@ -280,7 +306,7 @@ const CommentRatingSection = ({ eventId }) => {
                     )}
                   </div>
                 </div>
-                
+
                 {isEditing ? (
                   // Edit mode
                   <div className="edit-mode">
@@ -309,10 +335,7 @@ const CommentRatingSection = ({ eventId }) => {
                       >
                         Save
                       </button>
-                      <button
-                        className="btn-cancel"
-                        onClick={handleCancelEdit}
-                      >
+                      <button className="btn-cancel" onClick={handleCancelEdit}>
                         Cancel
                       </button>
                     </div>
