@@ -406,8 +406,3 @@ This license applies only to the source code of this repository.
 Third-party services used in this project — such as Stripe, Cloudinary, MongoDB Atlas, and others — each have their own terms of service and licenses that users must comply with independently.
 
 ---
-
-If you want, I can now:
-- Insert real screenshots into `client/public/screenshots/` and add to the README.
-- Fill-in more detailed API route documentation (request/response payloads) from the `server/routes` folder.
-- Add concrete unit tests and Postman examples to `docs/` and a GitHub Actions CI workflow.
