@@ -26,17 +26,27 @@ export async function getAllSessions(req, res) {
         const isEventsOffice = req.user.role === "events_office";
 
         if (isEventsOffice) {
-           
             if (status) {
                 filter.status = status;
             }
         } else {
-          
             filter.status = { $ne: "cancelled" };
 
             if (status === 'active') {
                 filter.status = 'active'; 
             }
+            
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const currentTime = now.toTimeString().slice(0, 5);
+
+            filter.$or = [
+                { date: { $gt: today } },
+                { 
+                    date: { $gte: today, $lt: new Date(today.getTime() + 24*60*60*1000) },
+                    time: { $gte: currentTime }
+                }
+            ];
         }
 
         const sessions = await GymSession.find(filter).sort({ date: 1, time: 1 });

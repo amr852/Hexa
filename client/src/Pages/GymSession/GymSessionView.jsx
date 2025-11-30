@@ -147,11 +147,12 @@ function GymSession() {
   const [successMessage, setSuccessMessage] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [editingSession, setEditingSession] = useState(null);
-  const [filterStatus, setFilterStatus] = useState("all");
   const [filterMonth, setFilterMonth] = useState("all");
   const [viewMode, setViewMode] = useState("list");
   const [currentMonth, setCurrentMonth] = useState(new Date());
-
+  const [showRegisterModal, setShowRegisterModal]= useState(false);
+  const [selectedSession, setSelectedSession] = useState(null);
+  const [showCancelModal, setShowCancelModal] = useState(false);
   const initialFormData = {
     date: "",
     time: "",
@@ -241,8 +242,7 @@ function GymSession() {
     try {
       setLoading(true);
       setError(null);
-      const url = filterStatus === "all" ? API_BASE_URL : `${API_BASE_URL}?status=${filterStatus}`;
-      const res = await axios.get(url, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await axios.get(`${API_BASE_URL}?status=active`, { headers: { Authorization: `Bearer ${token}` } });
       setSessions(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       console.error("Fetch Error:", err);
@@ -250,7 +250,7 @@ function GymSession() {
     } finally {
       setLoading(false);
     }
-  }, [filterStatus, token]);
+  }, [token]);
 
   useEffect(() => {
     if(token) {
@@ -307,7 +307,55 @@ function GymSession() {
       } catch (err) { setError("Error deleting session."); }
     }
   };
+  const handleRegister = async (sessionId) => {
+  try {
+    await axios.post(`${API_BASE_URL}/${sessionId}/register`, {}, { headers: { Authorization: `Bearer ${token}` } });
+    setSuccessMessage("Successfully registered for session!");
+    setShowRegisterModal(false);
+    setSelectedSession(null);
+    fetchSessions();
+  } catch (err) {
+    setError(err.response?.data?.message || "Error registering for session.");
+    setShowRegisterModal(false);
+    setSelectedSession(null);
+  }
+};
+const handleCancelClick = (session) => {
+  setSelectedSession(session);
+  setShowCancelModal(true);
+};
 
+const handleCancelRegistration = async () => {
+  try {
+    await axios.delete(`${API_BASE_URL}/${selectedSession._id}/register`, { headers: { Authorization: `Bearer ${token}` } });
+    setSuccessMessage("Registration cancelled successfully!");
+    setShowCancelModal(false);
+    setShowRegisterModal(false);
+    setSelectedSession(null);
+    fetchSessions();
+  } catch (err) {
+    setError(err.response?.data?.message || "Error cancelling registration.");
+    setShowCancelModal(false);
+    setShowRegisterModal(false);
+    setSelectedSession(null);
+  }
+};
+const isUserRegistered = (session) => {
+  return session.attendees?.some(attendee => attendee._id === user._id || attendee === user._id);
+};
+const handleSessionClick = (session) => {
+  if (!isEventsOffice) {
+    if (isUserRegistered(session)) {
+      setSelectedSession(session);
+      setShowCancelModal(true);
+    } else {
+      setSelectedSession(session);
+      setShowRegisterModal(true);
+    }
+  } else {
+    handleEditClick(session);
+  }
+};
   const handleEditClick = (session) => {
     setEditingSession(session);
     setFormData({
@@ -384,16 +432,17 @@ function GymSession() {
           <div className="day-number">{day}</div>
           <div className="day-sessions">
             {daySessions.map(session => (
-              <div
-                key={session._id}
-                className={`calendar-session ${session.status === 'cancelled' ? 'cancelled' : ''}`}
-                onClick={() => isEventsOffice ? handleEditClick(session) : null}
-                style={{ cursor: isEventsOffice ? 'pointer' : 'default' }}
-                title={`${session.type} - ${session.time}`}
-              >
-                <span className="session-type">{session.type}</span>
-                <span className="session-time">{session.time}</span>
-              </div>
+            <div
+  key={session._id}
+  className={`calendar-session ${isUserRegistered(session) ? 'registered' : ''}`}
+  onClick={() => handleSessionClick(session)}
+  style={{ cursor: 'pointer' }}
+  title={`${session.type} - ${session.time}${isUserRegistered(session) ? ' (Registered)' : ''}`}
+>
+  <span className="session-type">{session.type}</span>
+  <span className="session-time">{session.time}</span>
+  {isUserRegistered(session) && <span style={{ fontSize: '0.7rem', color: 'var(--success)' }}>✓</span>}
+</div>
             ))}
           </div>
         </div>
@@ -510,14 +559,6 @@ function GymSession() {
 
                 <div className="view-controls">
                     <div className="filter-section">
-                        <Funnel size={18} weight="duotone" className="filter-icon" />
-                        <div className="filter-group">
-                            {["all", "active", "cancelled"].map((status) => (
-                                <button key={status} onClick={() => setFilterStatus(status)} className={`btn-filter ${filterStatus === status ? "active" : ""}`}>
-                                    {status.charAt(0).toUpperCase() + status.slice(1)}
-                                </button>
-                            ))}
-                        </div>
                         {availableMonths.length > 0 && (
                             <div className="month-filter-wrapper">
                                 <Calendar size={18} weight="duotone" className="filter-icon" />
@@ -553,7 +594,7 @@ function GymSession() {
                 ) : filteredSessions.length === 0 ? (
                     <div className="gym-empty">
                         <div className="empty-icon"><CalendarBlank size={64} weight="thin" /></div>
-                        <h3>No {filterStatus !== "all" ? filterStatus : ""} sessions found</h3>
+                        <h3>No sessions found</h3>
                     </div>
                 ) : (
                     <div className="sessions-modern-grid">
@@ -566,7 +607,7 @@ function GymSession() {
                                 <div key={s._id} className={`session-modern-card ${isCancelled ? 'is-cancelled' : ''}`}>
                                     <div className="card-header">
                                         <div className="session-type-badge"><Tag size={16} weight="duotone" /><span>{s.type}</span></div>
-                                        <span className={`gym-status gym-status-${status}`}>{isCancelled ? "Cancelled" : "Active"}</span>
+                                        
                                     </div>
                                     <div className="card-body">
                                         <div className="session-info-grid">
@@ -591,25 +632,46 @@ function GymSession() {
                                             <div className="capacity-bar"><div className="capacity-bar-fill" style={{ width: `${attendancePercentage}%` }}></div></div>
                                             <span className="capacity-percentage">{Math.round(attendancePercentage)}% Full</span>
                                         </div>
-                                    </div>
-                                    {isEventsOffice && (
-                                        <div className="card-actions">
-                                            {!isCancelled && (
-                                                <>
-                                                    <button className="action-btn btn-edit" onClick={() => handleEditClick(s)} title="Edit Session">
-                                                        <PencilSimple size={18} weight="duotone" /><span>Edit</span>
-                                                    </button>
-                                                    <button className="action-btn btn-cancel" onClick={() => cancelSession(s._id)} title="Cancel Session">
-                                                        <XCircle size={18} weight="duotone" /><span>Cancel</span>
-                                                    </button>
-                                                </>
-                                            )}
-                                            <button className="action-btn btn-delete" onClick={() => deleteSession(s._id)} title="Delete Session">
-                                                <Trash size={18} weight="duotone" /><span>Delete</span>
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
+                                   </div>
+                   <div className="card-actions">
+    {!isEventsOffice ? (
+        isUserRegistered(s) ? (
+            <button 
+                className="action-btn btn-cancel-registration" 
+                onClick={() => handleCancelClick(s)}
+            >
+                <XCircle size={18} weight="duotone" />
+                <span>Cancel Registration</span>
+            </button>
+        ) : (
+            <button 
+                className="action-btn btn-register" 
+                onClick={() => handleSessionClick(s)}
+                disabled={s.attendees?.length >= s.maxParticipants}
+            >
+                <Plus size={18} weight="duotone" />
+                <span>{s.attendees?.length >= s.maxParticipants ? 'Full' : 'Register'}</span>
+            </button>
+        )
+    ) : (
+                            <>
+                                {!isCancelled && (
+                                    <>
+                                        <button className="action-btn btn-edit" onClick={() => handleEditClick(s)} title="Edit Session">
+                                            <PencilSimple size={18} weight="duotone" /><span>Edit</span>
+                                        </button>
+                                        <button className="action-btn btn-cancel" onClick={() => cancelSession(s._id)} title="Cancel Session">
+                                            <XCircle size={18} weight="duotone" /><span>Cancel</span>
+                                        </button>
+                                    </>
+                                )}
+                                <button className="action-btn btn-delete" onClick={() => deleteSession(s._id)} title="Delete Session">
+                                    <Trash size={18} weight="duotone" /><span>Delete</span>
+                                </button>
+                            </>
+                        )}
+                    </div>
+                </div>
                             );
                         })}
                     </div>
@@ -626,13 +688,139 @@ function GymSession() {
             isEditing={!!editingSession}
         />
 
-        {canHaveWallet && (
+    {canHaveWallet && (
             <WalletModal
                 isOpen={isWalletModalOpen}
                 onClose={() => setIsWalletModalOpen(false)}
                 onWalletUpdate={() => fetchBalance()}
             />
         )}
+
+        {showCancelModal && selectedSession && (
+  <div className="modal-overlay" onClick={() => { setShowCancelModal(false); }}>
+    <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '450px' }}>
+      <div className="modal-header">
+        <h2 className="modal-title">Cancel Registration</h2>
+        <button onClick={() => { setShowCancelModal(false); }} className="modal-close-btn">
+          <X size={24} weight="bold" />
+        </button>
+      </div>
+      <div style={{ padding: '1rem 0' }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', marginBottom: '1.5rem' }}>
+          Are you sure you want to cancel your registration for this session?
+        </p>
+        <div className="session-info-grid" style={{ gridTemplateColumns: '1fr', gap: '0.75rem', marginBottom: '1.5rem' }}>
+          <div className="info-item">
+            <Tag size={18} weight="duotone" className="info-icon" />
+            <div className="info-content">
+              <span className="info-label">Session Type</span>
+              <span className="info-value" style={{ textTransform: 'capitalize' }}>{selectedSession.type}</span>
+            </div>
+          </div>
+          <div className="info-item">
+            <Calendar size={18} weight="duotone" className="info-icon" />
+            <div className="info-content">
+              <span className="info-label">Date</span>
+              <span className="info-value">{new Date(selectedSession.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+            </div>
+          </div>
+          <div className="info-item">
+            <Clock size={18} weight="duotone" className="info-icon" />
+            <div className="info-content">
+              <span className="info-label">Time</span>
+              <span className="info-value">{selectedSession.time}</span>
+            </div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <button 
+            className="btn-modal-submit" 
+            onClick={() => setShowCancelModal(false)}
+            style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', color: 'var(--text-primary)', flex: 1 }}
+          >
+            <span>Keep Registration</span>
+          </button>
+          <button 
+            className="btn-modal-submit" 
+            onClick={handleCancelRegistration}
+            style={{ background: 'linear-gradient(135deg, var(--danger) 0%, #dc2626 100%)', flex: 1 }}
+          >
+            <span>Yes, Cancel</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+)}{showRegisterModal && selectedSession && (
+  <div className="modal-overlay" onClick={() => { setShowRegisterModal(false); setSelectedSession(null); }}>
+    <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '450px' }}>
+      <div className="modal-header">
+        <h2 className="modal-title">Register for Session</h2>
+        <button onClick={() => { setShowRegisterModal(false); setSelectedSession(null); }} className="modal-close-btn">
+          <X size={24} weight="bold" />
+        </button>
+      </div>
+      <div style={{ padding: '1rem 0' }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', marginBottom: '1.5rem' }}>
+          Confirm your registration for this gym session:
+        </p>
+        <div className="session-info-grid" style={{ gridTemplateColumns: '1fr', gap: '0.75rem', marginBottom: '1.5rem' }}>
+          <div className="info-item">
+            <Tag size={18} weight="duotone" className="info-icon" />
+            <div className="info-content">
+              <span className="info-label">Session Type</span>
+              <span className="info-value" style={{ textTransform: 'capitalize' }}>{selectedSession.type}</span>
+            </div>
+          </div>
+          <div className="info-item">
+            <Calendar size={18} weight="duotone" className="info-icon" />
+            <div className="info-content">
+              <span className="info-label">Date</span>
+              <span className="info-value">{new Date(selectedSession.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+            </div>
+          </div>
+          <div className="info-item">
+            <Clock size={18} weight="duotone" className="info-icon" />
+            <div className="info-content">
+              <span className="info-label">Time</span>
+              <span className="info-value">{selectedSession.time}</span>
+            </div>
+          </div>
+          <div className="info-item">
+            <Timer size={18} weight="duotone" className="info-icon" />
+            <div className="info-content">
+              <span className="info-label">Duration</span>
+              <span className="info-value">{selectedSession.duration} minutes</span>
+            </div>
+          </div>
+          <div className="info-item">
+            <Users size={18} weight="duotone" className="info-icon" />
+            <div className="info-content">
+              <span className="info-label">Available Spots</span>
+              <span className="info-value">{selectedSession.maxParticipants - (selectedSession.attendees?.length || 0)} / {selectedSession.maxParticipants}</span>
+            </div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <button 
+            className="btn-modal-submit" 
+            onClick={() => { setShowRegisterModal(false); setSelectedSession(null); }}
+            style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', color: 'var(--text-primary)', flex: 1 }}
+          >
+            <span>Cancel</span>
+          </button>
+          <button 
+            className="btn-modal-submit" 
+            onClick={() => handleRegister(selectedSession._id)}
+            style={{ flex: 1 }}
+          >
+            <span>Confirm Registration</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
     </div>
   );
 }
