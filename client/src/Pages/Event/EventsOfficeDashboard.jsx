@@ -355,7 +355,6 @@ function EventsOfficeDashboard() {
 
   return (
     <div className="eo-root">
-      <Header></Header>
       <Sidebar
         isOpen={showSidebar}
         onClose={() => setShowSidebar(false)}

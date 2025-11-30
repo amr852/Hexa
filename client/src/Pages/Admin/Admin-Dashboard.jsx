@@ -189,7 +189,6 @@ export default function AdminDashboard() {
 
   return (
     <div className="pd-layout">
-      <Header></Header>
       {/* SIDEBAR */}
       <Sidebar
         isOpen={showSidebar}

@@ -110,19 +110,94 @@ const Header = () => {
   };
 
   const handleNotificationClick = async (notif) => {
-    if (notif.data?.link) navigate(notif.data.link);
+  const title = notif.title?.toLowerCase();
 
-    if (!notif.isRead) {
-      await axios.put(
-        `http://localhost:3000/api/notifications/${notif._id}/read`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      fetchNotifications();
-    }
+  // Highlight helper
+  const highlightEvent = () => {
+    localStorage.setItem("highlightEvent", "true");
+    navigate("/events");
 
-    setIsDropdownOpen(false);
+    setTimeout(() => {
+      localStorage.removeItem("highlightEvent");
+    }, 2000);
   };
+
+  /* ----------------------------------------------------
+     1. NEW WORKSHOP REQUEST (Event Office only)
+     Title: "New Workshop Request"
+  ---------------------------------------------------- */
+  if (title === "new workshop request") {
+    if (user.role === "events_office") {
+      navigate("/events-office/workshops");
+    }
+  }
+
+  /* ----------------------------------------------------
+     2. NEW EVENTS CREATED (All roles)
+     Titles:
+       - "New Bazaar Event Created"
+       - "New Conference Created"
+       - "New Trip Created"
+       - "New Booth Created"
+       - "Workshop Approved"
+  ---------------------------------------------------- */
+  const eventCreatedTitles = [
+    "new bazaar event created",
+    "new conference created",
+    "new trip created",
+    "new booth created",
+    "workshop approved",
+  ];
+
+  if (eventCreatedTitles.includes(title)) {
+    highlightEvent();
+  }
+
+  /* ----------------------------------------------------
+     3. NEW LOYALTY PARTNER (Students/Staff/TA/Professors)
+     Title: "New Loyalty program partner"
+  ---------------------------------------------------- */
+  if (title === "new loyalty program partner") {
+    navigate("/loyalty-program/partners");
+  }
+
+  /* ----------------------------------------------------
+     4. NEW VENDOR / BOOTH / BAZAR APPLICATIONS
+        (Event Office + Admin)
+     Titles:
+        - "New Vendor Request"
+        - "New Booth Application"
+        - "New Bazar Vendor Application"  <-- ADDED NOW
+  ---------------------------------------------------- */
+  const vendorRequestTitles = [
+    "new vendor request",
+    "new booth application",
+    "new bazaar vendor application",
+  ];
+
+  if (vendorRequestTitles.includes(title)) {
+    if (["events_office", "admin"].includes(user.role)) {
+      navigate("/events-office/vendor-applications");
+    }
+  }
+
+  /* ----------------------------------------------------
+     MARK AS READ
+  ---------------------------------------------------- */
+  if (!notif.isRead) {
+    await axios.put(
+      `http://localhost:3000/api/notifications/${notif._id}/read`,
+      {},
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    fetchNotifications();
+  }
+
+  setIsDropdownOpen(false);
+};
+
+
+
 
   const handleLogout = () => {
     localStorage.removeItem("token");
