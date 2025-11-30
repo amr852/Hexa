@@ -40,7 +40,8 @@ const EventSchema = new Schema({
   avgRating: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
-  allowedRoles: {type: [String],default: [] },
+  allowedRoles: { type: [String], default: [] },
+  certificatesSent: { type: Boolean, default: false }, // Tracks if the certificate job has been run
   meta: { type: Schema.Types.Mixed }
 });
 

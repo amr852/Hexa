@@ -14,6 +14,10 @@ function LoyaltyProgramPartners() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // State for the new terms and conditions modal
+  const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
+  const [selectedPartnerForTerms, setSelectedPartnerForTerms] = useState(null);
+
   // Layout State (wallet only)
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [balance, setBalance] = useState(null);
@@ -121,6 +125,17 @@ function LoyaltyProgramPartners() {
     }
   };
 
+  // Handlers for the new terms modal
+  const handleOpenTermsModal = (partner) => {
+    setSelectedPartnerForTerms(partner);
+    setIsTermsModalOpen(true);
+  };
+
+  const handleCloseTermsModal = () => {
+    setIsTermsModalOpen(false);
+    setSelectedPartnerForTerms(null);
+  };
+
   if (loading) {
     return (
       <div className="pd-root">
@@ -211,8 +226,13 @@ function LoyaltyProgramPartners() {
                         </div>
                       </div>
                       <div className="lp-terms-section">
-                        <label>Terms & Conditions:</label>
-                        <p className="lp-terms-text">{partner.termsAndConditions}</p>
+                        {/* Replaced text area with a button */}
+                        <button
+                          className="lp-view-terms-btn"
+                          onClick={() => handleOpenTermsModal(partner)}
+                        >
+                          View Terms & Conditions
+                        </button>
                       </div>
                       {partner.approvedAt && (
                         <p className="lp-partner-since">
@@ -235,6 +255,23 @@ function LoyaltyProgramPartners() {
               onClose={() => setIsWalletModalOpen(false)}
               onWalletUpdate={() => fetchBalance()}
           />
+      )}
+
+      {/* --- NEW: Terms & Conditions Modal --- */}
+      {isTermsModalOpen && selectedPartnerForTerms && (
+        <div className="lp-terms-modal-overlay" onClick={handleCloseTermsModal}>
+          <div className="lp-terms-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="lp-terms-modal-header">
+              <h3>Terms for {selectedPartnerForTerms.vendorName}</h3>
+              <button className="lp-terms-modal-close" onClick={handleCloseTermsModal}>
+                &times;
+              </button>
+            </div>
+            <div className="lp-terms-modal-body">
+              <p>{selectedPartnerForTerms.termsAndConditions}</p>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

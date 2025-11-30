@@ -15,15 +15,14 @@ const scheduleCertificateDistribution = () => {
     console.log('--------------------------------------------------');
     console.log('⚙️ Running daily job: Sending workshop certificates...');
     const now = new Date();
-    const yesterday = new Date(now);
-    yesterday.setDate(now.getDate() - 1);
+    const twoDaysAgo = new Date(now);
+    twoDaysAgo.setDate(now.getDate() - 2); // Use a 48-hour window for reliability
 
     try {
       // Find workshops that ended in the last 24 hours and for which certificates have not been sent.
       const finishedWorkshops = await Event.find({
         type: 'workshop',
-        endDate: { $lte: now, $gt: yesterday }, // You might adjust this logic later
-        certificatesSent: { $ne: true }
+        endDate: { $lte: now, $gt: twoDaysAgo } // Find all workshops that ended in the last 48 hours.
       });
 
       if (finishedWorkshops.length === 0) {
@@ -37,7 +36,8 @@ const scheduleCertificateDistribution = () => {
       for (const workshop of finishedWorkshops) {
         // Find only registrations where the certificate has NOT been sent yet.
         const registrations = await Registration.find({ 
-          event: workshop._id, 'certificate.sent': { $ne: true } 
+          event: workshop._id, 
+          'certificate.sent': { $ne: true } 
         });
         if (registrations.length === 0) {
           console.log(`Skipping workshop "${workshop.title}" - no attendees.`);
@@ -90,7 +90,11 @@ const scheduleCertificateDistribution = () => {
         }
 
         // Optional: You can still mark the workshop as processed to avoid re-querying it daily.
-        // await Event.findByIdAndUpdate(workshop._id, { certificatesSent: true });
+        // This logic checks if there are any remaining registrations that need a certificate.
+        const allRegistrationsProcessed = await Registration.countDocuments({ event: workshop._id, 'certificate.sent': { $ne: true } }) === 0;
+        if (allRegistrationsProcessed) {
+          await Event.findByIdAndUpdate(workshop._id, { certificatesSent: true });
+        }
       }
     } catch (error) {
       console.error('❌ Error during certificate distribution cron job:', error);

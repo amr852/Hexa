@@ -180,20 +180,26 @@
   background: #fff;
 }
 
-/* Terms Section */
-.lp-terms-text {
-  font-size: 0.9rem;
-  color: var(--muted);
-  line-height: 1.6;
-  margin: 0;
-  padding: 1rem;
-  background: rgba(0, 0, 0, 0.2);
+/* --- NEW: View Terms Button --- */
+.lp-view-terms-btn {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: rgba(100, 255, 218, 0.1);
+  border: 1px solid rgba(100, 255, 218, 0.3);
+  color: var(--accent);
   border-radius: 8px;
-  white-space: pre-wrap;
-  word-wrap: break-word;
-  max-height: 100px;
-  overflow-y: auto;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  margin-top: 0.5rem;
 }
+
+.lp-view-terms-btn:hover {
+  background: rgba(100, 255, 218, 0.2);
+}
+
+/* Terms Section */
+
 
 /* Partner Since */
 .lp-partner-since {
@@ -245,6 +251,91 @@
   background: #ff6b6b;
   color: #fff;
 }
+/* --- NEW: Terms Modal Styling --- */
+.lp-terms-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(5px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.lp-terms-modal-content {
+  background: var(--bg-dark);
+  border: 1px solid rgba(100, 255, 218, 0.2);
+  border-radius: 16px;
+  width: 90%;
+  max-width: 600px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  animation: slideUp 0.3s ease-out;
+}
+
+.lp-terms-modal-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid rgba(100, 255, 218, 0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.lp-terms-modal-header h3 {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1.2rem;
+}
+
+.lp-terms-modal-close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 1.8rem;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.lp-terms-modal-close:hover {
+  color: var(--accent);
+}
+
+.lp-terms-modal-body {
+  padding: 1.5rem;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.lp-terms-modal-body p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+  white-space: pre-wrap; /* Preserves line breaks from the database */
+  word-wrap: break-word;
+}
+
+/* --- NEW: Themed Scrollbar for Modal --- */
+.lp-terms-modal-body {
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) rgba(10, 25, 47, 0.5);
+}
+
+.lp-terms-modal-body::-webkit-scrollbar {
+  width: 10px;
+}
+
+.lp-terms-modal-body::-webkit-scrollbar-track {
+  background: rgba(10, 25, 47, 0.5); /* A darker, semi-transparent track */
+  border-radius: 10px;
+}
+
+.lp-terms-modal-body::-webkit-scrollbar-thumb {
+  background-color: var(--accent);
+  border-radius: 10px;
+  border: 2px solid var(--bg-dark); /* Creates a nice padding effect */
+}
+
 
 /* --- Responsive Design --- */
 @media (max-width: 768px) {

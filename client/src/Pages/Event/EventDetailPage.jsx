@@ -249,6 +249,22 @@ const EventDetailPage = () => {
                   </div>
                 </div>
 
+                {type === "conference" && event.meta?.link && (
+                  <div className="info-item">
+                    <span className="info-icon">🔗</span>
+                    <div className="info-content">
+                      <span className="info-label">Conference Website Link</span>
+                      <a
+                        href={event.meta.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="info-value conference-link"
+                      >
+                        Join Conference
+                      </a>
+                    </div>
+                  </div>
+                )}
                 {event.category && (
                   <div className="info-item">
                     <span className="info-icon">🏷️</span>
