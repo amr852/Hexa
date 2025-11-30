@@ -274,6 +274,18 @@ const EventDetailPage = () => {
                   </div>
                 )}
 
+                {event.allowedRoles && event.allowedRoles.length > 0 && (
+                  <div className="info-item">
+                    <span className="info-icon">🔑</span>
+                    <div className="info-content">
+                      <span className="info-label">Accessible To</span>
+                      <span className="info-value">
+                        {event.allowedRoles.map(capitalize).join(", ")}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 {event.status && (
                   <div className="info-item">
                     <span className="info-icon">ℹ️</span>
