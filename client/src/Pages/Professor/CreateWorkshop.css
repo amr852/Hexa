@@ -1,174 +1,257 @@
 /* === DARK CONTAINER === */
 .createworkshopdark-container {
   min-height: 100vh;
-  background: linear-gradient(145deg, #0a192f 0%, #020c1b 100%);
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 3rem 1.5rem;
+  background: linear-gradient(135deg, #020617 0%, #0a1744 100%);
+  padding: 6rem 2rem 3rem 2rem;
   font-family: "Poppins", sans-serif;
 }
 
 /* === CARD === */
 .createworkshopdark-card {
-  width: 100%;
-  max-width: 1100px;
-  background: rgba(17, 34, 64, 0.95);
-  border-radius: 20px;
-  padding: 2.5rem 3rem;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(8px);
+  max-width: 1200px;
+  margin: 0 auto;
+  background: rgba(10, 25, 47, 0.6);
+  border-radius: 16px;
+  padding: 2.5rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(100, 255, 218, 0.1);
   color: #e6f1ff;
-  animation: createworkshopdark-fadeIn 0.8s ease-in-out;
+  animation: createworkshopdark-fadeIn 0.5s ease-in-out;
 }
 
-/* === TITLE & BACK === */
-.createworkshopdark-title {
-  text-align: center;
-  font-size: 2rem;
-  font-weight: 700;
-  color: #64ffda;
-  text-shadow: 0 0 10px rgba(100, 255, 218, 0.4);
-  margin-bottom: 2rem;
+@keyframes createworkshopdark-fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
+/* === BACK BUTTON === */
 .createworkshopdark-backbtn {
-  background: #1f2a2e;
+  display: inline-flex;
+  align-items: center;
+  background: rgba(100, 255, 218, 0.1);
   color: #64ffda;
-  border: none;
+  border: 1px solid rgba(100, 255, 218, 0.2);
   border-radius: 8px;
-  padding: 0.7rem 1.3rem;
+  padding: 0.7rem 1.4rem;
   font-weight: 600;
   cursor: pointer;
-  margin-bottom: 1.5rem;
-  transition: 0.3s;
+  margin-bottom: 2rem;
+  transition: all 0.3s ease;
+  font-size: 0.95rem;
 }
+
 .createworkshopdark-backbtn:hover {
   background: #64ffda;
   color: #0a192f;
-  transform: translateY(-2px);
+  transform: translateX(-4px);
+  box-shadow: 0 4px 15px rgba(100, 255, 218, 0.3);
+}
+
+/* === TITLE === */
+.createworkshopdark-title {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #64ffda;
+  text-shadow: 0 0 20px rgba(100, 255, 218, 0.3);
+  margin-bottom: 3rem;
+  text-align: left;
 }
 
 /* === FORM LAYOUT === */
 .createworkshopdark-form {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
 }
+
 .createworkshopdark-column {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.5rem;
 }
 
+/* === SECTION TITLE === */
 .createworkshopdark-sectiontitle {
-  font-size: 1.1rem;
+  font-size: 1.4rem;
   color: #64ffda;
-  margin-bottom: 0.4rem;
-  border-left: 3px solid #64ffda;
-  padding-left: 0.6rem;
-  font-weight: 600;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
-/* === FIELDS === */
-.createworkshopdark-form label {
-  font-weight: 600;
-  color: #a8b2d1;
-  margin-top: 0.3rem;
+.createworkshopdark-sectiontitle::before {
+  content: '';
+  width: 4px;
+  height: 24px;
+  background: #64ffda;
+  border-radius: 2px;
 }
+
+/* === FORM FIELDS === */
+.createworkshopdark-form label {
+  font-weight: 500;
+  color: #8892b0;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+  display: block;
+}
+
 .createworkshopdark-form input,
 .createworkshopdark-form textarea,
 .createworkshopdark-form select {
   background: rgba(10, 25, 47, 0.9);
-  border: 1px solid rgba(100, 255, 218, 0.25);
-  border-radius: 10px;
-  padding: 0.8rem 1rem;
+  border: 1px solid rgba(100, 255, 218, 0.2);
+  border-radius: 8px;
+  padding: 0.9rem 1.2rem;
   color: #e6f1ff;
   font-size: 0.95rem;
-  transition: 0.3s;
+  font-family: "Poppins", sans-serif;
+  transition: all 0.2s ease;
+  width: 100%;
 }
+
 .createworkshopdark-form input:focus,
 .createworkshopdark-form textarea:focus,
 .createworkshopdark-form select:focus {
+  outline: none;
   border-color: #64ffda;
-  box-shadow: 0 0 10px rgba(100, 255, 218, 0.3);
+  box-shadow: 0 0 0 3px rgba(100, 255, 218, 0.2);
+  background: rgba(10, 25, 47, 1);
+}
+
+.createworkshopdark-form textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.createworkshopdark-form input::placeholder,
+.createworkshopdark-form textarea::placeholder {
+  color: #4a5568;
 }
 
 /* === ROW (side-by-side fields) === */
 .createworkshopdark-row {
-  display: flex;
-  gap: 1rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
 }
+
 .createworkshopdark-row > div {
-  flex: 1;
-}
-
-/* === FOOTER BUTTON === */
-.createworkshopdark-footer {
-  grid-column: span 2;
-  text-align: center;
-  margin-top: 1.5rem;
-}
-.createworkshopdark-createbtn {
-  background: #64ffda;
-  color: #0a192f;
-  border: none;
-  border-radius: 10px;
-  padding: 0.9rem 1.3rem;
-  font-size: 1.05rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: 0.3s;
-  box-shadow: 0 0 10px rgba(100, 255, 218, 0.3);
-}
-.createworkshopdark-createbtn:hover {
-  background: #00c896;
-  box-shadow: 0 0 20px rgba(100, 255, 218, 0.4);
-  transform: translateY(-2px);
-}
-
-/* === Faculty Checkboxes === */
-.faculty-checkboxes {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem 1rem;
-  background: rgba(10, 25, 47, 0.6);
-  border: 1px solid rgba(100, 255, 218, 0.25);
-  border-radius: 10px;
-  padding: 0.8rem 1rem;
+  flex-direction: column;
+}
+
+/* === FACULTY & PROFESSOR CHECKBOXES === */
+.faculty-checkboxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem;
+  background: rgba(10, 25, 47, 0.9);
+  border: 1px solid rgba(100, 255, 218, 0.2);
+  border-radius: 8px;
+  padding: 1.2rem;
 }
 
 .faculty-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: #e6f1ff;
+  gap: 0.5rem;
+  color: #a8b2d1;
   font-weight: 500;
   font-size: 0.9rem;
+  padding: 0.5rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.faculty-item:hover {
+  background: rgba(100, 255, 218, 0.05);
 }
 
 .faculty-item input[type="checkbox"] {
-  accent-color: #64ffda;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   cursor: pointer;
+  accent-color: #64ffda;
+  border-radius: 4px;
 }
-
 
 .loading-professors {
   font-size: 0.9rem;
-  color: #a8b2d1;
-  padding: 0.5rem 0;
+  color: #64ffda;
+  padding: 1rem;
+  text-align: center;
 }
 
+/* === FOOTER BUTTON === */
+.createworkshopdark-footer {
+  margin-top: 2rem;
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  padding-top: 2rem;
+  border-top: 1px solid rgba(100, 255, 218, 0.1);
+}
+
+.createworkshopdark-createbtn {
+  background: #64ffda;
+  color: #0a192f;
+  border: none;
+  border-radius: 8px;
+  padding: 1rem 2.5rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(100, 255, 218, 0.3);
+  min-width: 200px;
+}
+
+.createworkshopdark-createbtn:hover {
+  background: #52e6c6;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(100, 255, 218, 0.4);
+}
+
+.createworkshopdark-createbtn:active {
+  transform: translateY(0);
+}
 
 /* === RESPONSIVE === */
-@media (max-width: 900px) {
-  .createworkshopdark-form {
+@media (max-width: 768px) {
+  .createworkshopdark-container {
+    padding: 5rem 1rem 2rem 1rem;
+  }
+
+  .createworkshopdark-card {
+    padding: 1.5rem;
+  }
+
+  .createworkshopdark-title {
+    font-size: 2rem;
+  }
+
+  .createworkshopdark-row {
     grid-template-columns: 1fr;
   }
-}
 
+  .faculty-checkboxes {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 0.5rem;
+    padding: 1rem;
+  }
+}
 
 /* --- Role Selection Modal --- */
 .role-modal-overlay {
@@ -177,7 +260,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.6);
+  background-color: rgba(0, 0, 0, 0.7);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -186,12 +269,13 @@
 }
 
 .role-modal {
-  background: #fff;
+  background: rgba(10, 25, 47, 0.98);
+  border: 1px solid rgba(100, 255, 218, 0.2);
   padding: 2rem;
-  border-radius: 12px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
   width: 100%;
-  max-width: 480px;
+  max-width: 500px;
   text-align: left;
   animation: fadeIn 0.3s ease-out;
 }
@@ -199,7 +283,7 @@
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale(0.9);
   }
   to {
     opacity: 1;
@@ -210,15 +294,16 @@
 .role-modal h3 {
   margin-top: 0;
   font-size: 1.5rem;
-  color: #333;
+  color: #64ffda;
   font-weight: 600;
+  margin-bottom: 0.5rem;
 }
 
 .role-modal p {
   margin-bottom: 1.5rem;
-  color: #666;
+  color: #a8b2d1;
   font-size: 0.95rem;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 /* --- Checkbox Styling --- */
@@ -232,58 +317,54 @@
 .role-options label {
   display: flex;
   align-items: center;
-  padding: 0.75rem 1rem;
-  background-color: #f7f7f7;
+  padding: 0.9rem 1.2rem;
+  background: rgba(10, 25, 47, 0.9);
   border-radius: 8px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid rgba(100, 255, 218, 0.2);
   cursor: pointer;
   transition: all 0.2s ease;
   font-size: 1rem;
-  color: #444;
+  color: #a8b2d1;
 }
 
 .role-options label:hover {
-  background-color: #f0f0f0;
-  border-color: #ccc;
+  background: rgba(100, 255, 218, 0.05);
+  border-color: rgba(100, 255, 218, 0.3);
 }
 
 .role-options input[type="checkbox"] {
-  /* Hide the default checkbox */
   opacity: 0;
   width: 0;
   height: 0;
   position: absolute;
 }
 
-/* Custom checkbox indicator */
 .role-options label::before {
   content: '';
   width: 20px;
   height: 20px;
-  border: 2px solid #aaa;
+  border: 2px solid #64ffda;
   border-radius: 4px;
   margin-right: 12px;
   transition: all 0.2s ease;
-  background-color: #fff;
+  background-color: transparent;
 }
 
-/* Style for when checkbox is checked */
 .role-options input[type="checkbox"]:checked + label {
-  background-color: #e7f3ff;
-  border-color: #007bff;
-  color: #0056b3;
+  background: rgba(100, 255, 218, 0.1);
+  border-color: #64ffda;
+  color: #64ffda;
   font-weight: 500;
 }
 
 .role-options input[type="checkbox"]:checked + label::before {
-  background-color: #007bff;
-  border-color: #007bff;
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%23fff' d='M6.564.75l-3.59 3.612-1.538-1.55L0 4.26 2.974 7.25 8 2.193z'/%3e%3c/svg%3e");
+  background-color: #64ffda;
+  border-color: #64ffda;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%230a192f' d='M6.564.75l-3.59 3.612-1.538-1.55L0 4.26 2.974 7.25 8 2.193z'/%3e%3c/svg%3e");
   background-position: center;
   background-repeat: no-repeat;
   background-size: 60%;
 }
-
 
 /* --- Modal Actions --- */
 .role-modal-actions {
@@ -303,21 +384,22 @@
 }
 
 .role-modal-actions .approve {
-  background-color: #28a745;
-  color: white;
+  background-color: #64ffda;
+  color: #0a192f;
   border: none;
 }
 
 .role-modal-actions .approve:hover {
-  background-color: #218838;
+  background-color: #52e6c6;
+  box-shadow: 0 4px 15px rgba(100, 255, 218, 0.3);
 }
 
 .role-modal-actions .cancel {
-  background-color: #f0f0f0;
-  color: #333;
-  border: 1px solid #ccc;
+  background: rgba(100, 255, 218, 0.1);
+  color: #64ffda;
+  border: 1px solid rgba(100, 255, 218, 0.2);
 }
 
 .role-modal-actions .cancel:hover {
-  background-color: #e0e0e0;
+  background: rgba(100, 255, 218, 0.2);
 }
