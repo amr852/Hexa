@@ -5,42 +5,24 @@ dotenv.config();
 
 let transporter;
 
-// Asynchronously set up the transporter based on the environment
+// Asynchronously set up the transporter
 const setupTransporter = async () => {
-  if (process.env.NODE_ENV === 'development') {
-    // In development, use a test account from Ethereal to trap emails
-    const testAccount = await nodemailer.createTestAccount();
-    console.log("📧 Using Ethereal for email in development mode.");
-    transporter = nodemailer.createTransport({
-      host: "smtp.ethereal.email",
-      port: 587,
-      secure: false,
-      auth: {
-        user: testAccount.user, // Generated ethereal user
-        pass: testAccount.pass, // Generated ethereal password
-      },
-      tls: {
-        rejectUnauthorized: false, // Allow self-signed certificates in development
-      },
-    });
-  } else {
-    // In production, use your configured Gmail account
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-      console.error("❌ FATAL: EMAIL_USER or EMAIL_PASS is not defined for production in .env file.");
-      // In production, we should not proceed without email credentials
-      throw new Error("Email service is not configured for production.");
-    }
-    transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-      tls: {
-        rejectUnauthorized: false, // Allow self-signed certificates
-      },
-    });
+  // Use your configured Gmail account
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    console.error("❌ FATAL: EMAIL_USER or EMAIL_PASS is not defined in the .env file.");
+    // We should not proceed without email credentials
+    throw new Error("Email service is not configured.");
   }
+  transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
+    },
+    tls: {
+      rejectUnauthorized: false, // Allow self-signed certificates
+    },
+  });
 };
 
 // Call setup at the start
@@ -49,7 +31,7 @@ setupTransporter().catch(console.error);
 export const sendEmail = async (to, subject, html, attachments = []) => {
   try {
     const info = await transporter.sendMail({
-      from: `"Hexa Team" <${process.env.EMAIL_USER || 'noreply@gucportal.com'}>`,
+      from: `"Hexa Team" <${process.env.EMAIL_USER}>`,
       to,
       subject,
       html,
