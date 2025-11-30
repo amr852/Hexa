@@ -3,12 +3,10 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import {
-  List,
   CalendarCheck,
   Users,
   Storefront,
   Activity,
-  Bell,
   Handshake,
   Calendar,
   Sparkle,
@@ -22,9 +20,8 @@ import {
 // Import styles
 import "./EventsOfficeDashboard.css";
 // Import the new Sidebar Component
-import Sidebar from "../../components/Sidebar"; // Adjust path as needed
+// Sidebar removed for this page
 
-import Header from "../../components/Header";
 
 // Helper function
 const capitalize = (str) =>
@@ -32,19 +29,12 @@ const capitalize = (str) =>
 
 function EventsOfficeDashboard() {
   const navigate = useNavigate();
-  const [showSidebar, setShowSidebar] = useState(false);
+  // Sidebar/Topbar removed for this page
   const [selectedEvent, setSelectedEvent] = useState(null);
 
-  // Profile & Header state
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  // Profile & Header state removed for this page
 
-  // Refs for click-away
-  const profileMenuRef = useRef(null);
-  const avatarRef = useRef(null);
-  const notificationRef = useRef(null);
+  // Refs for header removed for this page
 
   // Event data state
   const [allEvents, setAllEvents] = useState([]);
@@ -59,94 +49,8 @@ function EventsOfficeDashboard() {
 
   const token = localStorage.getItem("token");
 
-  // --- MENU CONFIGURATION FOR EVENTS OFFICE ---
-  const eventsOfficeMenuConfig = [
-    { label: "Dashboard", icon: CalendarCheck, path: "/eventsofficedashboard" },
-    { type: "divider" },
-    { label: "All Upcoming Events", icon: CalendarCheck, path: "/events" },
-    {
-      label: "All Vendors",
-      icon: UsersIcon,
-      path: "/events-office/all-vendors",
-    },
-    { label: "Create Events", icon: Buildings, path: "/create-event" },
-    { label: "Poll Management", icon: Activity, path: "/events-office/polls" },
-    { label: "Gym Sessions", icon: Activity, path: "/gymsessions/manage" },
-    {
-      label: "Professor Workshops Requests",
-      icon: ChalkboardTeacher,
-      path: "/events-office/workshops",
-    },
-    {
-      label: "Vendor Applications",
-      icon: Storefront,
-      path: "/events-office/vendor-applications",
-    },
-    {
-      label: "Loyalty Program",
-      icon: Handshake,
-      path: "/loyalty-program/partners",
-    },
-    {
-      label: "Archived Events",
-      icon: ArchiveBox,
-      path: "/events-office/archived-events",
-    },
-    { type: "divider" },
-    {
-      label: "Attendees Report",
-      icon: Users,
-      path: "/events-attendees-report",
-    },
-    { label: "Sales Report", icon: Storefront, path: "/sales-report" },
-    { label: "Vendors List", icon: Users, path: "/vendors-list" },
-  ];
 
-  // Fetch notifications
-  const fetchNotifications = useCallback(async () => {
-    if (!token) return;
-    try {
-      const res = await axios.get("http://localhost:3000/api/notifications", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setNotifications(res.data.notifications || []);
-      setUnreadCount(res.data.unreadCount || 0);
-    } catch (error) {
-      console.error("Failed to fetch notifications:", error);
-    }
-  }, [token]);
-
-  // Handle notification click
-  const handleNotificationClick = async (notification) => {
-    if (notification.data?.link) navigate(notification.data.link);
-    if (!notification.read) {
-      try {
-        await axios.put(
-          `http://localhost:3000/api/notifications/${notification._id}/read`,
-          {},
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        fetchNotifications();
-      } catch (error) {
-        console.error("Failed to mark notification read:", error);
-      }
-    }
-    setIsDropdownOpen(false);
-  };
-
-  // Mark all as read
-  const handleMarkAllAsRead = async () => {
-    try {
-      await axios.put(
-        "http://localhost:3000/api/notifications/read-all",
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      fetchNotifications();
-    } catch (error) {
-      console.error("Failed to mark all read:", error);
-    }
-  };
+  // Notifications removed for this page (header hidden)
 
   // Logout
   const handleLogout = () => {
@@ -248,15 +152,11 @@ function EventsOfficeDashboard() {
     fetchAllEvents();
     fetchPendingWorkshops();
     fetchPendingVendorApps();
-    fetchNotifications();
-
-    const interval = setInterval(fetchNotifications, 60000);
-    return () => clearInterval(interval);
-  }, [fetchAllEvents, fetchPendingWorkshops, fetchPendingVendorApps, token, navigate, fetchNotifications]);
+  }, [fetchAllEvents, fetchPendingWorkshops, fetchPendingVendorApps, token, navigate]);
 
   // Modal scroll lock
   useEffect(() => {
-    if (selectedEvent || isProfileMenuOpen || isDropdownOpen) {
+    if (selectedEvent) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "auto";
@@ -264,31 +164,9 @@ function EventsOfficeDashboard() {
     return () => {
       document.body.style.overflow = "auto";
     };
-  }, [selectedEvent, isProfileMenuOpen, isDropdownOpen]);
+  }, [selectedEvent]);
 
-  // Click away handlers
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (
-        profileMenuRef.current &&
-        !profileMenuRef.current.contains(event.target) &&
-        avatarRef.current &&
-        !avatarRef.current.contains(event.target)
-      ) {
-        setIsProfileMenuOpen(false);
-      }
-      if (
-        notificationRef.current &&
-        !notificationRef.current.contains(event.target)
-      ) {
-        setIsDropdownOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [profileMenuRef, avatarRef, notificationRef]);
+  // Click away handlers for header removed as header is hidden on this page
 
   function formatDate(dateStr) {
     if (!dateStr) return "TBA";
@@ -355,12 +233,7 @@ function EventsOfficeDashboard() {
 
   return (
     <div className="eo-root">
-      <Sidebar
-        isOpen={showSidebar}
-        onClose={() => setShowSidebar(false)}
-        role="Events Office"
-        menuConfig={eventsOfficeMenuConfig}
-      />
+      {/* Sidebar removed for this page */}
 
 
       {/* Main Content */}

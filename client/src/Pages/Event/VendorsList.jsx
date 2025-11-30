@@ -7,9 +7,6 @@ import {
   Clock,
   PaperPlaneTilt,
   Users,
-  List,
-  Bell,
-  Wallet,
   ArrowLeft,
   CalendarCheck,
   Buildings,
@@ -20,7 +17,7 @@ import {
   ArchiveBox,
   Users as UsersIcon,
 } from 'phosphor-react';
-import Sidebar from '../../components/Sidebar'; // Assuming path to Sidebar component
+// Sidebar removed for this page
 
 const VendorsList = () => {
   const navigate = useNavigate();
@@ -30,12 +27,7 @@ const VendorsList = () => {
   const [filter, setFilter] = useState('all');
   const [error, setError] = useState(null);
 
-  // --- Header & Sidebar State ---
-  const [showSidebar, setShowSidebar] = useState(false);
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  // Header & Sidebar removed for this page (keep only local state)
 
   // --- Custom Modal State ---
   const [modal, setModal] = useState({ isOpen: false, message: '', type: 'alert' });
@@ -44,9 +36,7 @@ const VendorsList = () => {
     message: '',
     onConfirm: () => {},
   });
-  const profileMenuRef = useRef(null);
-  const avatarRef = useRef(null);
-  const notificationRef = useRef(null);
+  // header refs removed
   const token = localStorage.getItem("token");
 
   // --- Menu Configuration for Events Office ---
@@ -105,7 +95,6 @@ const VendorsList = () => {
       return;
     }
     fetchVendors();
-    fetchNotifications();
   }, []);
 
   const fetchVendors = async () => {
@@ -142,59 +131,9 @@ const VendorsList = () => {
     }
   };
 
-  const fetchNotifications = useCallback(async () => {
-    if (!token) return;
-    try {
-        const res = await axios.get("/api/notifications", {
-            headers: { Authorization: `Bearer ${token}` },
-        });
-        setNotifications(res.data.notifications || []);
-        setUnreadCount(res.data.unreadCount || 0);
-    } catch (error) {
-        console.error("Failed to fetch notifications:", error);
-    }
-  }, [token]);
+  // Header notifications and interactions removed for this page
 
-  const handleNotificationClick = async (notification) => {
-    if (notification.data?.link) navigate(notification.data.link);
-    if (!notification.read) {
-      try {
-        await axios.put(
-          `/api/notifications/${notification._id}/read`,
-          {},
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        fetchNotifications();
-      } catch (error) {
-        console.error("Failed to mark notification read:", error);
-      }
-    }
-    setIsDropdownOpen(false);
-  };
-
-  // Click away handlers
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (
-        profileMenuRef.current &&
-        !profileMenure.current.contains(event.target) &&
-        avatarRef.current &&
-        !avatarRef.current.contains(event.target)
-      ) {
-        setIsProfileMenuOpen(false);
-      }
-      if (
-        notificationRef.current &&
-        !notificationRef.current.contains(event.target)
-      ) {
-        setIsDropdownOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [profileMenuRef, avatarRef, notificationRef]);
+  // Click away handler removed for header elements since the header is hidden for this page
 
   const triggerConfirmation = (applicationId, vendorName) => {
     setConfirmation({
@@ -297,54 +236,7 @@ const VendorsList = () => {
 
   return (
     <div className="vl-root">
-      <Sidebar
-        isOpen={showSidebar}
-        onClose={() => setShowSidebar(false)}
-        role="Events Office"
-        menuConfig={eventsOfficeMenuConfig}
-      />
-
-      <header className="vl-topbar">
-        <button className="vl-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
-          <List size={22} weight="bold" />
-        </button>
-        <div className="vl-topbar-right">
-          <div className="notification-container" ref={notificationRef}>
-            <button className="notification-bell" aria-label="Notifications" onClick={() => setIsDropdownOpen(s => !s)}>
-              <Bell size={20} />
-              {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
-            </button>
-            {isDropdownOpen && (
-              <div className="notification-dropdown">
-                <div className="dropdown-header"><h3>Notifications</h3></div>
-                <div className="dropdown-body">
-                  {notifications.length > 0 ? (
-                    notifications.map(notif => (
-                      <div key={notif._id} className={`notification-item ${notif.read ? "read" : "unread"}`} onClick={() => handleNotificationClick(notif)}>
-                        <p className="notification-title">{notif.title}</p>
-                        <p className="notification-message">{notif.message}</p>
-                        <span className="notification-time">{new Date(notif.createdAt).toLocaleString()}</span>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="no-notifications">No notifications yet.</p>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-          <div style={{ position: 'relative' }}>
-            <button className="vl-avatar" aria-label="Open profile menu" ref={avatarRef} onClick={() => setIsProfileMenuOpen(p => !p)}>
-              <Users size={20} weight="duotone" />
-            </button>
-            {isProfileMenuOpen && (
-              <div className="vl-profile-menu" ref={profileMenuRef}>
-                <button className="vl-logout-btn" onClick={handleLogout}>Log Out</button>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+      {/* Sidebar and header removed for this page */}
 
       <main className="vl-main">
         <div className="vendors-container">

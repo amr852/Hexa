@@ -18,21 +18,13 @@ import {
   X,
   WarningCircle // Added for the confirmation modal
 } from "phosphor-react";
-import { List, Bell } from "phosphor-react";
-import Sidebar from "../../components/Sidebar";
+// Sidebar and header icons removed for this page
 import "./PollManagement.css";
 import "../Professor/ProfessorDashboard.css"; // Use topbar/sidebar shared styles
 
 const PollManagement = () => {
   const navigate = useNavigate();
-  const [showSidebar, setShowSidebar] = useState(false);
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const profileMenuRef = useRef(null);
-  const avatarRef = useRef(null);
-  const notificationRef = useRef(null);
+  // header/sidebar removed for this page
   const [user, setUser] = useState(null);
   const [pendingApplications, setPendingApplications] = useState([]);
   const [myRequests, setMyRequests] = useState([]);
@@ -75,59 +67,11 @@ const PollManagement = () => {
     setUser(userData);
   }, []);
 
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target) && avatarRef.current && !avatarRef.current.contains(event.target)) {
-        setIsProfileMenuOpen(false);
-      }
-      if (notificationRef.current && !notificationRef.current.contains(event.target)) {
-        setIsDropdownOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  // click outside handler (for header/profile) removed
 
-  const fetchNotifications = useCallback(async () => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
-    try {
-      const res = await axios.get("http://localhost:3000/api/notifications", { headers: { Authorization: `Bearer ${token}` } });
-      setNotifications(res.data.notifications || []);
-      setUnreadCount(res.data.unreadCount || 0);
-    } catch (err) {
-      console.error("Failed to fetch notifications:", err);
-    }
-  }, []);
+  // notifications removed for this page
 
-  const handleNotificationClick = async (notification) => {
-    if (notification.data?.link) navigate(notification.data.link);
-    if (!notification.read) {
-      try {
-        const token = localStorage.getItem("token");
-        await axios.put(`http://localhost:3000/api/notifications/${notification._id}/read`, {}, { headers: { Authorization: `Bearer ${token}` } });
-        fetchNotifications();
-      } catch (err) { console.error("Failed to mark notification read:", err); }
-    }
-    setIsDropdownOpen(false);
-  };
-
-  const handleMarkAllAsRead = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      await axios.put("http://localhost:3000/api/notifications/read-all", {}, { headers: { Authorization: `Bearer ${token}` } });
-      fetchNotifications();
-    } catch (err) { console.error("Failed to mark all read:", err); }
-  };
-
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      fetchNotifications();
-      const interval = setInterval(fetchNotifications, 60000);
-      return () => clearInterval(interval);
-    }
-  }, [fetchNotifications]);
+  // notifications polling removed as header is hidden for this page
 
   const fetchPendingApplications = async () => {
     if (!user) return;
@@ -453,7 +397,7 @@ const PollManagement = () => {
 
   return (
     <div className="pd-root">
-      <Sidebar isOpen={showSidebar} onClose={() => setShowSidebar(false) } role={user?.role || "student"} />
+      {/* Sidebar removed for this page */}
     
       {/* NEW: Close Poll Confirmation Modal */}
       {closeModal.isOpen && (

@@ -130,7 +130,7 @@ const DEFAULT_MENU_CONFIGS = {
 const Sidebar = ({ 
   isOpen, 
   onClose, 
-  role = "student", // Better default
+  role = "student",
   menuConfig = null
 }) => {
   const navigate = useNavigate();
@@ -141,11 +141,12 @@ const Sidebar = ({
   // Use provided menuConfig, or fall back to default based on role
   const finalMenuConfig = menuConfig || 
                          DEFAULT_MENU_CONFIGS[normalizedRole] || 
-                         DEFAULT_MENU_CONFIGS["student"]; // Valid fallback
+                         DEFAULT_MENU_CONFIGS["student"];
 
   const handleNavigation = (path) => {
     if (path) {
       navigate(path);
+      onClose(); // ← ADDED: Close sidebar after navigation
     }
   };
 
@@ -189,8 +190,11 @@ const Sidebar = ({
                 className={`sidebar-item ${item.muted ? "muted" : ""}`}
                 onClick={
                   item.onClick
-                    ? item.onClick // Use the custom onClick directly if it exists
-                    : () => handleNavigation(item.path) // Otherwise, create a handler for navigation
+                    ? () => {
+                        item.onClick();
+                        onClose(); // ← ADDED: Close sidebar for custom onClick too
+                      }
+                    : () => handleNavigation(item.path)
                 }
               >
                 {Icon && <Icon size={18} />}

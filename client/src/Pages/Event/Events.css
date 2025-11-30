@@ -5,7 +5,11 @@
   color: #e6f1ff;
   font-family: "Poppins", sans-serif;
   padding-bottom: 3rem;
-  padding-top: 1rem; /* Space for fixed Header */
+  padding-top: 5em; /* Space for fixed Header */
+}
+
+.events-dark-container.registrations-page {
+  padding-top: 1rem; /* Less whitespace for registration page */
 }
 
 /* ====== Page Content Wrapper ====== */

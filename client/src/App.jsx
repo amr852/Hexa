@@ -180,112 +180,33 @@ function App() {
 
         {/* --- SHARED GUC MEMBER ROUTES --- */}
         {/* (Links from Professor Sidebar will point here) */}
-        <Route path="/events" element={<GucMemberRoute><Events /></GucMemberRoute>} />
-        <Route path="/events/:type/:id" element={<GucMemberRoute><EventDetailPage /></GucMemberRoute>} />
-        <Route path="/my-registrations" element={<GucMemberRoute><MyRegistrations /></GucMemberRoute>} />
-        <Route path="/my-favorites" element={<GucMemberRoute><MyFavorites /></GucMemberRoute>} />
-        <Route path="/loyalty-program/partners" element={<LoyaltyPartnersRoute><LoyaltyProgramPartners /></LoyaltyPartnersRoute>} />
-
-        {/* Conference Routes for Members */}
-        <Route path="/conferences" element={<GucMemberRoute><ConfDetails /></GucMemberRoute>} />
-        <Route path="/conference/:id" element={<GucMemberRoute><Conferences /></GucMemberRoute>} />
+        <Route path="/events" element={<GucMemberRoute><Header/><Events /></GucMemberRoute>} />
+        <Route path="/events/:type/:id" element={<GucMemberRoute><Header/><EventDetailPage /></GucMemberRoute>} />
+        <Route path="/my-registrations" element={<GucMemberRoute><Header/><MyRegistrations /></GucMemberRoute>} />
+        <Route path="/my-favorites" element={<GucMemberRoute><Header/><MyFavorites /></GucMemberRoute>} />
+        <Route path="/loyalty-program/partners" element={<LoyaltyPartnersRoute><Header/><LoyaltyProgramPartners /></LoyaltyPartnersRoute>} />
 
         {/* Gym Routes */}
-        <Route path="/gymsessions" element={<GucMemberRoute><GymSessionView /></GucMemberRoute>} />
+        <Route path="/gymsessions" element={<GucMemberRoute><Header/><GymSessionView /></GucMemberRoute>} />
 
         {/* Poll Routes */}
-        <Route path="/polls/event/:eventId" element={<GucMemberRoute><PollView /></GucMemberRoute>} />
-        <Route path="/polls/:pollId" element={<GucMemberRoute><PollView /></GucMemberRoute>} />
-        <Route path="/polls" element={<GucMemberRoute><PollView /></GucMemberRoute>} />
+        <Route path="/polls/event/:eventId" element={<GucMemberRoute><Header/><PollView /></GucMemberRoute>} />
+        <Route path="/polls/:pollId" element={<GucMemberRoute><Header/><PollView /></GucMemberRoute>} />
+        <Route path="/polls" element={<GucMemberRoute><Header/><PollView /></GucMemberRoute>} />
         
 
         {/* Access Denied */}
         <Route path="/access-denied" element={<AccessDenied />} />
 
-        {/* --------------------- Events Office Routes --------------------- */}
-        
-        <Route 
-          path="/eventsofficedashboard" 
-          element={
-            <EventsOfficeRoute> 
-              <EventsOfficeDashboard /> 
-            </EventsOfficeRoute>
-          } 
-        />
-        <Route 
-          path="/create-event" 
-          element={
-            <EventsOfficeRoute> 
-              <CreateEventPage /> 
-            </EventsOfficeRoute>
-          } 
-        />
-        <Route 
-          path="/events-office/workshops" 
-          element={
-            <EventsOfficeRoute> 
-              <ManageWorkshops /> 
-            </EventsOfficeRoute>
-          } 
-        />
-        <Route 
-          path="/events-office/vendor-applications" 
-          element={
-            <EventsOfficeRoute> 
-              <ManageVendorApplications /> 
-            </EventsOfficeRoute>
-          } 
-        />
-        <Route 
-          path="/events-office/loyalty-program" 
-          element={
-            <EventsOfficeRoute> 
-              <LoyaltyProgramApplications /> 
-            </EventsOfficeRoute>
-          } 
-        />
-        <Route 
-          path="/events-office/all-vendors" 
-          element={
-            <EventsOfficeRoute> 
-              <AllVendors /> 
-            </EventsOfficeRoute>
-          } 
-        />
-        <Route path="/events" element={<GucMemberRoute> <Events /></GucMemberRoute>} />
-
-        <Route
-          path="/my-registrations"
-          element={
-            <GucMemberRoute>
-              <MyRegistrations />
-            </GucMemberRoute>
-          }
-        />
         {/* --------------------- CONFERENCES ROUTES --------------------- */}
         <Route path="/conferences" element={ <GucMemberRoute> <ConfDetails /> </GucMemberRoute>} />
         <Route path="/conference/:id" element={<GucMemberRoute> <Conferences /> </GucMemberRoute>} />
-        
-        {/* --------------------- GYMSESSION ROUTES --------------------- */}
-        <Route path="/gymsessions" element={<GucMemberRoute> <GymSession/> </GucMemberRoute>} />
-        <Route path="/gymsessionsview" element={<GucMemberRoute> <GymSessionView/> </GucMemberRoute>}/>
 
-        {/* --------------------- EVENTS REPORT ROUTES --------------------- */}
-        <Route path="/events-attendees-report" element={
-          <EventsOfficeRoute>
-            <EventAttendeesReport />
-          </EventsOfficeRoute>
-        } />
-
-        <Route path="/sales-report" element={
-          <EventsOfficeRoute>
-            <SalesReport />
-          </EventsOfficeRoute>
-        } />
  
         {/* --------------------- QR Code ROUTES --------------------- */}
         <Route path="/vendors-list" element={
           <EventsOfficeOnlyRoute>
+            <Header />
             <VendorsList />
           </EventsOfficeOnlyRoute>
         } />
