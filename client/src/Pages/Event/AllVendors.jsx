@@ -192,55 +192,7 @@ const AllVendors = () => {
         onClose={() => setShowSidebar(false)}
         role={userRole || "events_office"}
       />
-      <header className="pd-topbar">
-        <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
-          <List size={22} weight="bold" />
-        </button>
-        <div className="pd-topbar-right">
-          {/* --- NEW: Notification Bell Section --- */}
-          <div className="notification-container" ref={notificationRef}>
-            <button className="notification-bell" aria-label="Notifications" onClick={() => setIsDropdownOpen((s) => !s)}>
-              <Bell size={20} />
-              {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
-            </button>
-            {isDropdownOpen && (
-              <div className="notification-dropdown">
-                <div className="dropdown-header">
-                  <h3>Notifications</h3>
-                  {unreadCount > 0 && <button className="mark-all-read" onClick={handleMarkAllAsRead}>Mark all read</button>}
-                </div>
-                <div className="dropdown-body">
-                  {notifications.length > 0 ? (
-                    notifications.map((notif) => (
-                      <div key={notif._id} className={`notification-item ${notif.read ? "read" : "unread"}`} onClick={() => handleNotificationClick(notif)}>
-                        <p className="notification-title">{notif.title}</p>
-                        <p className="notification-message">{notif.message}</p>
-                        <span className="notification-time">{new Date(notif.createdAt).toLocaleString()}</span>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="no-notifications">No notifications yet.</p>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-          <div style={{ position: 'relative' }}>
-            <button className="pd-avatar" aria-label="Open profile menu" ref={avatarRef} onClick={() => setIsProfileMenuOpen((p) => !p)}>
-              <Users size={20} weight="duotone" />
-            </button>
-            {isProfileMenuOpen && (
-              <div className="pd-profile-menu" ref={profileMenuRef}>
-                <div className="pd-profile-menu-header">
-                  <p>Signed in as</p>
-                  <strong>{user?.firstName || 'User'}</strong>
-                </div>
-                <button className="pd-logout-btn" onClick={handleLogout}>Log Out</button>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+
 
       <main className="pd-main"> {/* Use pd-main for consistent padding */}
         <button className="back-to-dash-btn" onClick={() => navigate(-1)}>

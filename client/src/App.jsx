@@ -113,9 +113,9 @@ function App() {
         <Route path="/reset-password/:token" element={<ResetPassword />} />
 
         {/* Admin Routes */}
-        <Route path="/admin" element={<AdminRoute><AdminDashboard2 /></AdminRoute>} />
-        <Route path="/admin/users" element={<AdminRoute><AllUsers /></AdminRoute>} />
-        <Route path="/admindashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+        <Route path="/admin" element={<AdminRoute><Header></Header><AdminDashboard2 /></AdminRoute>} />
+        <Route path="/admin/users" element={<AdminRoute><Header></Header><AllUsers /></AdminRoute>} />
+        <Route path="/admindashboard" element={<AdminRoute><Header></Header><AdminDashboard /></AdminRoute>} />
         <Route path="/admin/loyalty-program" element={<AdminRoute><AdminLoyaltyProgramApplications /></AdminRoute>} />
 
         
@@ -124,12 +124,12 @@ function App() {
         <Route path="/professor" element={<ProfessorRoute><Navigate to="/professor/dashboard" replace /></ProfessorRoute>} />
         
         {/* Professor Dashboard (uses its own Header) */}
-        <Route path="/professor/dashboard" element={<ProfessorRoute><ProfessorDashboard /></ProfessorRoute>} />
+        <Route path="/professor/dashboard" element={<ProfessorRoute><Header></Header><ProfessorDashboard /></ProfessorRoute>} />
         
         {/* Other pages linked from the dashboard */}
-        <Route path="/professor/workshops" element={<ProfessorRoute><MyWorkshops /></ProfessorRoute>} />
-        <Route path="/professor/workshops/new" element={<ProfessorRoute><CreateWorkshop /></ProfessorRoute>} />
-        <Route path="/professor/workshops/edit/:id" element={<ProfessorRoute><EditWorkshop /></ProfessorRoute>} />
+        <Route path="/professor/workshops" element={<ProfessorRoute><Header></Header><MyWorkshops /></ProfessorRoute>} />
+        <Route path="/professor/workshops/new" element={<ProfessorRoute><Header></Header><CreateWorkshop /></ProfessorRoute>} />
+        <Route path="/professor/workshops/edit/:id" element={<ProfessorRoute><Header></Header><EditWorkshop /></ProfessorRoute>} />
         <Route path="/professor/workshops/:workshopId/participants" element={<ProfessorRoute><ViewParticipants/></ProfessorRoute>} /> 
         
         {/* This redirects the OLD link from 'main' to the NEW one */}
@@ -138,43 +138,44 @@ function App() {
 
 
         {/* Student Routes */}
-        <Route path="/student-dashboard" element={<StudentRoute><StudentDashboard /></StudentRoute>} />
-        <Route path="/student/courts" element={<StudentRoute><ViewCourts /></StudentRoute>} />
+        <Route path="/student-dashboard" element={<StudentRoute><Header></Header><StudentDashboard /></StudentRoute>} />
+        <Route path="/student/courts" element={<StudentRoute><Header></Header><ViewCourts /></StudentRoute>} />
 
         {/* Vendor Routes */}
         <Route path="/vendor-dashboard" element={<VendorRoute><VendorDashboard /></VendorRoute>} />
 
         {/* TA Routes */}
-        <Route path="/ta-dashboard" element={<TARoute><TADashboard /></TARoute>} />
+        <Route path="/ta-dashboard" element={<TARoute><Header></Header><TADashboard /></TARoute>} />
 
         {/* Staff Routes */}
-        <Route path="/staff-dashboard" element={<StaffRoute><StaffDashboard /></StaffRoute>} />
+        <Route path="/staff-dashboard" element={<StaffRoute><Header></Header><StaffDashboard /></StaffRoute>} />
 
         {/* Events Office Routes */}
-        <Route path="/eventsofficedashboard" element={<EventsOfficeRoute><EventsOfficeDashboard /></EventsOfficeRoute>} />
-        <Route path="/create-event" element={<EventsOfficeRoute><CreateEventPage /></EventsOfficeRoute>} />
-        <Route path="/events-office/workshops" element={<EventsOfficeRoute><ManageWorkshops /></EventsOfficeRoute>} />
-        <Route path="/events-office/vendor-applications" element={<EventsOfficeRoute><ManageVendorApplications /></EventsOfficeRoute>} />
-        <Route path="/events-office/loyalty-program" element={<EventsOfficeRoute><LoyaltyProgramApplications /></EventsOfficeRoute>} />
-        <Route path="/events-office/all-vendors" element={<EventsOfficeRoute><AllVendors /></EventsOfficeRoute>} />
-        <Route path="/events-office/archived-events" element={<EventsOfficeRoute><ArchivedEvents /></EventsOfficeRoute>} />
+        <Route path="/eventsofficedashboard" element={<EventsOfficeRoute><Header></Header><EventsOfficeDashboard /></EventsOfficeRoute>} />
+        <Route path="/create-event" element={<EventsOfficeRoute><Header></Header><CreateEventPage /></EventsOfficeRoute>} />
+        <Route path="/events-office/workshops" element={<EventsOfficeRoute><Header></Header><ManageWorkshops /></EventsOfficeRoute>} />
+        <Route path="/events-office/vendor-applications" element={<EventsOfficeRoute><Header></Header><ManageVendorApplications /></EventsOfficeRoute>} />
+        <Route path="/events-office/loyalty-program" element={<EventsOfficeRoute><Header></Header><LoyaltyProgramApplications /></EventsOfficeRoute>} />
+        <Route path="/events-office/all-vendors" element={<EventsOfficeRoute><Header></Header><AllVendors /></EventsOfficeRoute>} />
+        <Route path="/events-office/archived-events" element={<EventsOfficeRoute><Header></Header><ArchivedEvents /></EventsOfficeRoute>} />
         
         {/* Poll Management */}
         <Route 
           path="/events-office/polls" 
           element={
             <EventsOfficeRoute>
+              <Header></Header>
               <PollManagement />
             </EventsOfficeRoute>
           } 
         />
         
         {/* Reports */}
-        <Route path="/events-attendees-report" element={<EventsOfficeRoute><EventAttendeesReport /></EventsOfficeRoute>} />
-        <Route path="/sales-report" element={<EventsOfficeRoute><SalesReport /></EventsOfficeRoute>} />
+        <Route path="/events-attendees-report" element={<EventsOfficeRoute><Header></Header><EventAttendeesReport /></EventsOfficeRoute>} />
+        <Route path="/sales-report" element={<EventsOfficeRoute><Header></Header><SalesReport /></EventsOfficeRoute>} />
 
         {/* Gym Management */}
-        <Route path="/gymsessions/manage" element={<EventsOfficeRoute><GymSession /></EventsOfficeRoute>} />
+        <Route path="/gymsessions/manage" element={<EventsOfficeRoute><Header></Header><GymSession /></EventsOfficeRoute>} />
 
 
         {/* --- SHARED GUC MEMBER ROUTES --- */}

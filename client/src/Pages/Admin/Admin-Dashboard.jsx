@@ -19,6 +19,7 @@ import {
 
 import "./Admin-Dashboard.css";
 import Sidebar from "../../components/Sidebar";
+import Header from "../../components/Header";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -188,7 +189,6 @@ export default function AdminDashboard() {
 
   return (
     <div className="pd-layout">
-
       {/* SIDEBAR */}
       <Sidebar
         isOpen={showSidebar}
@@ -197,73 +197,7 @@ export default function AdminDashboard() {
         menuConfig={adminMenuConfig}
       />
 
-      {/* TOPBAR */}
-      <header className="pd-topbar">
-        <button className="pd-menu-btn" onClick={() => setShowSidebar(true)}>
-          <List size={22} weight="bold" />
-        </button>
-
-        <div className="pd-topbar-right">
-
-          {/* NOTIFICATIONS */}
-          <div className="notification-container" ref={notificationRef}>
-            <button
-              className="notification-bell"
-              onClick={() => setIsDropdownOpen(prev => !prev)}
-            >
-              <Bell size={20} />
-              {unreadCount > 0 && (
-                <span className="notification-badge">{unreadCount}</span>
-              )}
-            </button>
-
-            {isDropdownOpen && (
-              <div className="notification-dropdown">
-                <div className="dropdown-header">
-                  <h3>Notifications</h3>
-                </div>
-                <div className="dropdown-body">
-                  {notifications.length > 0 ? (
-                    notifications.map((notif) => (
-                      <div
-                        key={notif._id}
-                        className={`notification-item ${notif.read ? "read" : "unread"}`}
-                      >
-                        <p className="notification-title">{notif.title}</p>
-                        <p className="notification-message">{notif.message}</p>
-                        <span className="notification-time">
-                          {new Date(notif.createdAt).toLocaleString()}
-                        </span>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="no-notifications">No notifications yet.</p>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* PROFILE AVATAR */}
-          <div style={{ position: "relative" }}>
-            <button
-              className="pd-avatar"
-              ref={avatarRef}
-              onClick={() => setIsProfileMenuOpen(p => !p)}
-            >
-              <Users size={20} />
-            </button>
-
-            {isProfileMenuOpen && (
-              <div className="pd-profile-menu" ref={profileMenuRef}>
-                <button className="pd-logout-btn" onClick={handleLogout}>
-                  Log Out
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+      
 
       {/* MAIN */}
       <main className="pd-main">

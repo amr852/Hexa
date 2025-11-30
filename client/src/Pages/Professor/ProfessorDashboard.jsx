@@ -21,6 +21,7 @@ import "./ProfessorDashboard.css";
 import Sidebar from "../../components/Sidebar"; // Adjust path as needed
 
 import WalletModal from "../../components/WalletModal";
+import Header from "../../components/Header";
 
 // Helper function
 const capitalize = (str) => (str ? str.charAt(0).toUpperCase() + str.slice(1) : "");
@@ -301,7 +302,6 @@ function ProfessorDashboard() {
 
   return (
     <div className="pd-root">
-      
       {/* REPLACED: The old hardcoded sidebar logic 
          WITH: The new Sidebar Component
       */}
@@ -313,84 +313,7 @@ function ProfessorDashboard() {
       />
 
       {/* Topbar */}
-      <header className="pd-topbar">
-        <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
-          <List size={22} weight="bold" />
-        </button>
-        <div className="pd-topbar-right">
-          
-          {/* Notifications */}
-          <div className="notification-container" ref={notificationRef}>
-            <button
-              className="notification-bell"
-              aria-label="Notifications"
-              onClick={() => setIsDropdownOpen((s) => !s)}
-            >
-              <Bell size={20} />
-              {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
-            </button>
-
-            {isDropdownOpen && (
-              <div className="notification-dropdown">
-                <div className="dropdown-header">
-                  <h3>Notifications</h3>
-                  {unreadCount > 0 && (
-                    <button className="mark-all-read" onClick={handleMarkAllAsRead}>
-                      Mark all read
-                    </button>
-                  )}
-                </div>
-                <div className="dropdown-body">
-                  {notifications.length > 0 ? (
-                    notifications.map((notif) => (
-                      <div
-                        key={notif._id}
-                        className={`notification-item ${notif.read ? "read" : "unread"}`}
-                        onClick={() => handleNotificationClick(notif)}
-                      >
-                        <p className="notification-title">{notif.title}</p>
-                        <p className="notification-message">{notif.message}</p>
-                        <span className="notification-time">
-                          {new Date(notif.createdAt).toLocaleString()}
-                        </span>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="no-notifications">No notifications yet.</p>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-          
-          {/* Wallet Display */}
-          {canHaveWallet && (
-            <button className="wallet-display" onClick={() => setIsWalletModalOpen(true)}>
-              <Wallet size={18} weight="duotone" />
-              <span>{balance !== null ? `EGP ${balance.toFixed(2)}` : "Loading..."}</span>
-            </button>
-          )}
-
-          {/* Profile Menu Avatar */}
-          <div style={{ position: 'relative' }}>
-            <button 
-              className="pd-avatar" 
-              aria-label="Open profile menu"
-              ref={avatarRef} 
-              onClick={() => setIsProfileMenuOpen((p) => !p)}
-            >
-              <Users size={20} weight="duotone" />
-            </button>
-            {isProfileMenuOpen && (
-              <div className="pd-profile-menu" ref={profileMenuRef}>
-                <button className="pd-logout-btn" onClick={handleLogout}>
-                  Log Out
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+      
 
       {/* Main Content */}
       <main className="pd-main">
