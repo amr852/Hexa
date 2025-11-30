@@ -120,11 +120,16 @@ const WalletModal = ({ isOpen, onClose, onWalletUpdate }) => {
   const cardElementOptions = {
     style: {
       base: {
+        iconColor: '#64ffda',
         fontSize: '16px',
-        color: '#e6f1ff',
-        '::placeholder': { color: '#a8b2d1' },
+        color: '#FFFFFF', // Set text color to white for valid input
+        '::placeholder': {
+          color: '#a8b2d1', // Placeholder text color
+        },
       },
-      invalid: { color: '#ff6b6b' },
+      invalid: {
+        color: '#eb1c26', // Red text color for invalid input
+      },
     },
   };
 

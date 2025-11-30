@@ -12,15 +12,31 @@ import {
 } from "phosphor-react";
 import WalletModal from "../../components/WalletModal";
 import { createPortal } from "react-dom";
+import ConfirmModal from "../../components/ConfirmModal"; // Import the modal
 
 const ManageWorkshops = () => {
   const [workshops, setWorkshops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
   const [selectedWorkshopId, setSelectedWorkshopId] = useState(null);
+  
+  // --- Modal States ---
+  const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
+  const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
+  const [isRequestEditsModalOpen, setIsRequestEditsModalOpen] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState("");
   const [allowedRoles, setAllowedRoles] = useState([]);
+  const [editRequestComment, setEditRequestComment] = useState("");
   const [price, setPrice] = useState(0); // <-- State for the price
+
+  // --- Confirmation Modal State ---
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [confirmModalContent, setConfirmModalContent] = useState({
+    title: "",
+    message: "",
+    onConfirm: () => {},
+    type: "danger",
+  });
 
   // --- State for Header & Sidebar ---
   const [showSidebar, setShowSidebar] = useState(false);
@@ -193,38 +209,34 @@ const ManageWorkshops = () => {
         setSelectedWorkshopId(workshopId);
         setAllowedRoles([]); // Reset roles
         setPrice(0); // Reset price to default
-        setIsRoleModalOpen(true);
+        setIsApproveModalOpen(true);
         return; // Stop execution here, will be continued by handleApproveSubmit
       case "approveWithRoles":
         url = `http://localhost:3000/api/events-office/workshops/${workshopId}/accept`;
-        data = {
-          allowedRoles,
-          price: parseFloat(price) || 0, // Pass selected roles and price
-        };
+        data = { allowedRoles, price: parseFloat(price) || 0 };
         successMessage = "Workshop approved successfully!";
         break;
       case "reject":
-        comment = window.prompt(
-          "Please provide a reason for rejecting this workshop:"
-        );
-        if (!comment) {
-          toast.warn("A reason is required to reject a workshop.");
-          return;
-        }
+        // Open the rejection modal instead of a prompt
+        setSelectedWorkshopId(workshopId);
+        setRejectionReason(""); // Reset reason
+        setIsRejectModalOpen(true);
+        return; // Stop execution, will be continued by handleRejectSubmit
+      case "rejectWithReason":
+        url = `http://localhost:3000/api/events-office/workshops/${workshopId}/reject`;
+        data = { comment: rejectionReason };
         successMessage = "Workshop rejected successfully!";
-        data = { comment };
         break;
       case "request-edits":
+        // Open the request edits modal instead of a prompt
+        setSelectedWorkshopId(workshopId);
+        setEditRequestComment(""); // Reset comment
+        setIsRequestEditsModalOpen(true);
+        return; // Stop execution, will be continued by handleRequestEditsSubmit
+      case "requestEditsWithComment":
         url = `http://localhost:3000/api/events-office/workshops/${workshopId}/request-edits`;
-        comment = window.prompt(
-          "Please provide comments for the professor on what needs to be changed:"
-        );
-        if (!comment) {
-          toast.warn("A comment is required to request edits.");
-          return;
-        }
+        data = { comment: editRequestComment };
         successMessage = "Edit request sent successfully!";
-        data = { comment };
         break;
       default:
         return;
@@ -243,16 +255,62 @@ const ManageWorkshops = () => {
     }
   };
 
-  const handleApproveSubmit = () => {
-    if (
-      window.confirm(
-        "Are you sure you want to approve this workshop with the selected roles and price?"
-      )
-    ) {
-      handleAction("approveWithRoles", selectedWorkshopId);
-      setIsRoleModalOpen(false);
-    }
+  // --- Modal Confirmation Handlers ---
+  const openConfirmationModal = (title, message, onConfirm, type = "danger") => {
+    setConfirmModalContent({ title, message, onConfirm, type });
+    setIsConfirmModalOpen(true);
   };
+
+  const handleConfirmAction = () => {
+    if (confirmModalContent.onConfirm) {
+      confirmModalContent.onConfirm();
+    }
+    setIsConfirmModalOpen(false);
+  };
+
+  const handleApproveSubmit = () => {
+    openConfirmationModal(
+      "Approve Workshop",
+      "Are you sure you want to approve this workshop with the selected roles and price?",
+      () => {
+        handleAction("approveWithRoles", selectedWorkshopId);
+        setIsApproveModalOpen(false);
+      },
+      "approve" // Use a neutral/positive type for the button
+    );
+  };
+
+  const handleRejectSubmit = () => {
+    if (!rejectionReason.trim()) {
+      toast.warn("A reason is required to reject a workshop.");
+      return;
+    }
+    openConfirmationModal(
+      "Reject Workshop",
+      "Are you sure you want to reject this workshop?",
+      () => {
+        handleAction("rejectWithReason", selectedWorkshopId);
+        setIsRejectModalOpen(false);
+      }
+    );
+  };
+
+  const handleRequestEditsSubmit = () => {
+    if (!editRequestComment.trim()) {
+      toast.warn("A comment is required to request edits.");
+      return;
+    }
+    openConfirmationModal(
+      "Request Edits",
+      "Are you sure you want to request edits for this workshop?",
+      () => {
+        handleAction("requestEditsWithComment", selectedWorkshopId);
+        setIsRequestEditsModalOpen(false);
+      },
+      "request-edits" // Use a neutral/warning type
+    );
+  };
+
   if (loading) {
     return <div className="mws-container">Loading...</div>;
   }
@@ -263,7 +321,16 @@ const ManageWorkshops = () => {
 
   return (
     <>
-      {isRoleModalOpen && (
+      <ConfirmModal
+        isOpen={isConfirmModalOpen}
+        onClose={() => setIsConfirmModalOpen(false)}
+        onConfirm={handleConfirmAction}
+        title={confirmModalContent.title}
+        message={confirmModalContent.message}
+        type={confirmModalContent.type}
+      />
+
+      {isApproveModalOpen && (
         <div className="role-modal-overlay">
           <div className="role-modal">
             <h3 className="mws-modal-title">Approve Workshop Details</h3>
@@ -331,8 +398,74 @@ const ManageWorkshops = () => {
               </button>
               <button
                 className="mws-btn mws-btn-cancel"
-                onClick={() => setIsRoleModalOpen(false)}
+                onClick={() => setIsApproveModalOpen(false)}
               >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* --- REJECTION MODAL --- */}
+      {isRejectModalOpen && (
+        <div className="role-modal-overlay">
+          <div className="role-modal">
+            <h3 className="mws-modal-title">Reject Workshop</h3>
+            <p className="mws-modal-subtitle">
+              Please provide a clear reason for rejecting this workshop. This will be sent to the professor.
+            </p>
+
+            <div className="mws-form-field">
+              <label htmlFor="rejection-reason">Rejection Reason</label>
+              <textarea
+                id="rejection-reason"
+                className="mws-textarea"
+                rows="4"
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                placeholder="e.g., The proposed topic is not suitable for the event..."
+              ></textarea>
+            </div>
+
+            <div className="role-modal-actions">
+              <button className="mws-btn mws-btn-reject" onClick={handleRejectSubmit}>
+                Confirm Rejection
+              </button>
+              <button className="mws-btn mws-btn-cancel" onClick={() => setIsRejectModalOpen(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* --- REQUEST EDITS MODAL --- */}
+      {isRequestEditsModalOpen && (
+        <div className="role-modal-overlay">
+          <div className="role-modal">
+            <h3 className="mws-modal-title">Request Edits</h3>
+            <p className="mws-modal-subtitle">
+              Please provide clear comments for the professor on what needs to be changed.
+            </p>
+
+            <div className="mws-form-field">
+              <label htmlFor="edit-request-comment">Comments for Professor</label>
+              <textarea
+                id="edit-request-comment"
+                className="mws-textarea"
+                rows="4"
+                value={editRequestComment}
+                onChange={(e) => setEditRequestComment(e.target.value)}
+                placeholder="e.g., Please provide a more detailed description of the workshop content..."
+              ></textarea>
+            </div>
+
+            <div className="role-modal-actions">
+              <button className="mws-btn mws-btn-request-edits" onClick={handleRequestEditsSubmit}>
+                Send Request
+              </button>
+              <button className="mws-btn mws-btn-cancel" onClick={() => setIsRequestEditsModalOpen(false)}>
                 Cancel
               </button>
             </div>

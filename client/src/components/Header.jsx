@@ -191,6 +191,17 @@ const Header = () => {
   }
 
   /* ----------------------------------------------------
+     5. WORKSHOP REJECTED (Professor only)
+     Title: "Workshop Rejected"
+  ---------------------------------------------------- */
+  if (title === "workshop rejected") {
+    if (user.role === "professor") {
+      navigate("/professor/workshops");
+    }
+  }
+
+
+  /* ----------------------------------------------------
      MARK AS READ
   ---------------------------------------------------- */
   if (!notif.isRead) {

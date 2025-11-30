@@ -9,6 +9,23 @@ const EventRegistration = ({ eventId, price, user, onPaymentMethodChange, paymen
     if (onPaymentMethodChange) onPaymentMethodChange(method);
   };
 
+  // Style options for the Stripe CardElement to match the dark theme
+  const cardElementOptions = {
+    style: {
+      base: {
+        iconColor: '#64ffda', // Matches the site's accent color
+        color: '#FFFFFF', // Set text color to white
+        fontSize: '16px',
+        '::placeholder': {
+          color: '#a8b2d1', // Light placeholder text
+        },
+      },
+      invalid: { 
+        color: '#eb1c26' // Red for errors, matching WalletModal
+      },
+    },
+  };
+
   return (
     // The container is now just a fragment as it's embedded in the modal form
     <>
@@ -43,7 +60,7 @@ const EventRegistration = ({ eventId, price, user, onPaymentMethodChange, paymen
       {/* Stripe Card Input (visible only if Card selected) */}
       {paymentMethod === "card" && (
         <div className="card-input-container">
-          <CardElement />
+          <CardElement options={cardElementOptions} />
         </div>
       )}
     </>

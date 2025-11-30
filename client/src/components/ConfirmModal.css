@@ -137,13 +137,15 @@
   transform: translateY(-2px);
 }
 
-.confirm-modal-btn-confirm.success {
+/* --- Green Variant (Success, Approve) --- */
+.confirm-modal-btn-confirm.success,
+.confirm-modal-btn-confirm.approve {
   background: rgba(52, 211, 153, 0.2);
   border-color: rgba(52, 211, 153, 0.5);
   color: #34d399;
 }
 
-.confirm-modal-btn-confirm.success:hover {
+.confirm-modal-btn-confirm.success:hover, .confirm-modal-btn-confirm.approve:hover {
   background: #34d399;
   border-color: #34d399;
   color: #0a192f;
