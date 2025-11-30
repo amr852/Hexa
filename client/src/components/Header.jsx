@@ -157,7 +157,7 @@ const Header = () => {
      3. NEW LOYALTY PARTNER (Students/Staff/TA/Professors)
      Title: "New Loyalty program partner"
   ---------------------------------------------------- */
-  if (title === "new loyalty program partner") {
+  if (title === "new loyalty program enrollment") {
     navigate("/loyalty-program/partners");
   }
 
