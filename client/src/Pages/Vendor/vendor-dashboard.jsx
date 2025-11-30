@@ -1060,12 +1060,12 @@ function VendorDashboard() {
                       { id: "center", label: "This is a top view of the platform", type: "text" },
                       { id: "B4", type: "booth" },
                       
-                      { id: "reserved_1", label: "Reserved", type: "reserved-static" },
+                      { id: "C1", type: "booth" },
                       { id: "empty2", type: "empty" },
                       { id: "C2", type: "booth" },
                       
                       { id: "amsaad", label: "Am Saad", type: "static" },
-                      { id: "reserved_2", label: "Reserved", type: "reserved-static" },
+                      { id: "C3", type: "booth" },
                       { id: "laroma", label: "L'Aroma", type: "static" }
                     ].map((item, index) => {
                       if (item.type === "text") {

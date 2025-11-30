@@ -545,6 +545,21 @@ export default function MyWorkshops() {
                   </div>
                 </div>
 
+                {/* --- NEW: Display for Comments/Reasons --- */}
+                {(w.status === "change-requested" || w.status === "rejected") &&
+                  w.comment && (
+                    <div
+                      className={`mw-comment-display mw-comment-${w.status}`}
+                    >
+                      <strong className="mw-comment-title">
+                        {w.status === "rejected"
+                          ? "Reason for Rejection"
+                          : "Edits Requested"}
+                      </strong>
+                      <p className="mw-comment-text">{w.comment}</p>
+                    </div>
+                  )}
+
                 <div className="mw-card-actions">
                   <button
                     className="mw-action-btn mw-edit-btn"
