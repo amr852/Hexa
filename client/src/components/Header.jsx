@@ -64,6 +64,15 @@ const Header = () => {
     if (canHaveWallet) fetchBalance();
   }, [fetchBalance, canHaveWallet]);
 
+  // Listen for global wallet update events to refresh balance
+  useEffect(() => {
+    const handleWalletUpdate = () => {
+      if (canHaveWallet) fetchBalance();
+    };
+    window.addEventListener("walletUpdate", handleWalletUpdate);
+    return () => window.removeEventListener("walletUpdate", handleWalletUpdate);
+  }, [canHaveWallet, fetchBalance]);
+
   // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
