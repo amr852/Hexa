@@ -79,13 +79,23 @@ Code Style:
 
 ---
 
-## Screenshots (placeholders)
+## Screenshots
 
-1. `client/public/screenshots/login.jpg` — Login Page
-2. `client/public/screenshots/events-office-dashboard.jpg` — Events Office dashboard
-3. `client/public/screenshots/events.jpg` — Events cards
-4. `client/public/screenshots/wallet.jpg` — Wallet modal
-5. `client/public/screenshots/attendees-report.jpg` — Attendees report
+### Login Page
+![Login Page](client/public/screenscreenshots/login.jpg)
+
+### Events Office Dashboard
+![Events Office Dashboard](client/public/screenshots/events-office-dashboard.jpg)
+
+### Events Listing
+![Events](client/public/screenshots/events.jpg)
+
+### Wallet Modal
+![Wallet](client/public/screenshots/wallet.jpg)
+
+### Attendees Report
+![Attendees Report](client/public/screenshots/attendees-report.jpg)
+
 
 ---
 
