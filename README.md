@@ -82,7 +82,7 @@ Code Style:
 ## Screenshots
 
 ### Login Page
-![Login Page](client/public/screenscreenshots/login.jpg)
+![Login Page](client/public/screenshots/login.jpg)
 
 ### Events Office Dashboard
 ![Events Office Dashboard](client/public/screenshots/events-office-dashboard.jpg)
@@ -354,11 +354,20 @@ Below are example endpoints:
 
 - Postman for Testing the Backend
 
-1. `client/public/screenshots/login.jpg` — Login Page
-2. `client/public/screenshots/events-office-dashboard.jpg` — Events Office dashboard
-3. `client/public/screenshots/events.jpg` — Events cards
-4. `client/public/screenshots/wallet.jpg` — Wallet modal
-5. `client/public/screenshots/attendees-report.jpg` — Attendees report
+### Login in as Admin (POST)
+![Login Page](client/public/screenshots/login-test.jpg)
+
+### View the Attendees report (GET)
+![Events Office Dashboard](client/public/screenshots/attendees-test.jpg)
+
+### View All System Users (GET) 
+![Events](client/public/screenshots/all-users-test.jpg)
+
+### View All Vendor Applications (GET)
+![Wallet](client/public/screenshots/get-vendor-apps-test.jpg)
+
+### Delete an Event by ID (DELETE)
+![Attendees Report](client/public/screenshots/delete-event-test.jpg)
 
 ---
 
