@@ -4,12 +4,14 @@ import app from './app.js';
 import connectDB from './config/db.js';
 import scheduleCertificateDistribution from './certificateCronJob.js';
 import scheduleEventReminders from './reminderCronJob.js';
+import { runSeedAdmin } from '../seed/seedAdmin.js';
 
 const PORT = process.env.PORT || 3000;
 
 
 async function bootstrap() {
   await connectDB();
+  await runSeedAdmin(); // Run the admin seeder on startup
 
   // Start the automated certificate distribution job
   scheduleCertificateDistribution();
