@@ -218,6 +218,8 @@ export const editWorkshop = async (req, res, next) => {
     // If the workshop status was 'change-requested', set it back to 'pending' for re-approval.
     if (workshopToUpdate.status === 'change-requested') {
       updatedWorkshop.status = 'pending';
+      // Clear previous edit request comment after professor submits edits
+      updatedWorkshop.comment = undefined;
       await updatedWorkshop.save();
     }
 

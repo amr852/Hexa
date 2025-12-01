@@ -194,7 +194,7 @@ const Header = () => {
      5. WORKSHOP REJECTED (Professor only)
      Title: "Workshop Rejected"
   ---------------------------------------------------- */
-  if (title === "workshop rejected") {
+  if (title === "workshop rejected" || title === "edits requested for your workshop" || title === "workshop approved") {
     if (user.role === "professor") {
       navigate("/professor/workshops");
     }

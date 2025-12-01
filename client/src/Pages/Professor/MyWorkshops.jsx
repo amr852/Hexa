@@ -41,6 +41,10 @@ export default function MyWorkshops() {
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isViewChangesOpen, setIsViewChangesOpen] = useState(false);
+  const [viewingChangesText, setViewingChangesText] = useState("");
+  const [viewingWorkshopId, setViewingWorkshopId] = useState(null);
+  const [viewingWorkshopStatus, setViewingWorkshopStatus] = useState(null);
 
   // 🔍 search / filter / pagination
   const [searchTerm, setSearchTerm] = useState("");      // search by workshop name only
@@ -112,6 +116,32 @@ export default function MyWorkshops() {
       setLoading(false);
     }
   }, [token]);
+
+  const handleViewChanges = async (workshopId) => {
+    if (!token) return;
+    try {
+      const res = await axios.get(
+        `http://localhost:3000/api/professor/workshops/${workshopId}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const wk = res.data.workshop || res.data;
+      // Prefer top-level comment, but fall back to last approval comment
+      let commentText = wk?.comment || "";
+      if (!commentText && wk?.approvals && wk.approvals.length > 0) {
+        const lastApproval = wk.approvals[wk.approvals.length - 1];
+        commentText = lastApproval?.comment || "";
+      }
+      setViewingChangesText(commentText || "No details provided.");
+      setViewingWorkshopId(workshopId);
+      setViewingWorkshopStatus(wk?.status || null);
+      setIsViewChangesOpen(true);
+    } catch (err) {
+      console.error("Failed to fetch workshop comment:", err);
+      setViewingChangesText("Failed to fetch details. Please try again later.");
+      setViewingWorkshopId(workshopId);
+      setIsViewChangesOpen(true);
+    }
+  };
 
   // ====== WALLET FETCH ======
   const fetchBalance = useCallback(async () => {
@@ -546,8 +576,7 @@ export default function MyWorkshops() {
                 </div>
 
                 {/* --- NEW: Display for Comments/Reasons --- */}
-                {(w.status === "change-requested" || w.status === "rejected") &&
-                  w.comment && (
+                {(w.status === "change-requested" || w.status === "rejected") && (
                     <div
                       className={`mw-comment-display mw-comment-${w.status}`}
                     >
@@ -557,6 +586,16 @@ export default function MyWorkshops() {
                           : "Edits Requested"}
                       </strong>
                       <p className="mw-comment-text">{w.comment}</p>
+                      { (w.status === "change-requested" || w.status === "rejected") && (
+                        <div style={{ marginTop: 12, textAlign: 'right' }}>
+                          <button
+                            className="events-dark-button"
+                            onClick={() => handleViewChanges(w._id)}
+                          >
+                            {w.status === 'rejected' ? 'View Reason' : 'View Changes'}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -646,6 +685,44 @@ export default function MyWorkshops() {
           onClose={() => setIsWalletModalOpen(false)}
           onWalletUpdate={() => fetchBalance()}
         />
+      )}
+
+      {/* ====== View Changes Modal ====== */}
+      {isViewChangesOpen && (
+        <div
+          className="mw-modal-overlay"
+          onClick={() => setIsViewChangesOpen(false)}
+        >
+          <div
+            className="mw-modal-content"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 style={{ marginTop: 0 }}>{viewingWorkshopStatus === 'rejected' ? 'Reason for Rejection' : 'Changes Requested'}</h3>
+            <div style={{ marginTop: 8, marginBottom: 12, color: '#d1d5db' }}>
+              <p style={{ whiteSpace: 'pre-wrap' }}>{viewingChangesText}</p>
+            </div>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                {viewingWorkshopStatus === 'change-requested' && (
+                  <button
+                    onClick={() => {
+                      setIsViewChangesOpen(false);
+                      if (viewingWorkshopId) navigate(`/professor/workshops/edit/${viewingWorkshopId}`);
+                    }}
+                    className="events-dark-button"
+                  >
+                    Edit Workshop
+                  </button>
+                )}
+                <button
+                  onClick={() => setIsViewChangesOpen(false)}
+                  className="events-dark-button"
+                  style={{ background: 'transparent', color: '#a8b2d1', border: '1px solid rgba(168,178,209,0.12)' }}
+                >
+                  Close
+                </button>
+              </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -38,6 +38,8 @@ export async function acceptWorkshop(req, res) {
 
     // --- Update workshop ---
     workshop.status = "approved";
+    // Clear any previous change-request or rejection comment
+    workshop.comment = undefined;
     workshop.price = numericPrice;
     workshop.allowedRoles = allowedRoles || [];
     workshop.approvals.push({
@@ -125,6 +127,8 @@ export async function rejectWorkshop(req, res) {
     }
 
     workshop.status = "rejected";
+    // Save rejection comment for the organizer to view
+    workshop.comment = comment || workshop.comment || "Rejected";
     workshop.approvals.push({
       step: "final",
       role: "admin",
@@ -188,11 +192,13 @@ export async function requestWorkshopEdits(req, res) {
     }
 
     workshop.status = "change-requested";
+    // Store the comment for the organizer (professor) to view
+    workshop.comment = comment || "Edits requested";
     workshop.approvals.push({
       step: "review",
       role: "admin",
       by: approverId,
-      status: "pending",
+      status: "edits-requested",
       comment: comment || "Edits requested",
       at: new Date(),
     });

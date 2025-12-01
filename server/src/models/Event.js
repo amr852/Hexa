@@ -35,6 +35,8 @@ const EventSchema = new Schema({
   isArchived: { type: Boolean, default: false },
   documents: [{ type: Schema.Types.ObjectId, ref: 'Document' }],
   approvals: [ApprovalSchema],
+  // Latest admin comment for status such as 'change-requested' or 'rejected'
+  comment: { type: String },
   polls: [{ type: Schema.Types.ObjectId, ref: 'Poll' }],
   ratingsCount: { type: Number, default: 0 },
   avgRating: { type: Number, default: 0 },
