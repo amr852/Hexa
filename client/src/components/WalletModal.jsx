@@ -15,6 +15,7 @@ const WalletModal = ({ isOpen, onClose, onWalletUpdate }) => {
   const [error, setError] = useState(null);
   const [topUpAmount, setTopUpAmount] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [isProcessing, setIsProcessing] = useState(false); // New state for cooldown
   const itemsPerPage = 5;
 
   const stripe = useStripe();
@@ -71,6 +72,9 @@ const WalletModal = ({ isOpen, onClose, onWalletUpdate }) => {
       return;
     }
 
+    if (isProcessing) return; // Prevent multiple clicks
+    setIsProcessing(true);
+
     const token = localStorage.getItem('token');
 
     try {
@@ -107,6 +111,8 @@ const WalletModal = ({ isOpen, onClose, onWalletUpdate }) => {
     } catch (err) {
       const errorMessage = err.response?.data?.message || 'Payment failed.';
       toast.error(errorMessage);
+    } finally {
+      setIsProcessing(false); // End cooldown
     }
   };
 
@@ -180,8 +186,8 @@ const WalletModal = ({ isOpen, onClose, onWalletUpdate }) => {
                     </div>
                   </div>
 
-                  <button type="submit" disabled={!stripe}>
-                    Add Funds
+                  <button type="submit" disabled={!stripe || isProcessing}>
+                    {isProcessing ? 'Processing...' : 'Add Funds'}
                   </button>
                 </form>
               </div>

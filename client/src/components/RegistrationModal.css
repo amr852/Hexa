@@ -198,6 +198,15 @@
   box-shadow: 0 4px 12px rgba(100, 255, 218, 0.3);
 }
 
+/* --- ADDED: Cooldown/Disabled state for the submit button --- */
+.registration-modal-submit-btn:disabled {
+  background: #233554; /* A muted background */
+  color: #a8b2d1;      /* Muted text color */
+  cursor: not-allowed;
+  transform: none;      /* No hover effect */
+  box-shadow: none;       /* No shadow */
+}
+
 /* Animations */
 @keyframes slideUp {
   from { transform: translateY(20px); opacity: 0; }

@@ -4,6 +4,7 @@ import './RegistrationModal.css'; // Import the new dedicated stylesheet
 const RegistrationModal = ({ event, isOpen, onClose, onSubmit, children }) => {
   const user = JSON.parse(localStorage.getItem("user")) || {};
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     paymentMethod: 'wallet', // Default payment method
     firstName: user.firstName || '',
@@ -21,9 +22,16 @@ const RegistrationModal = ({ event, isOpen, onClose, onSubmit, children }) => {
     setFormData(prev => ({ ...prev, paymentMethod: method }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSubmit(formData);
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+    try {
+      await onSubmit(formData); // The parent's submit logic
+    } finally {
+      setIsSubmitting(false); // Re-enable the button on success or failure
+    }
   };
 
   // if (!isOpen) return null; // <-- THIS LINE WAS THE BUG. REMOVED.
@@ -111,9 +119,10 @@ const RegistrationModal = ({ event, isOpen, onClose, onSubmit, children }) => {
             </button>
             <button
               type="submit"
-              className="registration-modal-submit-btn"
+              className="registration-modal-submit-btn" // This class is in RegistrationModal.css
+              disabled={isSubmitting}
             >
-              Submit Registration
+              {isSubmitting ? 'Processing...' : 'Submit Registration'}
             </button>
           </div>
         </form>

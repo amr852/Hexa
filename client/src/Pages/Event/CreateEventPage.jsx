@@ -344,7 +344,8 @@ const CreateEventPage = () => {
     }
   } catch (error) {
     console.error("❌ Error submitting form:", error.response?.data || error);
-    toast.error(`Failed to create ${eventType}. Check console for details.`);
+    const errorMessage = error.response?.data?.message || `Failed to create ${eventType}. Please check your input and try again.`;
+    toast.error(errorMessage);
   }
 };
 
