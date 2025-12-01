@@ -28,6 +28,9 @@ import {
   
 } from "phosphor-react";
 
+// Confirm Modal
+import ConfirmModal from "../../components/ConfirmModal";
+
 const API_BASE_URL = "http://localhost:3000/api/gym-sessions";
 const SESSION_TYPES = ["yoga", "pilates", "aerobics", "zumba", "cross circuit", "kick-boxing"];
 
@@ -256,22 +259,59 @@ function GymSession() {
   };
 
   const cancelSession = async (id) => {
-    if (window.confirm("Are you sure you want to cancel this session?")) {
-      try {
-        await axios.put(`${API_BASE_URL}/${id}`, { status: "cancelled" }, { headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` } });
-        setSuccessMessage("Session cancelled successfully");
-        fetchSessions();
-      } catch (err) { setError("Error cancelling session."); }
-    }
+    // Now called from confirm modal action; this does the API call to cancel session
+    try {
+      await axios.put(`${API_BASE_URL}/${id}`, { status: "cancelled" }, { headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` } });
+      setSuccessMessage("Session cancelled successfully");
+      fetchSessions();
+    } catch (err) { setError("Error cancelling session."); }
   };
 
   const deleteSession = async (id) => {
-    if (window.confirm("Are you sure you want to delete this session permanently?")) {
-      try {
-        await axios.delete(`${API_BASE_URL}/${id}`, { headers: { Authorization: `Bearer ${token}` } });
-        setSuccessMessage("Session deleted successfully");
-        fetchSessions();
-      } catch (err) { setError("Error deleting session."); }
+    // Now called from confirm modal action; this does the API call to permanently delete session
+    try {
+      await axios.delete(`${API_BASE_URL}/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+      setSuccessMessage("Session deleted successfully");
+      fetchSessions();
+    } catch (err) { setError("Error deleting session."); }
+  };
+
+  // -- Confirm Modal State & Handlers --
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmTitle, setConfirmTitle] = useState("");
+  const [confirmMessage, setConfirmMessage] = useState("");
+  const [confirmAction, setConfirmAction] = useState(() => () => {});
+  const [confirmType, setConfirmType] = useState("danger");
+  const [confirmText, setConfirmText] = useState("Confirm");
+  const [cancelText, setCancelText] = useState("Cancel");
+
+  const openConfirmModal = (title, message, action, type = 'danger', confirmBtnText = 'Confirm', cancelBtnText = 'Cancel') => {
+    setConfirmTitle(title);
+    setConfirmMessage(message);
+    setConfirmAction(() => action);
+    setConfirmType(type);
+    setConfirmText(confirmBtnText);
+    setCancelText(cancelBtnText);
+    setShowConfirmModal(true);
+  };
+
+  const closeConfirmModal = () => {
+    setShowConfirmModal(false);
+    setConfirmTitle("");
+    setConfirmMessage("");
+    setConfirmAction(() => () => {});
+    setConfirmType("danger");
+    setConfirmText("Confirm");
+    setCancelText("Cancel");
+  };
+
+  const handleConfirmModal = async () => {
+    try {
+      await confirmAction();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      closeConfirmModal();
     }
   };
 
@@ -593,7 +633,7 @@ function GymSession() {
                         </button>
                     )
                 )
-            ) : (
+                    ) : (
                 <>
                     {!isCancelled && !isPast && (
                         <>
@@ -601,13 +641,13 @@ function GymSession() {
                                 <PencilSimple size={18} weight="duotone" />
                                 <span>Edit</span>
                             </button>
-                            <button className="action-btn btn-cancel" onClick={() => cancelSession(s._id)} title="Cancel Session">
+                            <button className="action-btn btn-cancel" onClick={() => openConfirmModal('Cancel Session', 'Are you sure you want to cancel this session?', () => cancelSession(s._id), 'danger', 'Cancel', 'Back')} title="Cancel Session">
                                 <XCircle size={18} weight="duotone" />
                                 <span>Cancel</span>
                             </button>
                         </>
                     )}
-                    <button className="action-btn btn-delete" onClick={() => deleteSession(s._id)} title="Delete Session">
+                    <button className="action-btn btn-delete" onClick={() => openConfirmModal('Delete Session', 'Are you sure you want to delete this session permanently?', () => deleteSession(s._id), 'danger', 'Delete', 'Back')} title="Delete Session">
                         <Trash size={18} weight="duotone" />
                         <span>Delete</span>
                     </button>
@@ -781,6 +821,18 @@ function GymSession() {
             </div>
           </div>
         )}
+
+        {/* Confirm Modal used instead of window.confirm */}
+        <ConfirmModal
+          isOpen={showConfirmModal}
+          onClose={closeConfirmModal}
+          onConfirm={handleConfirmModal}
+          title={confirmTitle}
+          message={confirmMessage}
+          confirmText={confirmText}
+          cancelText={cancelText}
+          type={confirmType}
+        />
 
         {showRegisterModal && selectedSession && (
           <div className="modal-overlay" onClick={() => { setShowRegisterModal(false); setSelectedSession(null); }}>
