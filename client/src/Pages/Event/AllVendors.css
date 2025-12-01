@@ -198,6 +198,7 @@
   margin: 0 0 1rem 0;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid rgba(100, 255, 218, 0.1);
+  text-align: right; /* Move title to the right */
 }
 
 .attendee-id-grid {
@@ -208,33 +209,42 @@
 
 .attendee-id-item {
   cursor: pointer;
-  text-align: center;
   background: var(--bg-mid);
   padding: 0.75rem;
   border-radius: 12px;
   border: 1px solid rgba(100, 255, 218, 0.1);
   transition: transform 0.2s ease, border-color 0.2s ease;
-  flex-shrink: 0; /* Prevent shrinking */
-  height: 110px; /* Reduced height to fit 5 items */
+  /* --- MODIFICATIONS START --- */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  height: 160px; /* Further increase height for text wrapping */
+  /* --- MODIFICATIONS END --- */
 }
 
 .attendee-id-item:hover {
     transform: translateY(-3px);
     border-color: var(--accent);
 }
-
 .attendee-id-thumbnail {
   width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
+  object-fit: contain; /* Changed from 'cover' to 'contain' to show the full image */
   border-radius: 8px;
   margin-bottom: 0.5rem;
+  /* --- MODIFICATIONS START --- */
+  /* background-color: var(--bg-dark); Remove background */
+  max-height: 80px; /* Set a max-height instead of a fixed height */
+  flex-shrink: 0; /* Prevent image from shrinking */
+  /* --- MODIFICATIONS END --- */
 }
 
 .attendee-id-info {
     display: flex;
     flex-direction: column;
-    gap: 0.1rem;
+    gap: 0.2rem; /* Slightly more gap for readability */
+    text-align: center; /* Center the text */
+    flex-grow: 1; /* Allow this section to take remaining space */
+    min-width: 0; /* Allow text to wrap within the flex item */
 }
 
 .attendee-name {
@@ -242,13 +252,15 @@
     font-weight: 600;
     color: var(--light-text);
     font-size: 0.9rem;
+    word-break: break-word; /* Ensure long names wrap */
 }
 
 .attendee-email-link {
     display: block;
     font-size: 0.8rem;
     color: var(--muted);
-    word-break: break-all;
+    word-break: break-word; /* Better word breaking for long emails */
+    line-height: 1.2;
 }
 
 @keyframes fadeIn {
