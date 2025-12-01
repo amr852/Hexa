@@ -82,6 +82,10 @@ function VendorDashboard() {
   // --- State for new ID viewer sidebar ---
   const [isIdSidebarOpen, setIsIdSidebarOpen] = useState(false);
   // Confirm modal state
+  const [showTermsModal, setShowTermsModal] = useState(false);
+  const [termsModalContent, setTermsModalContent] = useState({ title: '', content: '' });
+
+
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirmTitle, setConfirmTitle] = useState('');
   const [confirmMessage, setConfirmMessage] = useState('');
@@ -353,6 +357,12 @@ function VendorDashboard() {
     window.addEventListener("walletUpdate", handleWalletUpdateEvent);
     return () => window.removeEventListener("walletUpdate", handleWalletUpdateEvent);
   }, [fetchBalance]);
+
+  // Effect to lock body scroll when terms modal is open
+  useEffect(() => {
+    document.body.style.overflow = showTermsModal ? 'hidden' : 'auto';
+    return () => { document.body.style.overflow = 'auto'; };
+  }, [showTermsModal]);
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -632,6 +642,14 @@ function VendorDashboard() {
       toast.error("Could not download the image.");
     }
   };
+
+  // --- New handler for Terms & Conditions Modal ---
+  const handleOpenTermsModal = (title, content) => {
+    setTermsModalContent({ title, content });
+    setShowTermsModal(true);
+  };
+
+  const handleCloseTermsModal = () => setShowTermsModal(false);
 
   // -------------------------------
   // Render
@@ -1546,10 +1564,13 @@ function VendorDashboard() {
                     </div>
                     {loyaltyProgramStatus.termsAndConditions && (
                       <div>
-                        <strong>Terms and Conditions:</strong>
-                        <p className="terms-preview">
-                          {loyaltyProgramStatus.termsAndConditions}
-                        </p>
+                        <strong>Terms:</strong>
+                        <button
+                          type="button"
+                          className="view-terms-btn"
+                          onClick={() => handleOpenTermsModal('Loyalty Program Terms', loyaltyProgramStatus.termsAndConditions)}>
+                          View Terms & Conditions
+                        </button>
                       </div>
                     )}
                     {loyaltyProgramStatus.rejectionReason && (
@@ -1844,6 +1865,23 @@ function VendorDashboard() {
           document.body
         )}
       </div>
+      {/* --- NEW: Terms & Conditions Modal --- */}
+      {showTermsModal && createPortal(
+        <div className="terms-modal-overlay" onClick={handleCloseTermsModal}>
+          <div className="terms-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="terms-modal-header">
+              <h3>{termsModalContent.title}</h3>
+              <button className="terms-modal-close" onClick={handleCloseTermsModal}>
+                &times;
+              </button>
+            </div>
+            <div className="terms-modal-body">
+              <p>{termsModalContent.content}</p>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </>
   );
 }

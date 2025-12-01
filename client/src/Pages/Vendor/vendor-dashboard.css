@@ -1947,6 +1947,84 @@ tr:hover {
   transform: translateY(-1px);
 }
 
+/* --- NEW: Terms & Conditions Button and Modal --- */
+.view-terms-btn {
+  background: rgba(100, 255, 218, 0.1);
+  border: 1px solid rgba(100, 255, 218, 0.3);
+  color: var(--accent);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.9rem;
+}
+
+.view-terms-btn:hover {
+  background: rgba(100, 255, 218, 0.2);
+  border-color: var(--accent);
+}
+
+.terms-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(5px);
+  z-index: 2100; /* High z-index to be on top */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.3s ease;
+}
+
+.terms-modal-content {
+  background: var(--bg-dark);
+  border: 1px solid rgba(100, 255, 218, 0.2);
+  border-radius: 16px;
+  width: 90%;
+  max-width: 600px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  animation: slideUp 0.4s ease-out;
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+}
+
+.terms-modal-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid rgba(100, 255, 218, 0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.terms-modal-header h3 {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1.2rem;
+}
+
+.terms-modal-close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 1.8rem;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.terms-modal-close:hover {
+  color: var(--light-text);
+}
+
+.terms-modal-body {
+  padding: 1.5rem;
+  overflow-y: auto; /* Make body scrollable if content is long */
+  color: var(--light-text);
+  line-height: 1.6;
+  white-space: pre-wrap; /* Respect newlines and spaces in the text */
+}
+
 @media (max-width: 1024px) {
   .pd-hero-title-modern {
     font-size: 3rem;
