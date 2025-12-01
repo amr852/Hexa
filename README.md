@@ -397,7 +397,7 @@ If you find a bug but cannot fix it, feel free to open an issue — contribution
 - Cloudinary for image uploads
 - Nodemailer for email delivery
 - Phosphor Icons for UI icons
-- a youtube video for building a simple MERN Stack Website: https://www.youtube.com/watch?v=F9gB5b4jgOI&t=1s
+- Youtube video for building a simple MERN Stack Website: https://www.youtube.com/watch?v=F9gB5b4jgOI&t=1s
 
 ---
 
