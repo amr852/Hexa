@@ -1,10 +1,23 @@
+/* Re-using the root variables from vendor-dashboard.css for consistency */
+:root {
+  --accent: #64ffda; /* Teal/Mint Accent */
+  --muted: #a8b2d1; /* Light Blue-Gray for Muted Text */
+  --light-text: #ccd6f6; /* Lighter Text */
+  --bg-dark: #0a192f; /* Dark Blue Background for Inputs/Tables */
+  --bg-mid: #172a45; /* Medium Blue Background for Table Headers */
+  --bg-light: #233554; /* Lighter Blue Background for main Cards/Popups (Vendor Card background) */
+  --bg-start: #020617; /* Deepest Blue */
+  --bg-end: #0a1744; /* Dark Blue Root */
+  --shadow-color: rgba(0, 0, 0, 0.7);
+}
+
 /* ====== Container ====== */
 .not-verified-container {
   display: flex;
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  background: linear-gradient(135deg, #eaf4fc, #ffffff);
+  background: linear-gradient(135deg, var(--bg-start), var(--bg-end)); /* Using dark background gradient */
   font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   animation: fadeIn 0.8s ease-in-out;
   padding: 1rem;
@@ -12,10 +25,10 @@
 
 /* ====== Verification Box ====== */
 .not-verified-box {
-  background: #ffffff;
+  background: var(--bg-light); /* Using lighter blue background for the box */
   padding: 2.5rem 3rem;
   border-radius: 16px;
-  box-shadow: 0 8px 28px rgba(30, 58, 138, 0.15);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); /* Darker shadow for contrast */
   text-align: center;
   width: 100%;
   max-width: 440px;
@@ -24,14 +37,14 @@
 }
 
 .not-verified-box h2 {
-  color: #1E3A8A;
+  color: var(--accent); /* Accent color for headings */
   margin-bottom: 1.2rem;
   font-size: 1.8rem;
   font-weight: 700;
 }
 
-.not-verified-box p {
-  color: #1E293B;
+ .not-verified-box p {
+  color: var(--light-text); /* Lighter text color */
   margin-bottom: 1rem;
   line-height: 1.6;
   font-size: 1rem;
@@ -48,23 +61,23 @@
 }
 
 .message.success {
-  background-color: #D1FAE5;
-  color: #065F46;
-  border: 1px solid #6EE7B7;
+  background-color: rgba(100, 255, 218, 0.1); /* Light accent background */
+  color: var(--accent); /* Accent color for success text */
+  border: 1px solid var(--accent); /* Accent border */
 }
 
 .message.error {
-  background-color: #FEE2E2;
-  color: #DC2626;
-  border: 1px solid #FCA5A5;
+  background-color: rgba(239, 68, 68, 0.1); /* Light red background */
+  color: #ef4444; /* Red color for error text */
+  border: 1px solid #ef4444; /* Red border */
 }
 
 /* ====== Resend Button ====== */
 .resend-btn {
   width: 100%;
   padding: 0.85rem;
-  background: linear-gradient(90deg, #1E3A8A, #3B82F6);
-  color: white;
+  background: linear-gradient(90deg, var(--accent), #3B82F6); /* Using accent color */
+  color: var(--bg-dark); /* Dark text on accent background */
   border: none;
   border-radius: 8px;
   font-size: 1rem;
@@ -77,24 +90,24 @@
 
 .resend-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.25);
+  box-shadow: 0 6px 16px rgba(100, 255, 218, 0.25); /* Accent shadow */
 }
 
 .resend-btn:disabled {
-  background: #9CA3AF;
+  background: var(--muted); /* Muted background for disabled state */
   cursor: not-allowed;
 }
 
 /* ====== Back to Login Link ====== */
 .back-to-login {
-  color: #3B82F6;
+  color: var(--accent); /* Accent color for link */
   font-weight: 600;
   text-decoration: none;
   transition: color 0.3s;
 }
 
 .back-to-login:hover {
-  color: #1E3A8A;
+  color: var(--light-text); /* Lighter text on hover */
   text-decoration: underline;
 }
 

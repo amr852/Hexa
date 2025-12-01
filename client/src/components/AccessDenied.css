@@ -1,3 +1,16 @@
+/* Re-using the root variables from vendor-dashboard.css for consistency */
+:root {
+  --accent: #64ffda; /* Teal/Mint Accent */
+  --muted: #a8b2d1; /* Light Blue-Gray for Muted Text */
+  --light-text: #ccd6f6; /* Lighter Text */
+  --bg-dark: #0a192f; /* Dark Blue Background for Inputs/Tables */
+  --bg-mid: #172a45; /* Medium Blue Background for Table Headers */
+  --bg-light: #233554; /* Lighter Blue Background for main Cards/Popups */
+  --bg-start: #020617; /* Deepest Blue */
+  --bg-end: #0a1744; /* Dark Blue Root */
+  --shadow-color: rgba(0, 0, 0, 0.7);
+}
+
 /* ====== Page Container ====== */
 .access-denied-container {
   display: flex;
@@ -5,7 +18,7 @@
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  background: linear-gradient(135deg, #eaf4fc, #ffffff);
+  background: linear-gradient(135deg, var(--bg-start), var(--bg-end)); /* Dark theme background */
   font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   animation: fadeIn 0.8s ease-in-out;
   text-align: center;
@@ -14,10 +27,10 @@
 
 /* ====== Error Box ====== */
 .access-denied-box {
-  background: #ffffff;
+  background: var(--bg-light); /* Dark theme card background */
   padding: 2.5rem 3rem;
   border-radius: 16px;
-  box-shadow: 0 8px 28px rgba(30, 58, 138, 0.15);
+  box-shadow: 0 8px 28px var(--shadow-color); /* Dark theme shadow */
   transform: translateY(20px);
   animation: slideUp 0.8s ease-out;
   max-width: 480px;
@@ -27,13 +40,13 @@
 /* ====== Icon / Emoji ====== */
 .access-denied-icon {
   font-size: 3rem;
-  color: #DC2626;
+  color: #ef4444; /* Error red */
   margin-bottom: 1rem;
 }
 
 /* ====== Heading ====== */
 .access-denied-box h1 {
-  color: #DC2626;
+  color: #ef4444; /* Error red */
   font-size: 1.8rem;
   margin-bottom: 0.5rem;
   font-weight: 700;
@@ -41,7 +54,7 @@
 
 /* ====== Subtext ====== */
 .access-denied-box p {
-  color: #1E293B;
+  color: var(--light-text); /* Light text color */
   font-size: 1rem;
   margin-bottom: 1.5rem;
 }
@@ -50,8 +63,8 @@
 .access-denied-btn {
   display: inline-block;
   padding: 0.75rem 1.5rem;
-  background: linear-gradient(90deg, #1E3A8A, #3B82F6);
-  color: #fff;
+  background: var(--accent); /* Accent color background */
+  color: var(--bg-dark); /* Dark text on accent button */
   font-weight: 600;
   border-radius: 8px;
   text-decoration: none;
@@ -60,7 +73,7 @@
 
 .access-denied-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.25);
+  box-shadow: 0 6px 16px rgba(100, 255, 218, 0.25); /* Accent shadow */
 }
 
 /* ====== Animations ====== */
