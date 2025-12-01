@@ -78,6 +78,7 @@ function VendorDashboard() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
 
+  const [isSubmitting, setIsSubmitting] = useState(false); // New state for cooldown
   // --- State for new ID viewer sidebar ---
   const [isIdSidebarOpen, setIsIdSidebarOpen] = useState(false);
   // Confirm modal state
@@ -397,6 +398,8 @@ function VendorDashboard() {
   // -------------------------------
   const handleBazaarSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return; // Prevent double submission
+
 
     // ✅ Frontend validation: Ensure all attendees have an ID image
     if (bazaarForm.attendees.some(att => !att.idImage)) {
@@ -404,6 +407,7 @@ function VendorDashboard() {
       return;
     }
 
+    setIsSubmitting(true); // Start submission cooldown
     try {
       const formData = new FormData();
       formData.append("bazaarId", bazaarForm.bazaarId);
@@ -431,11 +435,14 @@ function VendorDashboard() {
       setActiveView("viewRequests"); 
     } catch (err) {
       toast.error(err.message || "Submission failed");
+    } finally {
+      setIsSubmitting(false); // End submission cooldown
     }
   };
 
   const handleBoothSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return; // Prevent double submission
 
     // ✅ Frontend validation: Ensure all attendees have an ID image
     if (boothForm.attendees.some(att => !att.idImage)) {
@@ -448,6 +455,7 @@ function VendorDashboard() {
       return;
     }
     
+    setIsSubmitting(true); // Start submission cooldown
     try {
       const formData = new FormData();
       formData.append("location", boothForm.location);
@@ -476,6 +484,8 @@ function VendorDashboard() {
       setActiveView("viewRequests"); 
     } catch (err) {
       toast.error(err.message || "Submission failed");
+    } finally {
+      setIsSubmitting(false); // End submission cooldown
     }
   };
 
@@ -1017,8 +1027,8 @@ function VendorDashboard() {
               ))}
             </div>
             <div className="form-actions">
-              <button type="submit" className="primary-btn">
-                Apply
+              <button type="submit" className="primary-btn" disabled={isSubmitting}>
+                {isSubmitting ? 'Applying...' : 'Apply'}
               </button>
             </div>
           </form>
@@ -1233,8 +1243,8 @@ function VendorDashboard() {
               </div>
             </div>
             <div className="form-actions">
-              <button type="submit" className="primary-btn">
-                Apply
+              <button type="submit" className="primary-btn" disabled={isSubmitting}>
+                {isSubmitting ? 'Applying...' : 'Apply'}
               </button>
             </div>
           </form>

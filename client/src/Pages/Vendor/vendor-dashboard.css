@@ -803,6 +803,14 @@ textarea {
   transform: translateY(-2px);
   box-shadow: 0 8px 25px rgba(100, 255, 218, 0.5);
 }
+.primary-btn:disabled {
+  background: #112240;
+  color: #4b5a78;
+  cursor: not-allowed;
+  border-color: #30405a;
+  box-shadow: none;
+  transform: none;
+}
 
 .btn-line-one {
   line-height: 1.2;
