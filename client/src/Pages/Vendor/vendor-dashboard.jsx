@@ -18,7 +18,9 @@ import {
   DownloadSimple,
   Info,
   X,
+  Sparkle,
 } from "phosphor-react";
+import logo from "../../assets/logo.png";
 import "./vendor-dashboard.css"; // Will be updated to match student dashboard styles
 import Sidebar from "../../components/Sidebar";
 import ConfirmModal from "../../components/ConfirmModal";
@@ -646,6 +648,15 @@ function VendorDashboard() {
           <button className="pd-iconbtn" onClick={() => setShowSidebar(true)} aria-label="Open menu">
             <List size={22} weight="bold" />
           </button>
+          <div className="pd-topbar-center" role="img" aria-label="Hexa logo">
+            <div className="pd-topbar-logo-with-text" aria-hidden>
+              <img src={logo} className="pd-topbar-logo" alt="HEXA SYSTEM" />
+              <div className="pd-topbar-logo-text">
+                <span className="pd-logo-title">HEXA</span>
+                <span className="pd-logo-sub">SYSTEM</span>
+              </div>
+            </div>
+          </div>
           <div className="pd-topbar-right">
             <div className="notification-container" ref={notificationRef}>
               <button className="notification-bell" aria-label="Notifications" onClick={() => setIsDropdownOpen((s) => !s)}>
@@ -704,6 +715,7 @@ function VendorDashboard() {
             <section className="pd-hero-modern">
               <div className="pd-hero-bg"></div>
               <div className="pd-hero-content-modern">
+                <div className="hexa-badge"><Sparkle size={20} weight="fill" /><span>VENDOR DASHBOARD</span></div>
                 <h1 className="pd-hero-title-modern">Welcome, {user?.vendorProfile?.companyName || user?.firstName || 'Vendor'}</h1>
                 <p className="pd-hero-subtitle-modern">Apply to bazaars, manage your participations, and connect with the GUC community.</p>
                 <div className="pd-stats-grid" style={{ cursor: 'pointer' }}>

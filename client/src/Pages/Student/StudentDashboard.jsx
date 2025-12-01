@@ -319,7 +319,7 @@ function StudentDashboard() {
             {/* Hexa Logo/Badge */}
             <div className="hexa-badge">
               <Sparkle size={20} weight="fill" />
-              <span>Powered by Hexa</span>
+              <span>STUDENT DASHBOARD</span>
             </div>
 
             {/* Welcome Message */}

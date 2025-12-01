@@ -5,6 +5,7 @@ import { Bell, Wallet, Users, List } from "phosphor-react";
 import "./Header.css";
 import Sidebar from "./Sidebar";
 import WalletModal from "./WalletModal";
+import logo from "../assets/logo.png";
 
 const Header = () => {
   const navigate = useNavigate();
@@ -246,6 +247,17 @@ const Header = () => {
         >
           <List size={22} weight="bold" />
         </button>
+
+        {/* --- Middle: Logo (center) --- */}
+        <div className="pd-topbar-center" role="img" aria-label="Hexa logo">
+          <div className="pd-topbar-logo-with-text" aria-hidden>
+            <img src={logo} alt="Hexa" className="pd-topbar-logo" />
+            <div className="pd-topbar-logo-text">
+              <span className="pd-logo-title">HEXA</span>
+              <span className="pd-logo-sub">SYSTEM</span>
+            </div>
+          </div>
+        </div>
 
         {/* --- Right section --- */}
         <div className="pd-topbar-right">

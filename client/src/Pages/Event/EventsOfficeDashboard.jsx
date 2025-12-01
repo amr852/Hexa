@@ -246,11 +246,11 @@ function EventsOfficeDashboard() {
             {/* Hexa Logo/Badge */}
             <div className="hexa-badge">
               <Sparkle size={20} weight="fill" />
-              <span>Powered by Hexa</span>
+              <span>EVENTS OFFICE DASHBOARD</span>
             </div>
 
             {/* Welcome Message */}
-            <h1 className="eo-hero-title-modern">Events Office Dashboard</h1>
+            <h1 className="eo-hero-title-modern">Welcome Back, Events Office</h1>
 
             <p className="eo-hero-subtitle-modern">
               Manage all university events, vendors, and related activities from
