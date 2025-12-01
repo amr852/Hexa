@@ -237,25 +237,6 @@ export default function AdminDashboard() {
                 <div className="pd-stat-value">{pendingVendors}</div>
                 <div className="pd-stat-label">Pending Applications</div>
               </div>
-
-              {/* Booth Requests */}
-              <div className="pd-stat-card">
-                <div className="pd-stat-icon">
-                  <Storefront size={32} />
-                </div>
-                <div className="pd-stat-value">{boothRequests}</div>
-                <div className="pd-stat-label">Booth Requests</div>
-              </div>
-
-              {/* Bazaar Requests */}
-              <div className="pd-stat-card">
-                <div className="pd-stat-icon">
-                  <Storefront size={32} />
-                </div>
-                <div className="pd-stat-value">{bazaarRequests}</div>
-                <div className="pd-stat-label">Bazaar Applications</div>
-              </div>
-
               
 
             </div>
