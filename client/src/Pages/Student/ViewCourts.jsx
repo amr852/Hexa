@@ -187,7 +187,49 @@ export default function ViewCourts() {
         setFilters(prev => ({ ...prev, [e.target.name]: e.target.value }));
     };
 
+    // Helper function to check if a slot is in the past
+    // Checks both date AND time to determine if slot has passed
+    const isSlotInPast = (slot) => {
+        if (!slot.date || !slot.endTime) {
+            console.warn('Slot missing date or endTime field:', slot);
+            return false;
+        }
+        
+        const now = new Date();
+        
+        // Parse the slot date and end time
+        const slotDate = new Date(slot.date);
+        const [hours, minutes] = slot.endTime.split(':').map(Number);
+        
+        // Create a complete datetime for when the slot ends
+        const slotEndDateTime = new Date(
+            slotDate.getFullYear(),
+            slotDate.getMonth(),
+            slotDate.getDate(),
+            hours,
+            minutes,
+            0,
+            0
+        );
+        
+        const isPast = slotEndDateTime < now;
+        
+        console.log('🔍 Checking slot:', {
+            slotDate: slot.date,
+            endTime: slot.endTime,
+            slotEndDateTime: slotEndDateTime.toISOString(),
+            now: now.toISOString(),
+            isPast
+        });
+        
+        return isPast;
+    };
+
     const handleReserveSlotClick = (courtId, slotId, courtName, slot) => {
+        // Don't allow reserving past slots
+        if (isSlotInPast(slot)) {
+            return;
+        }
         setPendingReservation({ courtId, slotId, courtName, slot });
         setShowConfirmModal(true);
     };
@@ -258,12 +300,14 @@ export default function ViewCourts() {
             return availableSlots.length > 0 
                 ? availableSlots.map(slot => {
                     const slotId = slot.slotId || slot._id;
+                    const isPast = isSlotInPast(slot);
                     return (
                         <button
                             key={slotId}
-                            className="slot-tag available clickable"
+                            className={`slot-tag ${isPast ? 'past' : 'available clickable'}`}
                             onClick={() => handleReserveSlotClick(courtId, slotId, courtName, slot)}
-                            disabled={reserving === `${courtId}-${slotId}`}
+                            disabled={isPast || reserving === `${courtId}-${slotId}`}
+                            style={isPast ? { cursor: 'not-allowed', opacity: 0.5 } : {}}
                         >
                             {reserving === `${courtId}-${slotId}` 
                                 ? "Reserving..." 
@@ -283,12 +327,16 @@ export default function ViewCourts() {
                             {availableSlots[dateStr].available.length > 0 
                                 ? availableSlots[dateStr].available.map(slot => {
                                     const slotId = slot.slotId || slot._id;
+                                    // Ensure slot has date field for isSlotInPast check
+                                    const slotWithDate = { ...slot, date: slot.date || dateStr };
+                                    const isPast = isSlotInPast(slotWithDate);
                                     return (
                                         <button
                                             key={slotId}
-                                            className="slot-tag available clickable"
-                                            onClick={() => handleReserveSlotClick(courtId, slotId, courtName, slot)}
-                                            disabled={reserving === `${courtId}-${slotId}`}
+                                            className={`slot-tag ${isPast ? 'past' : 'available clickable'}`}
+                                            onClick={() => handleReserveSlotClick(courtId, slotId, courtName, slotWithDate)}
+                                            disabled={isPast || reserving === `${courtId}-${slotId}`}
+                                            style={isPast ? { cursor: 'not-allowed', opacity: 0.5 } : {}}
                                         >
                                             {reserving === `${courtId}-${slotId}` 
                                                 ? "Reserving..." 
@@ -325,12 +373,12 @@ export default function ViewCourts() {
                             className="my-reservations-button" 
                             onClick={toggleMyReservations}
                         >
-                            {showMyReservations ? '🏀 View Courts' : '📋 My Reservations'}
+                            {showMyReservations ? 'View Courts' : 'My Reservations'}
                         </button>
                     </div>
 
                     <h2 className="page-title">
-                        {showMyReservations ? '📋 My Court Reservations' : 'Sports Court Availability 🏀🎾⚽'}
+                        {showMyReservations ? 'My Court Reservations' : 'Sports Court Availability'}
                     </h2>
 
                     {!showMyReservations ? (
@@ -397,7 +445,7 @@ export default function ViewCourts() {
                                 <>
                                     {myReservations.upcomingReservations.length > 0 && (
                                         <div className="reservations-section">
-                                            <h3 className="section-title">🔜 Upcoming Reservations ({myReservations.upcomingCount})</h3>
+                                            <h3 className="section-title">Upcoming Reservations ({myReservations.upcomingCount})</h3>
                                             <div className="courts-grid">
                                                 {myReservations.upcomingReservations.map((reservation) => (
                                                     <div key={reservation.reservationId} className="reservation-card upcoming">
@@ -491,7 +539,7 @@ export default function ViewCourts() {
                         </>
                     )}
 
-                    {/* Modals remain the same */}
+                    {/* Modals */}
                     {showConfirmModal && pendingReservation && createPortal(
                         <div className="modal-overlay" onClick={cancelReservation}>
                             <div className="modal-container" onClick={(e) => e.stopPropagation()}>

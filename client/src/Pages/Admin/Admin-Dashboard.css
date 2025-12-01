@@ -48,6 +48,25 @@
   min-height: 40px;
 }
 
+.back-to-dash-btn {
+  background: rgba(100, 255, 218, 0.1);
+  border: 1px solid rgba(100, 255, 218, 0.3);
+  color: var(--accent);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-bottom: 1.5rem; /* Space between button and title */
+  display: inline-block; /* Ensure margin-bottom works */
+}
+
+.back-to-dash-btn:hover {
+  background: rgba(100, 255, 218, 0.2);
+  border-color: var(--accent);
+  box-shadow: 0 4px 15px rgba(100, 255, 218, 0.15);
+  transform: translateY(-1px);
+}
 .pd-menu-btn:hover {
   transform: translateY(-3px);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);

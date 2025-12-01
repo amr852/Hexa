@@ -127,9 +127,11 @@ export default function AllUsers() {
 
   return (
     <div className="pd-main">
-      <div className="night-admin">
         <div className="admin-panel">
           {/* === Header === */}
+          <button className="back-to-dash-btn" onClick={() => navigate('/admin')}>
+            &larr; Back
+          </button>
           <div className="top-bar">
             <h1>All System Users</h1>
             <p className="subtitle">
@@ -245,7 +247,6 @@ export default function AllUsers() {
             </table>
           </div>
         </div>
-      </div>
     </div>
   );
 }
