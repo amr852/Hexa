@@ -20,10 +20,10 @@ export const viewCourtsAvailability = async (req, res, next) => {
       .select('name sport location operatingHours timeSlots')
       .sort({ sport: 1, name: 1 });
 
-    // Get tomorrow's date at midnight for comparison (only show future dates)
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(0, 0, 0, 0);
+    // Get today's date at midnight for comparison (show today and future dates only)
+    // Use UTC to avoid timezone issues
+    const now = new Date();
+    const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0));
 
     // Process courts data
     const courtsData = courts.map(court => {
@@ -32,14 +32,20 @@ export const viewCourtsAvailability = async (req, res, next) => {
 
       if (date) {
         // Filter slots for specific date
-        const dateStr = new Date(date).toISOString().split('T')[0];
         const requestedDate = new Date(date);
-        requestedDate.setHours(0, 0, 0, 0);
+        const requestedDateUTC = new Date(Date.UTC(
+          requestedDate.getFullYear(), 
+          requestedDate.getMonth(), 
+          requestedDate.getDate(), 
+          0, 0, 0, 0
+        ));
         
-        // Skip if requested date is not in the future
-        if (requestedDate < tomorrow) {
+        // Skip if requested date is in the past
+        if (requestedDateUTC < today) {
           return null;
         }
+
+        const dateStr = requestedDateUTC.toISOString().split('T')[0];
 
         court.timeSlots.forEach(slot => {
           const slotDateStr = slot.date.toISOString().split('T')[0];
@@ -58,14 +64,19 @@ export const viewCourtsAvailability = async (req, res, next) => {
           }
         });
       } else {
-        // Group all slots by date (only future dates)
+        // Group all slots by date (only today and future dates)
         const slotsByDate = {};
         court.timeSlots.forEach(slot => {
           const slotDate = new Date(slot.date);
-          slotDate.setHours(0, 0, 0, 0);
+          const slotDateUTC = new Date(Date.UTC(
+            slotDate.getUTCFullYear(), 
+            slotDate.getUTCMonth(), 
+            slotDate.getUTCDate(), 
+            0, 0, 0, 0
+          ));
           
-          // Skip if slot date is not in the future
-          if (slotDate < tomorrow) {
+          // Skip if slot date is in the past
+          if (slotDateUTC < today) {
             return;
           }
 
@@ -74,6 +85,7 @@ export const viewCourtsAvailability = async (req, res, next) => {
             slotsByDate[dateStr] = { available: [], booked: [] };
           }
           const slotInfo = {
+            date: dateStr, // Include date in the slot info
             startTime: slot.startTime,
             endTime: slot.endTime,
             slotId: slot._id
@@ -158,14 +170,19 @@ export const reserveCourtSlot = async (req, res, next) => {
       return res.status(400).json({ message: "Time slot is already booked" });
     }
 
-    // Fix: Compare dates properly without time components
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // Compare dates properly without time components - use UTC
+    const now = new Date();
+    const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0));
     
     const slotDate = new Date(slot.date);
-    slotDate.setHours(0, 0, 0, 0);
+    const slotDateUTC = new Date(Date.UTC(
+      slotDate.getUTCFullYear(), 
+      slotDate.getUTCMonth(), 
+      slotDate.getUTCDate(), 
+      0, 0, 0, 0
+    ));
     
-    if (slotDate < today) {
+    if (slotDateUTC < today) {
       return res.status(400).json({ message: "Cannot reserve slots in the past" });
     }
 
@@ -212,9 +229,9 @@ export const viewMyReservations = async (req, res, next) => {
     .select('name sport location timeSlots')
     .lean(); // Use lean() for better performance
 
-    // Get today's date for filtering
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // Get today's date for filtering - use UTC
+    const now = new Date();
+    const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0));
 
     // Extract only the user's reservations
     const reservations = [];
@@ -224,7 +241,12 @@ export const viewMyReservations = async (req, res, next) => {
         // Check if slot is booked by this user
         if (slot.bookedBy && slot.bookedBy.toString() === userId.toString()) {
           const slotDate = new Date(slot.date);
-          slotDate.setHours(0, 0, 0, 0);
+          const slotDateUTC = new Date(Date.UTC(
+            slotDate.getUTCFullYear(), 
+            slotDate.getUTCMonth(), 
+            slotDate.getUTCDate(), 
+            0, 0, 0, 0
+          ));
           
           reservations.push({
             reservationId: slot._id,
@@ -233,10 +255,10 @@ export const viewMyReservations = async (req, res, next) => {
             sport: court.sport,
             campus: court.location.campus,
             building: court.location.building || 'N/A',
-            date: slot.date.toISOString().split('T')[0], // ✅ FIX: Return date in consistent format (YYYY-MM-DD)
+            date: slot.date.toISOString().split('T')[0],
             startTime: slot.startTime,
             endTime: slot.endTime,
-            isPast: slotDate < today
+            isPast: slotDateUTC < today
           });
         }
       });

@@ -206,9 +206,11 @@ function AdminDashboard2() {
 
       {/* MAIN CONTENT */}
       <main className="pd-main">
-        <div className="night-admin">
           <div className="admin-panel">
-            <h1>Admin Dashboard</h1>
+            <button className="back-to-dash-btn" onClick={() => navigate("/admin")}>
+              &larr; Back
+            </button>
+            <h1>Admin Tools</h1>
             <p className="subtitle">Manage system users, staff, and approvals</p>
 
             {/* === Create Form === */}
@@ -352,7 +354,6 @@ function AdminDashboard2() {
               </div>
             </section>
           </div>
-        </div>
       </main>
     </div>
   );

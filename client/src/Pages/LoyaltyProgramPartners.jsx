@@ -1,8 +1,7 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import WalletModal from "../components/WalletModal";
-// no header icons required for this page
 import "./LoyaltyProgramPartners.css";
 
 function LoyaltyProgramPartners() {
@@ -18,11 +17,12 @@ function LoyaltyProgramPartners() {
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const [selectedPartnerForTerms, setSelectedPartnerForTerms] = useState(null);
 
+  // Toast state
+  const [toast, setToast] = useState({ show: false, message: "" });
+
   // Layout State (wallet only)
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [balance, setBalance] = useState(null);
-
-  // Refs (none needed on this page)
 
   // Wallet eligibility
   const ALLOWED_ROLES_FOR_WALLET = ["student", "staff", "ta", "professor", "vendor"];
@@ -48,8 +48,6 @@ function LoyaltyProgramPartners() {
     }
   }, [token, canHaveWallet]);
 
-  // Notification and profile menu logic removed for this page
-
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -57,7 +55,13 @@ function LoyaltyProgramPartners() {
     navigate("/login");
   };
 
-  // Click outside handler removed (no header elements on this page)
+  // Toast function
+  const showToast = (message) => {
+    setToast({ show: true, message });
+    setTimeout(() => {
+      setToast({ show: false, message: "" });
+    }, 3000);
+  };
 
   // Listen for wallet updates
   useEffect(() => {
@@ -136,6 +140,12 @@ function LoyaltyProgramPartners() {
     setSelectedPartnerForTerms(null);
   };
 
+  // Copy promo code handler
+  const handleCopyPromoCode = (promoCode) => {
+    navigator.clipboard.writeText(promoCode);
+    showToast(`Promo code ${promoCode} copied!`);
+  };
+
   if (loading) {
     return (
       <div className="pd-root">
@@ -171,7 +181,7 @@ function LoyaltyProgramPartners() {
     );
   }
 
-    return (
+  return (
     <div className="pd-root">
       <main className="pd-main">
         <div className="lp-page-dark">
@@ -216,17 +226,13 @@ function LoyaltyProgramPartners() {
                           <strong>{partner.promoCode}</strong>
                           <button
                             className="lp-copy-btn"
-                            onClick={() => {
-                              navigator.clipboard.writeText(partner.promoCode);
-                              alert(`Promo code ${partner.promoCode} copied to clipboard!`);
-                            }}
+                            onClick={() => handleCopyPromoCode(partner.promoCode)}
                           >
                             Copy
                           </button>
                         </div>
                       </div>
                       <div className="lp-terms-section">
-                        {/* Replaced text area with a button */}
                         <button
                           className="lp-view-terms-btn"
                           onClick={() => handleOpenTermsModal(partner)}
@@ -250,14 +256,14 @@ function LoyaltyProgramPartners() {
 
       {/* Wallet Modal */}
       {canHaveWallet && (
-          <WalletModal
-              isOpen={isWalletModalOpen}
-              onClose={() => setIsWalletModalOpen(false)}
-              onWalletUpdate={() => fetchBalance()}
-          />
+        <WalletModal
+          isOpen={isWalletModalOpen}
+          onClose={() => setIsWalletModalOpen(false)}
+          onWalletUpdate={() => fetchBalance()}
+        />
       )}
 
-      {/* --- NEW: Terms & Conditions Modal --- */}
+      {/* Terms & Conditions Modal */}
       {isTermsModalOpen && selectedPartnerForTerms && (
         <div className="lp-terms-modal-overlay" onClick={handleCloseTermsModal}>
           <div className="lp-terms-modal-content" onClick={(e) => e.stopPropagation()}>
@@ -273,6 +279,50 @@ function LoyaltyProgramPartners() {
           </div>
         </div>
       )}
+
+      {/* Toast Notification */}
+      {toast.show && (
+        <div className="lp-toast">
+          <span>✓</span> {toast.message}
+        </div>
+      )}
+
+      <style jsx>{`
+        .lp-toast {
+          position: fixed;
+          top: 30px;
+          left: 50%;
+          transform: translateX(-50%);
+          background: rgba(100, 255, 218, 0.95);
+          color: #0a192f;
+          padding: 16px 24px;
+          border-radius: 8px;
+          font-weight: 500;
+          font-size: 14px;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+          z-index: 10000;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          animation: slideDown 0.3s ease-out;
+        }
+
+        .lp-toast span {
+          font-size: 18px;
+          font-weight: bold;
+        }
+
+        @keyframes slideDown {
+          from {
+            transform: translate(-50%, -100%);
+            opacity: 0;
+          }
+          to {
+            transform: translate(-50%, 0);
+            opacity: 1;
+          }
+        }
+      `}</style>
     </div>
   );
 }
