@@ -18,6 +18,16 @@
   box-sizing: border-box;
 }
 
+/* Header Actions */
+.header-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
 /* Back Button */
 .back-button {
   background: rgba(100, 255, 218, 0.1) !important;
@@ -33,7 +43,6 @@
   align-items: center;
   gap: 0.5rem;
   transition: all 0.2s ease;
-  margin-bottom: 2rem;
   text-decoration: none !important;
   -webkit-appearance: none;
   -moz-appearance: none;
@@ -62,6 +71,45 @@
   background: rgba(100, 255, 218, 0.1) !important;
 }
 
+/* My Reservations Button */
+.my-reservations-button {
+  background: linear-gradient(135deg, rgba(100, 255, 218, 0.15), rgba(56, 161, 105, 0.15)) !important;
+  border: 1px solid rgba(100, 255, 218, 0.4) !important;
+  color: #64ffda !important;
+  padding: 0.75rem 1.75rem;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.95rem;
+  font-family: 'Poppins', sans-serif;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
+  text-decoration: none !important;
+  box-shadow: 0 4px 15px rgba(100, 255, 218, 0.2);
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+.my-reservations-button:hover {
+  background: linear-gradient(135deg, rgba(100, 255, 218, 0.25), rgba(56, 161, 105, 0.25)) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(100, 255, 218, 0.35) !important;
+  color: #64ffda !important;
+  border-color: rgba(100, 255, 218, 0.6) !important;
+}
+
+.my-reservations-button:focus {
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(100, 255, 218, 0.2) !important;
+}
+
+.my-reservations-button:active {
+  transform: translateY(0);
+}
+
 /* Page Title */
 .page-title {
   font-size: 2.5rem;
@@ -70,6 +118,21 @@
   margin: 0 0 2.5rem 0;
   text-align: center;
   text-shadow: 0 2px 10px rgba(100, 255, 218, 0.2);
+}
+
+/* Reservations Section */
+.reservations-section {
+  margin-bottom: 3rem;
+}
+
+.section-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #64ffda;
+  margin: 0 0 1.5rem 0;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid rgba(100, 255, 218, 0.2);
+  text-shadow: 0 2px 8px rgba(100, 255, 218, 0.3);
 }
 
 /* Filters Section */
@@ -155,8 +218,9 @@
   padding: 0 1rem;
 }
 
-/* Court Card */
-.court-card {
+/* Court Card & Reservation Card - Shared Styles */
+.court-card,
+.reservation-card {
   background: rgba(17, 34, 64, 0.7);
   border: 1px solid rgba(100, 255, 218, 0.15);
   border-radius: 20px;
@@ -168,7 +232,8 @@
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
 
-.court-card::before {
+.court-card::before,
+.reservation-card::before {
   content: '';
   position: absolute;
   top: 0;
@@ -181,14 +246,29 @@
   transition: transform 0.3s ease;
 }
 
-.court-card:hover {
+.reservation-card.upcoming::before {
+  background: linear-gradient(90deg, #64ffda, #38a169);
+}
+
+.reservation-card.past {
+  opacity: 0.75;
+  border-color: rgba(168, 178, 209, 0.15);
+}
+
+.reservation-card.past::before {
+  background: linear-gradient(90deg, #a8b2d1, #8892b0);
+}
+
+.court-card:hover,
+.reservation-card:hover {
   transform: translateY(-8px);
   box-shadow: 0 16px 48px rgba(100, 255, 218, 0.25);
   border-color: rgba(100, 255, 218, 0.4);
   background: rgba(17, 34, 64, 0.85);
 }
 
-.court-card:hover::before {
+.court-card:hover::before,
+.reservation-card:hover::before {
   transform: scaleX(1);
 }
 
@@ -210,6 +290,10 @@
   line-height: 1.3;
 }
 
+.reservation-card.past .court-name {
+  color: #a8b2d1;
+}
+
 .court-sport-badge {
   background: linear-gradient(135deg, rgba(100, 255, 218, 0.2), rgba(56, 161, 105, 0.2));
   color: #64ffda;
@@ -222,6 +306,12 @@
   white-space: nowrap;
   border: 1px solid rgba(100, 255, 218, 0.3);
   box-shadow: 0 2px 8px rgba(100, 255, 218, 0.2);
+}
+
+.past-badge {
+  background: rgba(168, 178, 209, 0.2) !important;
+  color: #a8b2d1 !important;
+  border-color: rgba(168, 178, 209, 0.3) !important;
 }
 
 /* Court Info */
@@ -247,6 +337,44 @@
 .detail-value {
   color: #f8fafc;
   font-weight: 600;
+}
+
+/* Reservation Details Card */
+.reservation-details-card {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(100, 255, 218, 0.1);
+  border-radius: 14px;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.detail-row-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.detail-row-card:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.detail-row-card .detail-label {
+  color: #a8b2d1;
+  font-weight: 600;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.detail-row-card .detail-value {
+  color: #f8fafc;
+  font-weight: 700;
+  text-align: right;
 }
 
 /* Court Slots */
@@ -565,16 +693,23 @@
   }
 }
 
-.court-card {
+.court-card,
+.reservation-card {
   animation: fadeInUp 0.5s ease-out backwards;
 }
 
-.court-card:nth-child(1) { animation-delay: 0.1s; }
-.court-card:nth-child(2) { animation-delay: 0.2s; }
-.court-card:nth-child(3) { animation-delay: 0.3s; }
-.court-card:nth-child(4) { animation-delay: 0.4s; }
-.court-card:nth-child(5) { animation-delay: 0.5s; }
-.court-card:nth-child(6) { animation-delay: 0.6s; }
+.court-card:nth-child(1),
+.reservation-card:nth-child(1) { animation-delay: 0.1s; }
+.court-card:nth-child(2),
+.reservation-card:nth-child(2) { animation-delay: 0.2s; }
+.court-card:nth-child(3),
+.reservation-card:nth-child(3) { animation-delay: 0.3s; }
+.court-card:nth-child(4),
+.reservation-card:nth-child(4) { animation-delay: 0.4s; }
+.court-card:nth-child(5),
+.reservation-card:nth-child(5) { animation-delay: 0.5s; }
+.court-card:nth-child(6),
+.reservation-card:nth-child(6) { animation-delay: 0.6s; }
 
 /* Responsive Design */
 @media (max-width: 768px) {
@@ -596,7 +731,8 @@
     padding: 0;
   }
 
-  .court-card {
+  .court-card,
+  .reservation-card {
     padding: 1.5rem;
   }
 
@@ -625,6 +761,21 @@
   .date-slot-group {
     padding: 1rem;
   }
+
+  .header-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .back-button,
+  .my-reservations-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .section-title {
+    font-size: 1.5rem;
+  }
 }
 
 @media (max-width: 480px) {
@@ -649,13 +800,15 @@
     width: 100%;
   }
 
-  .detail-row {
+  .detail-row,
+  .detail-row-card {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.35rem;
   }
 
-  .detail-val {
+  .detail-val,
+  .detail-row-card .detail-value {
     text-align: left;
   }
 }

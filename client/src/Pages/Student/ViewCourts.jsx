@@ -20,9 +20,16 @@ export default function ViewCourts() {
     const [pendingReservation, setPendingReservation] = useState(null);
     const [successData, setSuccessData] = useState(null);
     const [errorMessage, setErrorMessage] = useState('');
+    
+    // New state for My Reservations
+    const [showMyReservations, setShowMyReservations] = useState(false);
+    const [myReservations, setMyReservations] = useState(null);
+    const [loadingReservations, setLoadingReservations] = useState(false);
+    
     const navigate = useNavigate();
     const token = localStorage.getItem("token");
     const user = JSON.parse(localStorage.getItem("user")) || {};
+    
     // Layout State
     const [showSidebar, setShowSidebar] = useState(false);
     const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -127,9 +134,35 @@ export default function ViewCourts() {
         }
     };
 
+    // Fetch My Reservations
+    const fetchMyReservations = async () => {
+        setLoadingReservations(true);
+        try {
+            const res = await axios.get('/api/student/courts/my-reservations', {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setMyReservations(res.data);
+        } catch (err) {
+            console.error("Error fetching reservations:", err.response?.data || err.message);
+            setErrorMessage(err.response?.data?.message || "Failed to load reservations");
+            setShowErrorModal(true);
+        } finally {
+            setLoadingReservations(false);
+        }
+    };
+
+    const toggleMyReservations = () => {
+        if (!showMyReservations) {
+            fetchMyReservations();
+        }
+        setShowMyReservations(!showMyReservations);
+    };
+
     useEffect(() => {
-        fetchCourts();
-    }, [filters]);
+        if (!showMyReservations) {
+            fetchCourts();
+        }
+    }, [filters, showMyReservations]);
 
     // Lock body scroll when modals are open
     useEffect(() => {
@@ -184,8 +217,12 @@ export default function ViewCourts() {
             setSuccessData(res.data);
             setShowSuccessModal(true);
             
-            // Refresh courts data to show updated availability
-            fetchCourts();
+            // Refresh data
+            if (showMyReservations) {
+                fetchMyReservations();
+            } else {
+                fetchCourts();
+            }
         } catch (err) {
             console.error("Error reserving slot:", err.response?.data || err.message);
             setErrorMessage(err.response?.data?.message || "Failed to reserve slot. Please try again.");
@@ -278,217 +315,328 @@ export default function ViewCourts() {
                 role={user?.role || "student"}
             />
 
-
             <main className="pd-main">
                 <div className="view-courts-container">
-            <button className="back-button" onClick={() => navigate(-1)}>
-                ← Back
-            </button>
-            <h2 className="page-title">Sports Court Availability 🏀🎾⚽</h2>
+                    <div className="header-actions">
+                        <button className="back-button" onClick={() => navigate(-1)}>
+                            ← Back
+                        </button>
+                        <button 
+                            className="my-reservations-button" 
+                            onClick={toggleMyReservations}
+                        >
+                            {showMyReservations ? '🏀 View Courts' : '📋 My Reservations'}
+                        </button>
+                    </div>
 
-            <div className="filters-section">
-                <select name="sport" value={filters.sport} onChange={handleChange} className="filter-select">
-                    <option value="">Filter by Sport (All)</option>
-                    <option value="basketball">Basketball</option>
-                    <option value="tennis">Tennis</option>
-                    <option value="football">Football</option>
-                </select>
+                    <h2 className="page-title">
+                        {showMyReservations ? '📋 My Court Reservations' : 'Sports Court Availability 🏀🎾⚽'}
+                    </h2>
 
-                <select name="campus" value={filters.campus} onChange={handleChange} className="filter-select">
-                    <option value="">Filter by Campus (All)</option>
-                    <option value="GUC Cairo">GUC Cairo</option>
-                    <option value="GUC Berlin">GUC Berlin</option>
-                </select>
+                    {!showMyReservations ? (
+                        <>
+                            <div className="filters-section">
+                                <select name="sport" value={filters.sport} onChange={handleChange} className="filter-select">
+                                    <option value="">Filter by Sport (All)</option>
+                                    <option value="basketball">Basketball</option>
+                                    <option value="tennis">Tennis</option>
+                                    <option value="football">Football</option>
+                                </select>
 
-                <input 
-                    type="date" 
-                    name="date" 
-                    value={filters.date} 
-                    onChange={handleChange} 
-                    className="filter-date" 
-                />
-            </div>
+                                <select name="campus" value={filters.campus} onChange={handleChange} className="filter-select">
+                                    <option value="">Filter by Campus (All)</option>
+                                    <option value="GUC Cairo">GUC Cairo</option>
+                                    <option value="GUC Berlin">GUC Berlin</option>
+                                </select>
 
-            {loading ? (
-                <p className="loading-message">Loading availability data...</p>
-            ) : courtsData.length > 0 ? (
-                <div className="courts-grid">
-                    {courtsData.map((court) => (
-                        <div key={court.courtId} className="court-card">
-                            <div className="court-card-header">
-                                <h3 className="court-name">{court.courtName}</h3>
-                                <span className="court-sport-badge">
-                                    {court.sport.charAt(0).toUpperCase() + court.sport.slice(1)}
-                                </span>
+                                <input 
+                                    type="date" 
+                                    name="date" 
+                                    value={filters.date} 
+                                    onChange={handleChange} 
+                                    className="filter-date" 
+                                />
                             </div>
-                            <div className="court-info">
-                                <div className="court-detail">
-                                    <span className="detail-label">Campus:</span>
-                                    <span className="detail-value">{court.campus}</span>
-                                </div>
-                            </div>
-                            <div className="court-slots">
-                                <span className="slots-label">Available Slots (Click to Reserve):</span>
-                                <div className="slots-container">
-                                    {renderSlots(court.courtId, court.courtName, court.availableSlots)}
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            ) : (
-                <p className="no-data-message">No courts found matching the criteria.</p>
-            )}
 
-            {/* Confirmation Modal */}
-            {showConfirmModal && pendingReservation && createPortal(
-                <div className="modal-overlay" onClick={cancelReservation}>
-                    <div className="modal-container" onClick={(e) => e.stopPropagation()}>
-                        <div className="modal-header">
-                            <h3>Confirm Reservation</h3>
-                        </div>
-                        <div className="modal-body">
-                            <p>Are you sure you want to reserve this slot?</p>
-                            <div className="reservation-details">
-                                <div className="detail-row">
-                                    <span className="detail-key">Court:</span>
-                                    <span className="detail-val">{pendingReservation.courtName}</span>
-                                </div>
-                                {pendingReservation.slot && (
-                                    <>
-                                        <div className="detail-row">
-                                            <span className="detail-key">Time:</span>
-                                            <span className="detail-val">
-                                                {pendingReservation.slot.startTime} - {pendingReservation.slot.endTime}
-                                            </span>
-                                        </div>
-                                        {pendingReservation.slot.date && (
-                                            <div className="detail-row">
-                                                <span className="detail-key">Date:</span>
-                                                <span className="detail-val">
-                                                    {new Date(pendingReservation.slot.date).toLocaleDateString()}
+                            {loading ? (
+                                <p className="loading-message">Loading availability data...</p>
+                            ) : courtsData.length > 0 ? (
+                                <div className="courts-grid">
+                                    {courtsData.map((court) => (
+                                        <div key={court.courtId} className="court-card">
+                                            <div className="court-card-header">
+                                                <h3 className="court-name">{court.courtName}</h3>
+                                                <span className="court-sport-badge">
+                                                    {court.sport.charAt(0).toUpperCase() + court.sport.slice(1)}
                                                 </span>
                                             </div>
+                                            <div className="court-info">
+                                                <div className="court-detail">
+                                                    <span className="detail-label">Campus:</span>
+                                                    <span className="detail-value">{court.campus}</span>
+                                                </div>
+                                            </div>
+                                            <div className="court-slots">
+                                                <span className="slots-label">Available Slots (Click to Reserve):</span>
+                                                <div className="slots-container">
+                                                    {renderSlots(court.courtId, court.courtName, court.availableSlots)}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="no-data-message">No courts found matching the criteria.</p>
+                            )}
+                        </>
+                    ) : (
+                        <>
+                            {loadingReservations ? (
+                                <p className="loading-message">Loading your reservations...</p>
+                            ) : myReservations ? (
+                                <>
+                                    {myReservations.upcomingReservations.length > 0 && (
+                                        <div className="reservations-section">
+                                            <h3 className="section-title">🔜 Upcoming Reservations ({myReservations.upcomingCount})</h3>
+                                            <div className="courts-grid">
+                                                {myReservations.upcomingReservations.map((reservation) => (
+                                                    <div key={reservation.reservationId} className="reservation-card upcoming">
+                                                        <div className="court-card-header">
+                                                            <h3 className="court-name">{reservation.courtName}</h3>
+                                                            <span className="court-sport-badge">
+                                                                {reservation.sport.charAt(0).toUpperCase() + reservation.sport.slice(1)}
+                                                            </span>
+                                                        </div>
+                                                        <div className="reservation-details-card">
+                                                            <div className="detail-row-card">
+                                                                <span className="detail-label">📅 Date:</span>
+                                                                <span className="detail-value">
+                                                                    {new Date(reservation.date).toLocaleDateString('en-US', {
+                                                                        weekday: 'long',
+                                                                        year: 'numeric',
+                                                                        month: 'long',
+                                                                        day: 'numeric'
+                                                                    })}
+                                                                </span>
+                                                            </div>
+                                                            <div className="detail-row-card">
+                                                                <span className="detail-label">🕐 Time:</span>
+                                                                <span className="detail-value">{reservation.startTime} - {reservation.endTime}</span>
+                                                            </div>
+                                                            <div className="detail-row-card">
+                                                                <span className="detail-label">📍 Campus:</span>
+                                                                <span className="detail-value">{reservation.campus}</span>
+                                                            </div>
+                                                            {reservation.building && (
+                                                                <div className="detail-row-card">
+                                                                    <span className="detail-label">🏢 Building:</span>
+                                                                    <span className="detail-value">{reservation.building}</span>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {myReservations.pastReservations.length > 0 && (
+                                        <div className="reservations-section">
+                                            <h3 className="section-title">📜 Past Reservations ({myReservations.pastCount})</h3>
+                                            <div className="courts-grid">
+                                                {myReservations.pastReservations.map((reservation) => (
+                                                    <div key={reservation.reservationId} className="reservation-card past">
+                                                        <div className="court-card-header">
+                                                            <h3 className="court-name">{reservation.courtName}</h3>
+                                                            <span className="court-sport-badge past-badge">
+                                                                {reservation.sport.charAt(0).toUpperCase() + reservation.sport.slice(1)}
+                                                            </span>
+                                                        </div>
+                                                        <div className="reservation-details-card">
+                                                            <div className="detail-row-card">
+                                                                <span className="detail-label">📅 Date:</span>
+                                                                <span className="detail-value">
+                                                                    {new Date(reservation.date).toLocaleDateString('en-US', {
+                                                                        weekday: 'long',
+                                                                        year: 'numeric',
+                                                                        month: 'long',
+                                                                        day: 'numeric'
+                                                                    })}
+                                                                </span>
+                                                            </div>
+                                                            <div className="detail-row-card">
+                                                                <span className="detail-label">🕐 Time:</span>
+                                                                <span className="detail-value">{reservation.startTime} - {reservation.endTime}</span>
+                                                            </div>
+                                                            <div className="detail-row-card">
+                                                                <span className="detail-label">📍 Campus:</span>
+                                                                <span className="detail-value">{reservation.campus}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {myReservations.totalReservations === 0 && (
+                                        <p className="no-data-message">
+                                            You haven't made any court reservations yet. Browse available courts to make your first reservation! 🎾
+                                        </p>
+                                    )}
+                                </>
+                            ) : (
+                                <p className="no-data-message">Unable to load reservations.</p>
+                            )}
+                        </>
+                    )}
+
+                    {/* Modals remain the same */}
+                    {showConfirmModal && pendingReservation && createPortal(
+                        <div className="modal-overlay" onClick={cancelReservation}>
+                            <div className="modal-container" onClick={(e) => e.stopPropagation()}>
+                                <div className="modal-header">
+                                    <h3>Confirm Reservation</h3>
+                                </div>
+                                <div className="modal-body">
+                                    <p>Are you sure you want to reserve this slot?</p>
+                                    <div className="reservation-details">
+                                        <div className="detail-row">
+                                            <span className="detail-key">Court:</span>
+                                            <span className="detail-val">{pendingReservation.courtName}</span>
+                                        </div>
+                                        {pendingReservation.slot && (
+                                            <>
+                                                <div className="detail-row">
+                                                    <span className="detail-key">Time:</span>
+                                                    <span className="detail-val">
+                                                        {pendingReservation.slot.startTime} - {pendingReservation.slot.endTime}
+                                                    </span>
+                                                </div>
+                                                {pendingReservation.slot.date && (
+                                                    <div className="detail-row">
+                                                        <span className="detail-key">Date:</span>
+                                                        <span className="detail-val">
+                                                            {new Date(pendingReservation.slot.date).toLocaleDateString()}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                            </>
                                         )}
-                                    </>
-                                )}
+                                    </div>
+                                </div>
+                                <div className="modal-footer">
+                                    <button className="modal-btn cancel" onClick={cancelReservation}>
+                                        Cancel
+                                    </button>
+                                    <button className="modal-btn confirm" onClick={confirmReservation}>
+                                        Confirm Reservation
+                                    </button>
+                                </div>
                             </div>
-                        </div>
-                        <div className="modal-footer">
-                            <button className="modal-btn cancel" onClick={cancelReservation}>
-                                Cancel
-                            </button>
-                            <button className="modal-btn confirm" onClick={confirmReservation}>
-                                Confirm Reservation
-                            </button>
-                        </div>
-                    </div>
-                </div>,
-                document.body
-            )}
+                        </div>,
+                        document.body
+                    )}
 
-            {/* Success Modal */}
-            {showSuccessModal && successData && createPortal(
-                <div className="modal-overlay" onClick={closeSuccessModal}>
-                    <div className="modal-container success" onClick={(e) => e.stopPropagation()}>
-                        <div className="modal-header">
-                            <div className="success-icon">✓</div>
-                            <h3>Reservation Confirmed!</h3>
-                        </div>
-                        <div className="modal-body">
-                            <p className="success-message">{successData.message}</p>
-                            <div className="reservation-details">
-                                <div className="detail-row">
-                                    <span className="detail-key">Student:</span>
-                                    <span className="detail-val">{successData.student}</span>
+                    {showSuccessModal && successData && createPortal(
+                        <div className="modal-overlay" onClick={closeSuccessModal}>
+                            <div className="modal-container success" onClick={(e) => e.stopPropagation()}>
+                                <div className="modal-header">
+                                    <div className="success-icon">✓</div>
+                                    <h3>Reservation Confirmed!</h3>
                                 </div>
-                                <div className="detail-row">
-                                    <span className="detail-key">GUC ID:</span>
-                                    <span className="detail-val">{successData.gucID}</span>
-                                </div>
-                                <div className="detail-row">
-                                    <span className="detail-key">Court:</span>
-                                    <span className="detail-val">{successData.courtName}</span>
-                                </div>
-                                {successData.slot && (
-                                    <>
+                                <div className="modal-body">
+                                    <p className="success-message">{successData.message}</p>
+                                    <div className="reservation-details">
                                         <div className="detail-row">
-                                            <span className="detail-key">Date:</span>
-                                            <span className="detail-val">
-                                                {new Date(successData.slot.date).toLocaleDateString()}
-                                            </span>
+                                            <span className="detail-key">Student:</span>
+                                            <span className="detail-val">{successData.student}</span>
                                         </div>
                                         <div className="detail-row">
-                                            <span className="detail-key">Time:</span>
-                                            <span className="detail-val">
-                                                {successData.slot.startTime} - {successData.slot.endTime}
-                                            </span>
+                                            <span className="detail-key">GUC ID:</span>
+                                            <span className="detail-val">{successData.gucID}</span>
                                         </div>
-                                    </>
-                                )}
+                                        <div className="detail-row">
+                                            <span className="detail-key">Court:</span>
+                                            <span className="detail-val">{successData.courtName}</span>
+                                        </div>
+                                        {successData.slot && (
+                                            <>
+                                                <div className="detail-row">
+                                                    <span className="detail-key">Date:</span>
+                                                    <span className="detail-val">
+                                                        {new Date(successData.slot.date).toLocaleDateString()}
+                                                    </span>
+                                                </div>
+                                                <div className="detail-row">
+                                                    <span className="detail-key">Time:</span>
+                                                    <span className="detail-val">
+                                                        {successData.slot.startTime} - {successData.slot.endTime}
+                                                    </span>
+                                                </div>
+                                            </>
+                                        )}
+                                    </div>
+                                </div>
+                                <div className="modal-footer">
+                                    <button className="modal-btn confirm" onClick={closeSuccessModal}>
+                                        Close
+                                    </button>
+                                </div>
                             </div>
-                        </div>
-                        <div className="modal-footer">
-                            <button className="modal-btn confirm" onClick={closeSuccessModal}>
-                                Close
-                            </button>
-                        </div>
-                    </div>
-                </div>,
-                document.body
-            )}
+                        </div>,
+                        document.body
+                    )}
 
-            {/* Error Modal */}
-            {showErrorModal && createPortal(
-                <div className="modal-overlay" onClick={closeErrorModal}>
-                    <div className="modal-container error" onClick={(e) => e.stopPropagation()}>
-                        <div className="modal-header">
-                            <div className="error-icon">✕</div>
-                            <h3>Reservation Failed</h3>
-                        </div>
-                        <div className="modal-body">
-                            <p className="error-message">{errorMessage}</p>
-                        </div>
-                        <div className="modal-footer">
-                            <button className="modal-btn confirm" onClick={closeErrorModal}>
-                                OK
-                            </button>
-                        </div>
-                    </div>
-                </div>,
-                document.body
-            )}
+                    {showErrorModal && createPortal(
+                        <div className="modal-overlay" onClick={closeErrorModal}>
+                            <div className="modal-container error" onClick={(e) => e.stopPropagation()}>
+                                <div className="modal-header">
+                                    <div className="error-icon">✕</div>
+                                    <h3>Reservation Failed</h3>
+                                </div>
+                                <div className="modal-body">
+                                    <p className="error-message">{errorMessage}</p>
+                                </div>
+                                <div className="modal-footer">
+                                    <button className="modal-btn confirm" onClick={closeErrorModal}>
+                                        OK
+                                    </button>
+                                </div>
+                            </div>
+                        </div>,
+                        document.body
+                    )}
 
-            {/* Access Denied Modal */}
-            {showAccessDeniedModal && createPortal(
-                <div className="modal-overlay" onClick={handleAccessDeniedClose}>
-                    <div className="modal-container error" onClick={(e) => e.stopPropagation()}>
-                        <div className="modal-header">
-                            <div className="error-icon">⚠</div>
-                            <h3>Access Denied</h3>
-                        </div>
-                        <div className="modal-body">
-                            <p className="error-message">
-                                Student role required or your session has expired. Please log in again.
-                            </p>
-                        </div>
-                        <div className="modal-footer">
-                            <button className="modal-btn confirm" onClick={handleAccessDeniedClose}>
-                                Go to Login
-                            </button>
-                        </div>
-                    </div>
-                </div>,
-                document.body
-            )}
-            {/* Wallet Modal */}
-            {canHaveWallet && (
-                <WalletModal
-                    isOpen={isWalletModalOpen}
-                    onClose={() => setIsWalletModalOpen(false)}
-                    onWalletUpdate={() => fetchBalance()}
-                />
-            )}
+                    {showAccessDeniedModal && createPortal(
+                        <div className="modal-overlay" onClick={handleAccessDeniedClose}>
+                            <div className="modal-container error" onClick={(e) => e.stopPropagation()}>
+                                <div className="modal-header">
+                                    <div className="error-icon">⚠</div>
+                                    <h3>Access Denied</h3>
+                                </div>
+                                <div className="modal-body">
+                                    <p className="error-message">
+                                        Student role required or your session has expired. Please log in again.
+                                    </p>
+                                </div>
+                                <div className="modal-footer">
+                                    <button className="modal-btn confirm" onClick={handleAccessDeniedClose}>
+                                        Go to Login
+                                    </button>
+                                </div>
+                            </div>
+                        </div>,
+                        document.body
+                    )}
+
+                    {canHaveWallet && (
+                        <WalletModal
+                            isOpen={isWalletModalOpen}
+                            onClose={() => setIsWalletModalOpen(false)}
+                            onWalletUpdate={() => fetchBalance()}
+                        />
+                    )}
                 </div>
             </main>
         </div>
