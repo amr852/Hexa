@@ -1,11 +1,11 @@
 # Hexa — University Event Management System
 
 ## Project Title
-Hexa — University Event Management System
+University Event Management System
 
 ## Project Theme
 
-The University Event Management Application is a centralized web platform designed to streamline the planning, management, and participation of campus events. It enables the events office to create and oversee various event types — such as bazaars, trips (Cairo or Berlin), competitions, workshops, and conferences — while ensuring proper approval workflows. Students, TAs, and staff can browse, register for, and track events, while professors (doctors) can propose and manage academic workshops and conferences, subject to approval. Admins validate student/staff status and approve external company participation. External companies and vendors can register to join bazaars or career fairs, upload documentation, and interact with students.
+The University Event Management Application is a centralized web platform designed to streamline the planning, management, and participation of campus events. It enables the events office to create and oversee various event types — such as bazaars, trips, competitions, workshops, and conferences — while ensuring proper approval workflows. Students, TAs, and staff can browse, register for, and track events, while professors can propose and manage academic workshops and conferences, subject to approval. Admins validate student/staff status and approve external company participation. External companies and vendors can register to join bazaars or career fairs, upload documentation, and interact with students.
 
 ---
 
@@ -38,20 +38,7 @@ Managing campus events across departments and multiple stakeholders is time-cons
 	- Environment variables are required for database access, auth secret, and 3rd-party keys (e.g., Stripe, Cloudinary).
 	- Not all feature edge-cases are exhaustively verified (e.g., payments or refunds in Stripe).
 	- Some uploaded file storage uses Cloudinary; local dev requires proper setup or mocks.
-    - emails are not always sent to the university domain (@guc.edu.eg)
-
----
-
-## Tech / Frameworks used
-- Node.js and Express (Backend API)
-- MongoDB + Mongoose (flexible schema support and handling complex event documents
-- React (client) with Vite (build tooling)
-- Axios for client-server communication
-- phosphor-react icons fo UI
-- Stripe (for payments)
-- Cloudinary for file uploads
-- Postman for testing
-- Nodemailer (email notifications)
+  - emails are not always sent to the university domain (@guc.edu.eg)
 
 ---
 
@@ -99,11 +86,25 @@ Code Style:
 
 ---
 
+## Tech / Frameworks used
+- Node.js and Express (Backend API) and Nodemon (automatically restarts the server in case of edits)
+- MongoDB + Mongoose (flexible schema support and handling complex event documents
+- React (client) with Vite (build tooling)
+- Axios for client-server communication
+- phosphor-react icons fo UI
+- Stripe (for payments)
+- Cloudinary for file uploads
+- Postman for testing
+- Nodemailer (email notifications)
+
+---
+
 ## Features
 - Multiple Role Management: Student, TA, Staff, Professor, Admin, Events Office, Vendor.
 - Event Types support: Bazaars, Trips, Competitions, Workshops, Conferences, GymSessions, Booths/Court reservations.
 - Approval workflow: Events, vendors, and content go through an approval process.
-- Registration and attendance tracking, including capacity and waitlists.
+- Registration and attendance tracking, including capacity.
+- Professors manage Workshops.
 - Vendor applications and document management.
 - Wallet and payments (Stripe integration for paid events).
 - Notification system (read/unread) for key user actions.
@@ -111,6 +112,7 @@ Code Style:
 - Polls and voting (used by Events Office for conflict resolution).
 - Ratings and comments for events (with one rating per user).
 - Export/Reports: Attendees and Sales reports (admin/events office).
+- "Forgot Password?" feature, if a user forgets their password they can create a new one.
 
 ---
 
@@ -287,14 +289,16 @@ const fetchBalance = useCallback(async () => {
 
 ## Installation
 
-1. Clone the repository:
+1. Install all Tech/Frameworks needed [Tech / Frameworks used](#tech--frameworks-used)
+
+2. Clone the repository:
 
 ```sh
 git clone https://github.com/Advanced-Computer-Lab-2025/Hexa.git
 cd Hexa
 ```
 
-2. Set environment variables in root or `server/.env` and `client/.env`: (Example `.env` entries)
+3. Set environment variables in root or `server/.env` and `client/.env`: (Example `.env` entries)
 
 ```
 PORT=3000
@@ -306,7 +310,7 @@ CLOUDINARY_API_KEY=...
 CLOUDINARY_API_SECRET=...
 ```
 
-3. Install dependencies and run each app:
+4. Install dependencies and run each app:
 
 Server (from root or `server/`):
 
@@ -324,7 +328,7 @@ npm install
 npm run dev
 ```
 
-4. Update the `client` `vite.config` or `api` base URLs to point to your server during development (e.g., `http://localhost:3000`).
+5. Update the `client` `vite.config` or `api` base URLs to point to your server during development (e.g., `http://localhost:3000`).
 
 ---
 
