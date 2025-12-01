@@ -119,46 +119,143 @@ export const getSalesReport = async (req, res) => {
   try {
     const { eventType, startDate, endDate, sortBy = 'desc' } = req.query;
 
-    // Build the aggregation pipeline
     const pipeline = [];
 
     // Step 1: Match only completed payment transactions
-    const matchStage = {
-      type: 'payment',
-      status: 'completed'
-    };
-    pipeline.push({ $match: matchStage });
-
-    // Step 2: Lookup the related event
-    pipeline.push({
-      $lookup: {
-        from: 'events',
-        localField: 'reference',
-        foreignField: '_id',
-        as: 'event'
+    pipeline.push({ 
+      $match: {
+        type: 'payment',
+        status: 'completed'
       }
     });
 
-    // Step 3: Unwind the event array
-    pipeline.push({ $unwind: { path: '$event', preserveNullAndEmptyArrays: false } });
+    // Step 2: Lookup Events directly referenced
+    pipeline.push({
+      $lookup: {
+        from: 'events',
+        let: { refId: '$reference', refModel: '$referenceModel' },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ['$$refModel', 'Event'] },
+                  { $eq: ['$_id', '$$refId'] }
+                ]
+              }
+            }
+          }
+        ],
+        as: 'eventData'
+      }
+    });
 
-    // Step 4: Apply filters
+    // Step 3: Lookup VendorApplications
+    pipeline.push({
+      $lookup: {
+        from: 'vendorapplications',
+        let: { refId: '$reference', refModel: '$referenceModel' },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ['$$refModel', 'VendorApplication'] },
+                  { $eq: ['$_id', '$$refId'] }
+                ]
+              }
+            }
+          }
+        ],
+        as: 'vendorData'
+      }
+    });
+
+    // Step 4: Extract vendor application
+    pipeline.push({
+      $addFields: {
+        vendorApp: { $arrayElemAt: ['$vendorData', 0] }
+      }
+    });
+
+    // Step 5: Lookup event from vendor application
+    // This handles BOTH bazaar (vendorApp.bazaar) and booth (vendorApp.boothEvent)
+    pipeline.push({
+      $lookup: {
+        from: 'events',
+        let: { 
+          bazaarId: '$vendorApp.bazaar',
+          boothEventId: '$vendorApp.boothEvent'
+        },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $or: [
+                  { $eq: ['$_id', '$$bazaarId'] },
+                  { $eq: ['$_id', '$$boothEventId'] }
+                ]
+              }
+            }
+          }
+        ],
+        as: 'vendorEventData'
+      }
+    });
+
+    // Step 6: Combine both event sources and provide a fallback for vendor applications
+    // If a transaction references a VendorApplication (standalone booth) but the
+    // corresponding `boothEvent` hasn't been created (or isn't attached), we synthesize
+    // an event-like object so the vendor payment still appears in the sales report.
+    pipeline.push({
+      $addFields: {
+        event: {
+          $cond: [
+            { $gt: [{ $size: '$eventData' }, 0] },
+            { $arrayElemAt: ['$eventData', 0] },
+            {
+              $cond: [
+                { $gt: [{ $size: '$vendorEventData' }, 0] },
+                { $arrayElemAt: ['$vendorEventData', 0] },
+                // Fallback: create a synthetic event object for vendor applications (booth)
+                {
+                  _id: '$vendorApp._id',
+                  title: { $ifNull: ['$vendorApp.location', 'Vendor Application'] },
+                  type: { $ifNull: ['$vendorApp.applicationType', 'booth'] },
+                  startDate: '$vendorApp.appliedAt',
+                  endDate: '$vendorApp.appliedAt',
+                  location: { room: '$vendorApp.location' },
+                  status: '$vendorApp.status'
+                }
+              ]
+            }
+          ]
+        }
+      }
+    });
+
+    // Step 7: Filter out transactions without valid events
+    pipeline.push({
+      $match: {
+        event: { $exists: true, $ne: null }
+      }
+    });
+
+    // Step 8: Apply filters
     const filterStage = {};
     
-    // Filter by event type if provided
     if (eventType) {
-      const validEventTypes = ['workshop', 'trip', 'bazaar', 'booth'];
+      const validEventTypes = ['workshop', 'trip', 'bazaar', 'booth', 'conference'];
       if (validEventTypes.includes(eventType.toLowerCase())) {
         filterStage['event.type'] = eventType.toLowerCase();
       } else {
         return res.status(400).json({
           success: false,
-          message: 'Invalid event type. Valid types: workshop, trip, bazaar, booth'
+          message: 'Invalid event type. Valid types: workshop, trip, bazaar, booth, conference'
         });
       }
     }
 
-    // Filter by date range if provided
     if (startDate || endDate) {
       filterStage['event.startDate'] = {};
       if (startDate) {
@@ -173,7 +270,7 @@ export const getSalesReport = async (req, res) => {
       pipeline.push({ $match: filterStage });
     }
 
-    // Step 5: Group by event to calculate total revenue per event
+    // Step 9: Group by event
     pipeline.push({
       $group: {
         _id: '$event._id',
@@ -189,11 +286,11 @@ export const getSalesReport = async (req, res) => {
       }
     });
 
-    // Step 6: Sort by revenue
+    // Step 10: Sort by revenue
     const sortOrder = sortBy.toLowerCase() === 'asc' ? 1 : -1;
     pipeline.push({ $sort: { totalRevenue: sortOrder } });
 
-    // Step 7: Add overall summary
+    // Step 11: Add overall summary
     pipeline.push({
       $group: {
         _id: null,
@@ -217,7 +314,7 @@ export const getSalesReport = async (req, res) => {
       }
     });
 
-    // Step 8: Project final structure
+    // Step 12: Project final structure
     pipeline.push({
       $project: {
         _id: 0,
@@ -231,10 +328,8 @@ export const getSalesReport = async (req, res) => {
       }
     });
 
-    // Execute the aggregation
     const result = await Transaction.aggregate(pipeline);
 
-    // Handle empty result
     if (!result || result.length === 0) {
       return res.status(200).json({
         success: true,
@@ -269,16 +364,12 @@ export const getSalesReport = async (req, res) => {
   }
 };
 
-/**
- * Get sales breakdown by event type
- */
 export const getSalesBreakdownByType = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
 
     const pipeline = [];
 
-    // Match completed payment transactions
     pipeline.push({
       $match: {
         type: 'payment',
@@ -286,19 +377,111 @@ export const getSalesBreakdownByType = async (req, res) => {
       }
     });
 
-    // Lookup event details
+    // Lookup Events directly
     pipeline.push({
       $lookup: {
         from: 'events',
-        localField: 'reference',
-        foreignField: '_id',
-        as: 'event'
+        let: { refId: '$reference', refModel: '$referenceModel' },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ['$$refModel', 'Event'] },
+                  { $eq: ['$_id', '$$refId'] }
+                ]
+              }
+            }
+          }
+        ],
+        as: 'eventData'
       }
     });
 
-    pipeline.push({ $unwind: { path: '$event', preserveNullAndEmptyArrays: false } });
+    // Lookup VendorApplications
+    pipeline.push({
+      $lookup: {
+        from: 'vendorapplications',
+        let: { refId: '$reference', refModel: '$referenceModel' },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ['$$refModel', 'VendorApplication'] },
+                  { $eq: ['$_id', '$$refId'] }
+                ]
+              }
+            }
+          }
+        ],
+        as: 'vendorData'
+      }
+    });
 
-    // Apply date filter if provided
+    pipeline.push({
+      $addFields: {
+        vendorApp: { $arrayElemAt: ['$vendorData', 0] }
+      }
+    });
+
+    // ✅ UPDATED: Handle both bazaar and boothEvent
+    pipeline.push({
+      $lookup: {
+        from: 'events',
+        let: { 
+          bazaarId: '$vendorApp.bazaar',
+          boothEventId: '$vendorApp.boothEvent'
+        },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $or: [
+                  { $eq: ['$_id', '$$bazaarId'] },
+                  { $eq: ['$_id', '$$boothEventId'] }
+                ]
+              }
+            }
+          }
+        ],
+        as: 'vendorEventData'
+      }
+    });
+
+    pipeline.push({
+      $addFields: {
+        event: {
+          $cond: [
+            { $gt: [{ $size: '$eventData' }, 0] },
+            { $arrayElemAt: ['$eventData', 0] },
+            {
+              $cond: [
+                { $gt: [{ $size: '$vendorEventData' }, 0] },
+                { $arrayElemAt: ['$vendorEventData', 0] },
+                // Fallback for vendor application without created `boothEvent`
+                {
+                  _id: '$vendorApp._id',
+                  title: { $ifNull: ['$vendorApp.location', 'Vendor Application'] },
+                  type: { $ifNull: ['$vendorApp.applicationType', 'booth'] },
+                  startDate: '$vendorApp.appliedAt',
+                  endDate: '$vendorApp.appliedAt',
+                  location: { room: '$vendorApp.location' },
+                  status: '$vendorApp.status'
+                }
+              ]
+            }
+          ]
+        }
+      }
+    });
+
+    pipeline.push({
+      $match: {
+        event: { $exists: true, $ne: null }
+      }
+    });
+
     if (startDate || endDate) {
       const dateFilter = {};
       if (startDate) dateFilter.$gte = new Date(startDate);
@@ -309,20 +492,23 @@ export const getSalesBreakdownByType = async (req, res) => {
       });
     }
 
-    // Group by event type
     pipeline.push({
       $group: {
         _id: '$event.type',
         totalRevenue: { $sum: '$amount' },
-        eventCount: { $sum: 1 },
+        eventCount: { $addToSet: '$event._id' },
         transactionCount: { $sum: 1 }
       }
     });
 
-    // Sort by revenue descending
+    pipeline.push({
+      $addFields: {
+        eventCount: { $size: '$eventCount' }
+      }
+    });
+
     pipeline.push({ $sort: { totalRevenue: -1 } });
 
-    // Calculate total across all types
     pipeline.push({
       $group: {
         _id: null,

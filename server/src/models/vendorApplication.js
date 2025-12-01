@@ -32,6 +32,11 @@ const VendorApplicationSchema = new Schema({
     type: Schema.Types.ObjectId, 
     ref: 'Event' 
   },
+  // For booth applications
+  boothEvent: { 
+    type: Schema.Types.ObjectId, 
+    ref: 'Event' 
+  },
   // For standalone booth applications
   location: { 
     type: String 
