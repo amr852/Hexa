@@ -74,7 +74,7 @@ router.get('/vendor-applications/accepted', async (req, res) => {
   try {
     // Fetch applications with populated vendor and event details
     const applications = await VendorApplication.find({
-      status: { $in: ['confirmed', 'accepted'] }
+      status: { $in: ['confirmed'] }
     })
       .populate('vendor', 'name email vendorProfile')  // ← Added vendorProfile
       .populate('bazaar', 'title date location')
