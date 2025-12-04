@@ -78,7 +78,7 @@ const ChatPage = () => {
         // Ensure the message is for the current chat conversation
         if (
           incomingMessage.sender === otherUserId ||
-          incomingMessage.receiver === otherUserId
+          (incomingMessage.receiver === currentUser._id && incomingMessage.sender === otherUserId)
         ) {
           setMessages((prevMessages) => [...prevMessages, incomingMessage]);
         }
