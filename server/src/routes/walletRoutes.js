@@ -1,5 +1,5 @@
 import express from 'express';
-import { getWallet, topUpWallet } from '../controllers/walletController.js';
+import { getWallet, topUpWallet, transferFunds } from '../controllers/walletController.js';
 import { authMiddleware } from '../middleware/auth.js';
 import { createPaymentIntent, confirmTopUp } from "../controllers/walletController.js";
 
@@ -14,6 +14,7 @@ router.get('/', authMiddleware, getWallet);
 router.post('/top-up', authMiddleware, topUpWallet);
 router.post('/create-payment-intent', authMiddleware, createPaymentIntent);
 router.post('/confirm-top-up', authMiddleware, confirmTopUp);
+router.post('/transfer', authMiddleware, transferFunds);
 
 
 export default router;

@@ -1,11 +1,12 @@
+/* --- General Chat Styles --- */
 .chat-page-container {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 100px); /* Adjust for header height + margin */
+  height: calc(100vh - 100px);
   width: 100%;
-  max-width: 700px; /* Made smaller */
+  max-width: 700px;
   margin: 80px auto 20px;
-  background: #172a45; /* --bg-mid */
+  background: #172a45;
   border: 1px solid rgba(100, 255, 218, 0.2);
   border-radius: 16px;
   overflow: hidden;
@@ -16,7 +17,7 @@
   display: flex;
   align-items: center;
   padding: 12px 16px;
-  background-color: #233554; /* --bg-light */
+  background-color: #233554;
   border-bottom: 1px solid rgba(100, 255, 218, 0.1);
 }
 
@@ -25,34 +26,124 @@
   border: none;
   cursor: pointer;
   margin-right: 16px;
-  color: #a8b2d1; /* --muted */
+  color: #a8b2d1;
 }
 
 .chat-header .back-button:hover {
-  color: #64ffda; /* --accent */
+  color: #64ffda;
 }
 
 .chat-header h3 {
   margin: 0;
   font-size: 1.1rem;
   font-weight: 600;
-  color: #ccd6f6; /* --light-text */
+  color: #ccd6f6;
 }
 
 .chat-messages {
   flex-grow: 1;
   padding: 16px;
   overflow-y: auto;
-  background-color: #0a192f; /* --bg-dark */
+  background-color: #0a192f;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
+/* --- PAYMENT WRAPPER (New, Separate from message-container) --- */
+.payment-wrapper {
+  display: flex;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.payment-wrapper.right {
+  justify-content: flex-end;
+}
+
+.payment-wrapper.left {
+  justify-content: flex-start;
+}
+
+/* --- HEXA PAY CARD --- */
+.hexa-pay-card {
+  width: 320px;
+  /* Use !important to guarantee no interference */
+  background: linear-gradient(135deg, #0a192f 0%, #172a45 100%) !important;
+  border: 1px solid #64ffda !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6) !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  transition: transform 0.2s;
+}
+
+.hexa-pay-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 35px rgba(100, 255, 218, 0.2) !important;
+}
+
+/* Header: HEXA PAY LOGO */
+.hexa-pay-brand {
+  background: rgba(100, 255, 218, 0.15);
+  padding: 10px 16px;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 800;
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+  color: #64ffda;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid rgba(100, 255, 218, 0.3);
+}
+
+/* Content: AMOUNT */
+.hexa-pay-content {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.pay-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: #8892b0;
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+
+.pay-amount {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: #ffffff !important;
+  text-shadow: 0 0 10px rgba(100, 255, 218, 0.4);
+}
+
+/* Footer: Verified Check */
+.hexa-pay-footer {
+  padding: 8px 16px;
+  background: rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #64ffda;
+  font-size: 0.7rem;
+  font-weight: 500;
+  border-top: 1px solid rgba(100, 255, 218, 0.1);
+}
+
+/* --- REGULAR MESSAGES --- */
 .message-container {
   display: flex;
   margin-bottom: 4px;
-  max-width: 75%;
+  max-width: 85%;
+  position: relative;
 }
 
 .message-container.sent {
@@ -61,6 +152,7 @@
 
 .message-container.received {
   align-self: flex-start;
+  flex-direction: row-reverse;
 }
 
 .message-bubble {
@@ -68,32 +160,120 @@
   border-radius: 18px;
   font-size: 0.95rem;
   line-height: 1.4;
-  color: #0a192f; /* --bg-dark */
+  color: #0a192f;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  word-break: break-word;
+  position: relative;
 }
 
 .message-container.sent .message-bubble {
-  background-color: #64ffda; /* --accent */
+  background-color: #64ffda;
   border-top-right-radius: 4px;
 }
 
 .message-container.received .message-bubble {
-  background-color: #233554; /* --bg-light */
-  color: #ccd6f6; /* --light-text */
+  background-color: #233554;
+  color: #ccd6f6;
   border-top-left-radius: 4px;
+}
+
+.edited-indicator {
+  font-size: 0.7rem;
+  color: #a8b2d1;
+  opacity: 0.8;
+}
+
+/* --- Message Actions (Edit/Delete) --- */
+.message-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.message-container.sent .message-actions {
+  margin-right: 8px;
+  order: -1;
+}
+
+.message-menu-button {
+  background: none;
+  border: none;
+  color: #a8b2d1;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 50%;
+  display: none;
+}
+
+.message-container:hover .message-menu-button {
+  display: block;
+}
+
+.message-menu-button:hover {
+  background-color: #233554;
+  color: #64ffda;
+}
+
+.message-menu {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  margin-bottom: 4px;
+  background-color: #233554;
+  border: 1px solid rgba(100, 255, 218, 0.2);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  z-index: 10;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  width: 100px;
+}
+
+.message-menu button {
+  background: none;
+  border: none;
+  color: #ccd6f6;
+  padding: 8px 12px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.message-menu button:hover {
+  background-color: #0a192f;
+}
+
+/* --- Inputs & Modals --- */
+.edit-message-form {
+  display: flex;
+  width: 100%;
+}
+.edit-message-form input {
+  flex-grow: 1;
+  background: #0a192f; border: 1px solid #64ffda; color: #ccd6f6; border-radius: 20px; padding: 10px 16px; font-size: 1rem; outline: none;
+}
+.edit-message-form button {
+  background: #64ffda; border: none; color: #0a192f; padding: 0 12px; margin-left: 8px; border-radius: 20px; cursor: pointer;
 }
 
 .chat-input-form {
   display: flex;
   padding: 12px;
   border-top: 1px solid rgba(100, 255, 218, 0.1);
-  background-color: #233554; /* --bg-light */
+  background-color: #233554;
 }
 
 .chat-input {
   flex-grow: 1;
-  background: #0a192f; /* --bg-dark */
+  background: #0a192f;
   border: 1px solid rgba(100, 255, 218, 0.3);
-  color: #ccd6f6; /* --light-text */
+  color: #ccd6f6;
   border-radius: 20px;
   padding: 10px 16px;
   font-size: 1rem;
@@ -102,21 +282,35 @@
   transition: border-color 0.2s;
 }
 
+.money-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 1px solid #a8b2d1;
+  color: #a8b2d1;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
 .chat-input:focus {
-  border-color: #64ffda; /* --accent */
+  border-color: #64ffda;
   box-shadow: 0 0 8px rgba(100, 255, 218, 0.5);
 }
 
 .chat-input::placeholder {
-  color: #a8b2d1; /* --muted */
+  color: #a8b2d1;
 }
 
 .send-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #64ffda; /* --accent */
-  color: #0a192f; /* --bg-dark */
+  background-color: #64ffda;
+  color: #0a192f;
   border: none;
   border-radius: 50%;
   width: 44px;
@@ -125,11 +319,73 @@
   transition: all 0.2s;
 }
 
-.send-button:hover {
+.send-button:hover, .money-button:hover {
   transform: scale(1.1);
+  color: #64ffda;
+  border-color: #64ffda;
 }
 
 .send-button:disabled {
   background-color: #a0c7ff;
   cursor: not-allowed;
+}
+
+.money-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(5px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+}
+
+.money-modal-content {
+  background: #172a45;
+  padding: 2rem;
+  border-radius: 16px;
+  border: 1px solid rgba(100, 255, 218, 0.2);
+  width: 90%;
+  max-width: 350px;
+  text-align: center;
+}
+
+.money-modal-content h3 {
+  color: #64ffda;
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+}
+
+.money-modal-content p {
+  color: #a8b2d1;
+  margin-bottom: 1.5rem;
+}
+
+.money-modal-content form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.money-modal-content input {
+  background: #0a192f;
+  border: 1px solid rgba(100, 255, 218, 0.3);
+  color: #ccd6f6;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 1.2rem;
+  text-align: center;
+  outline: none;
+}
+
+.money-modal-content button {
+  background-color: #64ffda;
+  color: #0a192f;
+  border: none;
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
 }

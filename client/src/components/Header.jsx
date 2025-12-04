@@ -6,6 +6,7 @@ import "./Header.css";
 import Sidebar from "./Sidebar";
 import WalletModal from "./WalletModal";
 import logo from "../assets/logo.png";
+import { useSocket } from "../SocketContext.jsx";
 
 const Header = () => {
   const navigate = useNavigate();
@@ -26,6 +27,7 @@ const Header = () => {
   const notificationRef = useRef(null);
   const avatarRef = useRef(null);
   const profileMenuRef = useRef(null);
+  const { socket } = useSocket(); // Get socket instance
 
   const ALLOWED_ROLES_FOR_WALLET = ["student", "staff", "ta", "professor", "vendor"];
   const canHaveWallet = user && ALLOWED_ROLES_FOR_WALLET.includes(user.role);
@@ -65,14 +67,20 @@ const Header = () => {
     if (canHaveWallet) fetchBalance();
   }, [fetchBalance, canHaveWallet]);
 
-  // Listen for global wallet update events to refresh balance
+  // Listen for socket events and dispatch a window event for global updates
   useEffect(() => {
+    if (socket) {
+      socket.on("walletUpdate", () => {
+        // Dispatch a custom event that other components (like this one) can listen to.
+        window.dispatchEvent(new Event("walletUpdate"));
+      });
+    }
     const handleWalletUpdate = () => {
       if (canHaveWallet) fetchBalance();
     };
     window.addEventListener("walletUpdate", handleWalletUpdate);
-    return () => window.removeEventListener("walletUpdate", handleWalletUpdate);
-  }, [canHaveWallet, fetchBalance]);
+    return () => window.removeEventListener("walletUpdate", handleWalletUpdate); // Cleanup window listener
+  }, [canHaveWallet, fetchBalance, socket]);
 
   // Close dropdowns when clicking outside
   useEffect(() => {

@@ -206,6 +206,7 @@ const WalletModal = ({ isOpen, onClose, onWalletUpdate }) => {
                   >
                     <option value="all">All</option>
                     <option value="deposit">Top-ups</option>
+                    <option value="transfer">Transfers</option>
                     <option value="refund">Refunds</option>
                   </select>
                 </div>

@@ -230,7 +230,8 @@
 }
 
 .wallet-transaction-item.withdrawal,
-.wallet-transaction-item.purchase {
+.wallet-transaction-item.purchase,
+.wallet-transaction-item.transfer {
   border-left: 3px solid #ff6b6b;
 }
 
@@ -259,7 +260,8 @@
 }
 
 .wallet-transaction-amount.withdrawal,
-.wallet-transaction-amount.purchase {
+.wallet-transaction-amount.purchase,
+.wallet-transaction-amount.transfer {
   color: #ff6b6b;
 }
 

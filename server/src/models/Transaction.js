@@ -13,7 +13,7 @@ const transactionSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ["deposit", "payment", "refund", "withdrawal"],
+      enum: ["deposit", "payment", "refund", "withdrawal", "transfer"],
       required: true,
     },
     status: {
