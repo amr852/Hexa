@@ -80,6 +80,7 @@ import ConversationsPage from "./Pages/ConversationsPage.jsx";
 
 // Components
 import Header from "./components/Header.jsx";
+import { SocketProvider } from "./context/SocketContext.jsx";
 
 // ------------------ Role Guards (from Main) ------------------
 const userRole = () => JSON.parse(localStorage.getItem("user"))?.role;
@@ -106,6 +107,7 @@ function App() {
   return (
     <>
       <ToastContainer position="top-right" autoClose={3000} theme="colored" />
+      <SocketProvider>
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<Navigate to="/login" />} />
@@ -220,6 +222,7 @@ function App() {
         <Route path="/conversations" element={<GucMemberRoute><Header/><ConversationsPage /></GucMemberRoute>} />
 
       </Routes>
+      </SocketProvider>
     </>
   );
 }

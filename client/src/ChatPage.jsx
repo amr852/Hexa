@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { PaperPlaneRight, ArrowLeft } from "phosphor-react";
 import "./ChatPage.css";
 import Header from "./components/Header";
+import { useSocket } from "./context/SocketContext";
 
 const ChatPage = () => {
   const { userId: otherUserId } = useParams();
@@ -12,6 +13,7 @@ const ChatPage = () => {
   const token = localStorage.getItem("token");
   const currentUser = JSON.parse(localStorage.getItem("user"));
 
+  const { socket } = useSocket();
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState("");
   const [otherUser, setOtherUser] = useState(null);
@@ -69,6 +71,17 @@ const ChatPage = () => {
     scrollToBottom();
   }, [messages]);
 
+  // Listen for incoming messages from Socket.IO
+  useEffect(() => {
+    if (socket) {
+      const handleNewMessage = (newMessage) => {
+        setMessages((prevMessages) => [...prevMessages, newMessage]);
+      };
+      socket.on("newMessage", handleNewMessage);
+
+      return () => socket.off("newMessage", handleNewMessage);
+    }
+  }, [socket]);
   const handleSendMessage = async (e) => {
     e.preventDefault();
     if (newMessage.trim() === "") return;

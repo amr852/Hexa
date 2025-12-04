@@ -2,6 +2,7 @@ import asyncHandler from "express-async-handler";
 import Conversation from "../models/Conversation.js";
 import Message from "../models/Message.js";
 import User from "../models/User.js";
+import { getIo, getReceiverSocketId } from "../socket.js";
 
 /**
  * @desc    Send a message to another user
@@ -45,7 +46,12 @@ export const sendMessage = asyncHandler(async (req, res) => {
     conversation.lastMessage = newMessage._id; // Update last message
     await Promise.all([conversation.save(), newMessage.save()]);
 
-    // TODO: Add real-time functionality with WebSockets (e.g., Socket.IO) here
+    // --- Real-time functionality with Socket.IO ---
+    const receiverSocketId = getReceiverSocketId(receiverId);
+    if (receiverSocketId) {
+      // Send the message to the specific receiver
+      getIo().to(receiverSocketId).emit("newMessage", newMessage);
+    }
 
     res.status(201).json(newMessage);
   } else {
