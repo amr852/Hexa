@@ -12,10 +12,10 @@ import {
   addFavoriteEvent, // Kept from main
   removeFavoriteEvent, // Kept from main
   getFavoriteEvents, // Kept from main
-} from "../controllers/UserController.js";
+  searchUsers, // Added for chat search
+} from "../controllers/userController.js";
 import { getLoyaltyProgramPartners } from "../controllers/LoyaltyProgramAdminController.js";
 import { authMiddleware, isGucMember, canViewLoyaltyPartners } from "../middleware/auth.js";
-import { get } from "http";
 
 const router = express.Router();
 
@@ -25,6 +25,9 @@ router.get(
   authMiddleware, // Protect to avoid public data exposure
   getProfessors
 );
+
+// @route   GET /api/users/search
+router.get("/search", authMiddleware, searchUsers);
 
 // Route for a user to rate an event (from main)
 router.post(

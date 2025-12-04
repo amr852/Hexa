@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Bell, Wallet, Users, List } from "phosphor-react";
+import { Bell, Wallet, Users, List, ChatCircleDots } from "phosphor-react";
 import "./Header.css";
 import Sidebar from "./Sidebar";
 import WalletModal from "./WalletModal";
@@ -309,6 +309,19 @@ const Header = () => {
               </div>
             )}
           </div>
+
+          {/* ------------------------
+              Chat/Messages button
+          ------------------------- */}
+          <button
+            className="pd-iconbtn"
+            onClick={() => navigate("/conversations")}
+            aria-label="Open Messages"
+            title="Messages"
+          >
+            <ChatCircleDots size={22} weight="bold" />
+          </button>
+
 
           {/* ------------------------
               Wallet button

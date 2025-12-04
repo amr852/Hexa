@@ -8,6 +8,7 @@ import bazaarRoutes from './bazaarRoutes.js';
 import workshopRoutes from './workshopRoutes.js';
 import commentRoutes from './commentRoutes.js';
 // Import other route files as you create them
+import chatRoutes from './chatRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
 import userRoutes from './userRoutes.js';
 import professorRoutes from './professorRoutes.js';
@@ -38,6 +39,7 @@ router.use("/workshop",workshopRoutes);
 router.use("/comments", commentRoutes);
 router.use("/ratings", RatingRoutes);
 
+router.use('/chat', chatRoutes);
 router.use('/notifications', notificationRoutes);
 
 // router.use('/events', eventRoutes);

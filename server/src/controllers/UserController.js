@@ -1046,3 +1046,33 @@ export const getProfessors = async (req, res, next) => {
     next(error);
   }
 };
+
+/**
+ * @desc    Search for users by name or email
+ * @route   GET /api/users/search
+ * @access  Private
+ */
+export const searchUsers = async (req, res) => {
+  const query = req.query.q
+    ? {
+        $or: [
+          { firstName: { $regex: req.query.q, $options: "i" } },
+          { lastName: { $regex: req.query.q, $options: "i" } },
+          { email: { $regex: req.query.q, $options: "i" } },
+        ],
+        // Exclude the current user from search results
+        _id: { $ne: req.user._id },
+      }
+    : {};
+
+  // Only search if a query string is provided
+  if (!req.query.q || req.query.q.trim() === "") {
+    return res.json([]);
+  }
+
+  const users = await User.find(query)
+    .select("firstName lastName email") // Only send necessary fields
+    .limit(10); // Limit results for performance
+
+  res.json(users);
+};

@@ -74,6 +74,10 @@ import GymSessionView from "./Pages/GymSession/GymSessionView.jsx";
 import PollView from "./Pages/Poll/PollView.jsx"; // Members only
 import PollManagement from "./Pages/Poll/PollManagement.jsx"; // Events Office only
 
+// Chat Page
+import ChatPage from "./ChatPage.jsx";
+import ConversationsPage from "./Pages/ConversationsPage.jsx";
+
 // Components
 import Header from "./components/Header.jsx";
 
@@ -210,6 +214,10 @@ function App() {
             <VendorsList />
           </EventsOfficeOnlyRoute>
         } />
+
+        {/* --------------------- CHAT ROUTE --------------------- */}
+        <Route path="/chat/:userId" element={<GucMemberRoute><Header/><ChatPage /></GucMemberRoute>} />
+        <Route path="/conversations" element={<GucMemberRoute><Header/><ConversationsPage /></GucMemberRoute>} />
 
       </Routes>
     </>
