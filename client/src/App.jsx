@@ -80,7 +80,7 @@ import ConversationsPage from "./Pages/ConversationsPage.jsx";
 
 // Components
 import Header from "./components/Header.jsx";
-import { SocketProvider } from "./context/SocketContext.jsx";
+import { SocketProvider } from "./SocketContext.jsx";
 
 // ------------------ Role Guards (from Main) ------------------
 const userRole = () => JSON.parse(localStorage.getItem("user"))?.role;

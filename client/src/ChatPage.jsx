@@ -5,7 +5,7 @@ import { toast } from "react-toastify";
 import { PaperPlaneRight, ArrowLeft } from "phosphor-react";
 import "./ChatPage.css";
 import Header from "./components/Header";
-import { useSocket } from "./context/SocketContext";
+import { useSocket } from "./SocketContext";
 
 const ChatPage = () => {
   const { userId: otherUserId } = useParams();
