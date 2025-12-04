@@ -75,10 +75,13 @@ const ChatPage = () => {
   useEffect(() => {
     if (socket) {
       const handleNewMessage = (incomingMessage) => {
-        // Ensure the message is for the current chat conversation
-        if (
+        // Check if the incoming message is part of the current conversation
+        const isCurrentConversation =
           (incomingMessage.sender === currentUser._id && incomingMessage.receiver === otherUserId) ||
-          (incomingMessage.sender === otherUserId && incomingMessage.receiver === currentUser._id)
+          (incomingMessage.sender === otherUserId && incomingMessage.receiver === currentUser._id);
+
+        if (
+          isCurrentConversation
         ) {
           setMessages((prevMessages) => [...prevMessages, incomingMessage]);
         }
@@ -87,7 +90,7 @@ const ChatPage = () => {
 
       return () => socket.off("newMessage", handleNewMessage);
     }
-  }, [socket, otherUserId]); // Add otherUserId to dependencies
+  }, [socket, otherUserId, currentUser._id]); // Add currentUser._id to dependencies
   const handleSendMessage = async (e) => {
     e.preventDefault();
     if (newMessage.trim() === "") return;
