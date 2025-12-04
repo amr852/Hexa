@@ -47,10 +47,15 @@ export const sendMessage = asyncHandler(async (req, res) => {
     await Promise.all([conversation.save(), newMessage.save()]);
 
     // --- Real-time functionality with Socket.IO ---
+    // Emit the message to both the sender and the receiver
     const receiverSocketId = getReceiverSocketId(receiverId);
+    const senderSocketId = getReceiverSocketId(senderId);
+
     if (receiverSocketId) {
-      // Send the message to the specific receiver
       getIo().to(receiverSocketId).emit("newMessage", newMessage);
+    }
+    if (senderSocketId) {
+      getIo().to(senderSocketId).emit("newMessage", newMessage);
     }
 
     res.status(201).json(newMessage);
