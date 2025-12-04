@@ -74,14 +74,20 @@ const ChatPage = () => {
   // Listen for incoming messages from Socket.IO
   useEffect(() => {
     if (socket) {
-      const handleNewMessage = (newMessage) => {
-        setMessages((prevMessages) => [...prevMessages, newMessage]);
+      const handleNewMessage = (incomingMessage) => {
+        // Ensure the message is for the current chat conversation
+        if (
+          incomingMessage.sender === otherUserId ||
+          incomingMessage.receiver === otherUserId
+        ) {
+          setMessages((prevMessages) => [...prevMessages, incomingMessage]);
+        }
       };
       socket.on("newMessage", handleNewMessage);
 
       return () => socket.off("newMessage", handleNewMessage);
     }
-  }, [socket]);
+  }, [socket, otherUserId]); // Add otherUserId to dependencies
   const handleSendMessage = async (e) => {
     e.preventDefault();
     if (newMessage.trim() === "") return;
@@ -92,7 +98,8 @@ const ChatPage = () => {
         { content: newMessage },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      setMessages((prev) => [...prev, sentMessage]);
+      // The message will be added via the socket listener for both sender and receiver
+      // setMessages((prev) => [...prev, sentMessage]); // This line is no longer needed
       setNewMessage("");
     } catch (err) {
       console.error("Failed to send message", err);
