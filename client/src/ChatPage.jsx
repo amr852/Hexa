@@ -74,23 +74,15 @@ const ChatPage = () => {
   // Listen for incoming messages from Socket.IO
   useEffect(() => {
     if (socket) {
-      const handleNewMessage = (incomingMessage) => {
-        // Check if the incoming message is part of the current conversation
-        const isCurrentConversation =
-          (incomingMessage.sender === currentUser._id && incomingMessage.receiver === otherUserId) ||
-          (incomingMessage.sender === otherUserId && incomingMessage.receiver === currentUser._id);
-
-        if (
-          isCurrentConversation
-        ) {
-          setMessages((prevMessages) => [...prevMessages, incomingMessage]);
-        }
+      const handleRefetch = () => {
+        // When a signal is received, simply refetch all messages for the current conversation.
+        fetchMessages();
       };
-      socket.on("newMessage", handleNewMessage);
+      socket.on("refetchMessages", handleRefetch);
 
-      return () => socket.off("newMessage", handleNewMessage);
+      return () => socket.off("refetchMessages", handleRefetch);
     }
-  }, [socket, otherUserId, currentUser._id]); // Add currentUser._id to dependencies
+  }, [socket, fetchMessages]); // Dependency is now on the stable fetchMessages function
   const handleSendMessage = async (e) => {
     e.preventDefault();
     if (newMessage.trim() === "") return;
@@ -101,8 +93,7 @@ const ChatPage = () => {
         { content: newMessage },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      // The message will be added via the socket listener for both sender and receiver
-      // setMessages((prev) => [...prev, sentMessage]); // This line is no longer needed
+      // The message list will be updated via the "refetchMessages" socket event.
       setNewMessage("");
     } catch (err) {
       console.error("Failed to send message", err);

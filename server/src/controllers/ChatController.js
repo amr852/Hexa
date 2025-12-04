@@ -52,10 +52,10 @@ export const sendMessage = asyncHandler(async (req, res) => {
     const senderSocketId = getReceiverSocketId(senderId);
 
     if (receiverSocketId) {
-      getIo().to(receiverSocketId).emit("newMessage", newMessage);
+      getIo().to(receiverSocketId).emit("refetchMessages");
     }
     if (senderSocketId) {
-      getIo().to(senderSocketId).emit("newMessage", newMessage);
+      getIo().to(senderSocketId).emit("refetchMessages");
     }
 
     res.status(201).json(newMessage);
