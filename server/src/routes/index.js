@@ -18,6 +18,7 @@ import walletRoutes from './walletRoutes.js';
 import transactionRoutes from './transactionRoutes.js';
 import EventsReportRoutes from './EventsReportRoutes.js';
 import RatingRoutes from './ratingRoutes.js';
+import foodDeliveryRoutes from './foodDeliveryRoutes.js';
 
 import pollRoutes from './PollRoutes.js'; 
 
@@ -50,6 +51,7 @@ router.use('/transactions', transactionRoutes);
 
 router.use("/reports", EventsReportRoutes);
 router.use('/polls', pollRoutes);
+router.use('/food-delivery', foodDeliveryRoutes);
 
 
 export default router;
