@@ -6,6 +6,9 @@ import { PaperPlaneRight, ArrowLeft, DotsThree, Pencil, Trash, Money, CheckCircl
 import "./ChatPage.css";
 import Header from "./components/Header";
 import { useSocket } from "./SocketContext";
+import { Link } from "react-router-dom";
+
+const capitalize = (str) => str ? str.charAt(0).toUpperCase() + str.slice(1) : "";
 
 const ChatPage = () => {
   const { userId: otherUserId } = useParams();
@@ -186,6 +189,63 @@ const ChatPage = () => {
     return match ? match[0].toUpperCase() : content;
   };
 
+  // --- Mini Event Card for Chat ---
+  const ChatEventCard = ({ eventId }) => {
+    const [event, setEvent] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+      const fetchEvent = async () => {
+        try {
+          const { data } = await axios.get(`http://localhost:3000/api/events-office/events/${eventId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          setEvent(data.data);
+        } catch (error) {
+          console.error("Failed to fetch event for chat", error);
+        } finally {
+          setLoading(false);
+        }
+      };
+      fetchEvent();
+    }, [eventId, token]);
+
+    if (loading) {
+      return <div className="chat-event-card-loader">Loading Event...</div>;
+    }
+
+    if (!event) {
+      return <div className="chat-event-card-error">Event not found.</div>;
+    }
+
+    const type = event.type === "court_reservation" ? "booth" : event.type;
+
+    return (
+      <Link to={`/events/${type}/${event._id}`} className="chat-event-card-link">
+        <div className="chat-event-card">
+          <div className="chat-event-card-header">
+            <span className="chat-event-card-tag">{capitalize(type)}</span>
+            <h4 className="chat-event-card-title">{event.title}</h4>
+          </div>
+          <div className="chat-event-card-body">
+            <p className="chat-event-card-detail">
+              <strong>Starts:</strong> {new Date(event.startDate).toLocaleString()}
+            </p>
+            {event.location && (
+              <p className="chat-event-card-detail">
+                <strong>Location:</strong> {event.location.campus || event.location.city}
+              </p>
+            )}
+          </div>
+          <div className="chat-event-card-footer">
+            Click to view details
+          </div>
+        </div>
+      </Link>
+    );
+  };
+
+
   return (
     <>
       <Header />
@@ -208,9 +268,17 @@ const ChatPage = () => {
             messages.map((msg) => {
               const isPayment = isPaymentMessage(msg);
               const isMe = msg.sender === currentUser._id;
+              const isEventShare = msg.messageType === 'event-share';
+
+              // Check for event share FIRST
+              if (isEventShare) {
+                const eventId = msg.content;
+                return (
+                  <div key={msg._id} className={`message-container ${isMe ? "sent" : "received"}`}><ChatEventCard eventId={eventId} /></div>
+                )
+              }
 
               if (isPayment) {
-                // --- RENDER PAYMENT CARD (Completely Separate HTML Structure) ---
                 return (
                   <div 
                     key={msg._id} 

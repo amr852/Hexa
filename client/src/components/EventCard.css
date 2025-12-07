@@ -127,7 +127,8 @@
 .btn-delete,
 .btn-register,
 .btn-archive,
-.btn-export {
+.btn-export,
+.btn-share {
   background-color: transparent;
   border: 1px solid #30405a;
   color: #a8b2d1;
@@ -144,12 +145,14 @@
 .btn-delete:hover,
 .btn-register:hover,
 .btn-archive:hover,
-.btn-export:hover {
+.btn-export:hover,
+.btn-share:hover {
   color: #0a192f;
 }
 
 .btn-edit:hover { background-color: #64ffda; border-color: #64ffda; }
 .btn-delete:hover { background-color: #e74c3c; border-color: #e74c3c; color: #fff; }
+.btn-share:hover { background-color: #3498db; border-color: #3498db; color: #fff; }
 .btn-register { background-color: #27ae60; border-color: #27ae60; color: #fff; }
 .btn-register:hover { background-color: #2ecc71; border-color: #2ecc71; }
 .btn-archive:hover, .btn-export:hover { background-color: #a8b2d1; border-color: #a8b2d1; }
@@ -189,4 +192,3 @@
 .event-favorite-btn:active {
   transform: scale(0.95);
 }
-

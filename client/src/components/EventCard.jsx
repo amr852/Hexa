@@ -13,6 +13,7 @@ import RegistrationModal from "./RegistrationModal";
 import EventRegistration from "../Pages/Event/EventRegistration";
 import ViewCommentsModal from "./ViewCommentsModal";
 import ViewRatingsModal from "./ViewRatingsModal";
+import ShareEventModal from "./ShareEventModal"; // Import the new modal
 
 const EVENT_TYPE_COLORS = {
   workshop: "#e74c3c",
@@ -50,6 +51,7 @@ const EventCard = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false); // State for the share modal
   const [vendorDetails, setVendorDetails] = useState([]);
   const [loadingVendors, setLoadingVendors] = useState(false);
 
@@ -121,10 +123,10 @@ const EventCard = ({
     !(event.type === "booth");
 
   useEffect(() => {
-    const anyOpen = isModalOpen || isEditModalOpen || isRegisterModalOpen;
+    const anyOpen = isModalOpen || isEditModalOpen || isRegisterModalOpen || isShareModalOpen;
     document.body.style.overflow = anyOpen ? "hidden" : "auto";
     return () => (document.body.style.overflow = "auto");
-  }, [isModalOpen, isEditModalOpen, isRegisterModalOpen]);
+  }, [isModalOpen, isEditModalOpen, isRegisterModalOpen, isShareModalOpen]);
 
   useEffect(() => {
     const fetchVendors = async () => {
@@ -535,6 +537,19 @@ const EventCard = ({
                   Register
                 </button>
               )}
+
+              
+
+              {["student", "staff", "ta", "professor"].includes(userRole) && (
+                <button
+                  className="btn-share"
+                  onClick={(e) =>
+                    handleButtonClick(e, () => setIsShareModalOpen(true))
+                  }
+                >
+                  Share
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -562,6 +577,14 @@ const EventCard = ({
             user={user}
           />
         </RegistrationModal>
+      )}
+
+      {isShareModalOpen && (
+        <ShareEventModal
+          isOpen={isShareModalOpen}
+          onClose={() => setIsShareModalOpen(false)}
+          event={event}
+        />
       )}
 
       {showCommentsModal && (

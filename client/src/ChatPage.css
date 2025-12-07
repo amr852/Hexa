@@ -389,3 +389,74 @@
   font-weight: bold;
   cursor: pointer;
 }
+
+/* --- CHAT EVENT CARD --- */
+.chat-event-card-link {
+  text-decoration: none;
+  display: block;
+  width: 350px;
+  max-width: 100%;
+}
+
+.chat-event-card {
+  background: #233554;
+  border: 1px solid rgba(100, 255, 218, 0.2);
+  border-radius: 12px;
+  overflow: hidden;
+  color: #a8b2d1;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+}
+
+.chat-event-card:hover {
+  border-color: #64ffda;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(100, 255, 218, 0.1);
+}
+
+.chat-event-card-header {
+  padding: 10px 14px;
+  background: rgba(10, 25, 47, 0.5);
+  border-bottom: 1px solid rgba(100, 255, 218, 0.1);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chat-event-card-tag {
+  background-color: #64ffda;
+  color: #0a192f;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.chat-event-card-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #e6f1ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-event-card-body {
+  padding: 12px 14px;
+  font-size: 0.85rem;
+}
+
+.chat-event-card-detail {
+  margin: 0 0 6px 0;
+}
+
+.chat-event-card-footer {
+  padding: 8px 14px;
+  background: rgba(100, 255, 218, 0.05);
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #64ffda;
+}

@@ -257,15 +257,30 @@ const Header = () => {
         </button>
 
         {/* --- Middle: Logo (center) --- */}
-        <div className="pd-topbar-center" role="img" aria-label="Hexa logo">
-          <div className="pd-topbar-logo-with-text" aria-hidden>
+        <button
+          className="pd-topbar-center-button"
+          role="button"
+          aria-label="Go to dashboard"
+          onClick={() => {
+            let dashboardPath = "/";
+            if (user.role === "admin") dashboardPath = "/admin";
+            else if (user.role === "professor") dashboardPath = "/professor/dashboard";
+            else if (user.role === "vendor") dashboardPath = "/vendor-dashboard";
+            else if (user.role === "events_office") dashboardPath = "/eventsofficedashboard";
+            else if (user.role === "student") dashboardPath = "/student-dashboard";
+            else if (user.role === "ta") dashboardPath = "/ta-dashboard";
+            else if (user.role === "staff") dashboardPath = "/staff-dashboard";
+            navigate(dashboardPath);
+          }}
+        >
+          <div className="pd-topbar-logo-with-text">
             <img src={logo} alt="Hexa" className="pd-topbar-logo" />
             <div className="pd-topbar-logo-text">
               <span className="pd-logo-title">HEXA</span>
               <span className="pd-logo-sub">SYSTEM</span>
             </div>
           </div>
-        </div>
+        </button>
 
         {/* --- Right section --- */}
         <div className="pd-topbar-right">

@@ -16,6 +16,22 @@ const messageSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    messageType: {
+      type: String,
+      // Added 'system-payment-request' to your enum
+      enum: ["text", "event-share", "system-payment", "system-payment-request"],
+      default: "text",
+    },
+    // --- ADD THIS 'meta' OBJECT ---
+    // This allows you to store extra data for specific message types
+    meta: {
+      amount: { type: Number },
+      status: { 
+        type: String, 
+        enum: ["pending", "fulfilled", "declined"],
+        default: "pending"
+      }
+    }
   },
   { timestamps: true }
 );

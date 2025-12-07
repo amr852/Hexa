@@ -12,7 +12,7 @@ import { getIo, getReceiverSocketId } from "../socket.js";
  * @access  Private
  */
 export const sendMessage = asyncHandler(async (req, res) => {
-  const { content } = req.body;
+  const { content, messageType } = req.body; // <-- Add messageType here
   const { receiverId } = req.params;
   const senderId = req.user._id;
 
@@ -41,6 +41,7 @@ export const sendMessage = asyncHandler(async (req, res) => {
     sender: senderId,
     receiver: receiverId,
     content,
+    messageType: messageType || 'text', // <-- Use the messageType, default to 'text'
   });
 
   if (newMessage) {
