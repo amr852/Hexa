@@ -84,6 +84,7 @@ const ChatPage = () => {
 
   const [editingMessage, setEditingMessage] = useState(null);
   const [activeMenu, setActiveMenu] = useState(null);
+  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
 
   const [isMoneyModalOpen, setIsMoneyModalOpen] = useState(false);
   const [transferAmount, setTransferAmount] = useState("");
@@ -267,8 +268,10 @@ const ChatPage = () => {
         return;
       }
       // NEW: Check if the file is an image
-      if (!file.type.startsWith('image/')) {
-        toast.error("File is too large. Maximum size is 10MB.");
+      const isImage = file.type.startsWith('image/');
+      
+      if (!isImage) {
+        toast.error("Only image files are allowed.");
         return;
       }
       setFileToSend(file);
@@ -316,6 +319,42 @@ const ChatPage = () => {
   const handleBeginEdit = (message) => {
     setEditingMessage({ ...message });
     setActiveMenu(null);
+  };
+
+  const handleMenuClick = (messageId, event) => {
+    event.stopPropagation();
+    
+    if (activeMenu === messageId) {
+      setActiveMenu(null);
+      return;
+    }
+
+    const button = event.currentTarget;
+    const rect = button.getBoundingClientRect();
+    
+    // Position menu above the button, slightly to the right
+    let top = rect.top - 8; // 8px above the button
+    let left = rect.left - 100; // Align to the left of the button
+    
+    // Check if menu would go off-screen vertically
+    const menuHeight = 100; // Approximate menu height
+    if (top - menuHeight < 0) {
+      // Position below instead
+      top = rect.bottom + 8;
+    }
+    
+    // Check if menu would go off-screen horizontally
+    const menuWidth = 120;
+    const viewportWidth = window.innerWidth;
+    if (left + menuWidth > viewportWidth) {
+      left = viewportWidth - menuWidth - 8;
+    }
+    if (left < 8) {
+      left = 8;
+    }
+    
+    setMenuPosition({ top, left });
+    setActiveMenu(messageId);
   };
 
   useEffect(() => {
@@ -502,6 +541,21 @@ const ChatPage = () => {
                           </a>
                           {msg.content !== msg.file.originalName && <p>{msg.content}</p>}
                         </>
+                      ) : isFile ? (
+                        <>
+                          <a 
+                            href={msg.file.url} 
+                            download={msg.file.originalName}
+                            rel="noopener noreferrer" 
+                            className="file-link"
+                          >
+                            <div className="file-preview">
+                              <span className="file-icon">📄</span>
+                              <span className="file-name">{msg.file.originalName}</span>
+                            </div>
+                          </a>
+                          {msg.content !== msg.file.originalName && <p>{msg.content}</p>}
+                        </>
                       ) : (
                         <p>{msg.content}</p>
                       )}
@@ -522,24 +576,26 @@ const ChatPage = () => {
                     </div>
                   )}
 
-                  <div className="reaction-button-container">
-                    <ReactionPicker onSelect={handleReaction} messageId={msg._id} />
-                  </div>
+                  {!msg.isDeleted && (
+                    <div className="reaction-button-container">
+                      <ReactionPicker onSelect={handleReaction} messageId={msg._id} />
+                    </div>
+                  )}
 
-                  {/* Menu only for Standard Messages */}
+                  {/* Menu only for Standard Messages and not deleted */}
                   {isMe && !msg.isDeleted && (
                     <div className="message-actions">
                       <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveMenu(activeMenu === msg._id ? null : msg._id);
-                        }}
+                        onClick={(e) => handleMenuClick(msg._id, e)}
                         className="message-menu-button"
                       >
                         <DotsThree size={20} />
                       </button>
                       {activeMenu === msg._id && (
-                        <div className="message-menu">
+                        <div 
+                          className="message-menu"
+                          style={{ top: menuPosition.top, left: menuPosition.left }}
+                        >
                           {/* --- Conditionally render Edit button --- */}
                           {!isImage && (
                             <button onClick={() => handleBeginEdit(msg)}>
@@ -574,7 +630,7 @@ const ChatPage = () => {
               disabled={isUploading}
               type="file"
               onChange={handleFileChange}
-              accept="image/*" // Only allow image files
+              accept="image/*"
             />
             <input
               type="text"

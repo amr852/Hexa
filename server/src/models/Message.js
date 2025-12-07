@@ -46,6 +46,14 @@ const messageSchema = new mongoose.Schema(
     file: {
       url: { type: String },
       originalName: { type: String }
+    },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+    },
+    isEdited: {
+      type: Boolean,
+      default: false,
     }
   },
   { timestamps: true }

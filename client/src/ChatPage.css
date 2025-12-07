@@ -177,6 +177,45 @@
   display: block;
 }
 
+/* --- FILE/PDF STYLES --- */
+.file-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: #ccd6f6;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background-color: rgba(100, 255, 218, 0.1);
+  border: 1px solid rgba(100, 255, 218, 0.3);
+  transition: all 0.2s;
+  max-width: 280px;
+}
+
+.file-link:hover {
+  background-color: rgba(100, 255, 218, 0.2);
+  border-color: rgba(100, 255, 218, 0.5);
+}
+
+.file-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.file-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.file-name {
+  word-break: break-word;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #64ffda;
+}
+
 .chat-file-link {
   display: flex;
   align-items: center;
@@ -311,19 +350,17 @@
 }
 
 .message-menu {
-  position: absolute;
-  bottom: 100%;
-  right: 0;
-  margin-bottom: 4px;
+  position: fixed;
   background-color: #233554;
   border: 1px solid rgba(100, 255, 218, 0.2);
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-  z-index: 10;
+  z-index: 1000;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  width: 100px;
+  width: 120px;
+  max-height: 200px;
 }
 
 .message-menu button {

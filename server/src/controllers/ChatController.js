@@ -51,12 +51,12 @@ export const sendMessage = asyncHandler(async (req, res, next) => {
   if (req.file) {
     // Check if the uploaded file is an image
     const isImage = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(req.file.mimetype);
+    
     if (!isImage) {
       res.status(400);
-      throw new Error("Only image files (jpeg, png, gif, webp) are allowed.");
+      throw new Error("Only image files are allowed.");
     }
 
-    // Upload to Cloudinary
     const fileBase64 = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
     const uploadResult = await cloudinary.uploader.upload(fileBase64, {
       folder: "chat_files",
