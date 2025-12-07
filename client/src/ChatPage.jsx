@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { PaperPlaneRight, ArrowLeft, DotsThree, Pencil, Trash, Money, CheckCircle } from "phosphor-react";
+import { PaperPlaneRight, ArrowLeft, DotsThree, Pencil, Trash, Money, CheckCircle, Smiley, Paperclip } from "phosphor-react";
 import "./ChatPage.css";
 import Header from "./components/Header";
 import { useSocket } from "./SocketContext";
@@ -88,6 +88,9 @@ const ChatPage = () => {
   const [isMoneyModalOpen, setIsMoneyModalOpen] = useState(false);
   const [transferAmount, setTransferAmount] = useState("");
 
+  const [fileToSend, setFileToSend] = useState(null);
+  const [isOtherUserTyping, setIsOtherUserTyping] = useState(false);
+  const [isUploading, setIsUploading] = useState(false); // State for upload in progress
   const messagesEndRef = useRef(null);
   const chatContainerRef = useRef(null); // Ref for the scrollable container
   const scrollPositionRef = useRef(null); // Ref to store scroll position
@@ -206,20 +209,73 @@ const ChatPage = () => {
     return () => resizeObserver.disconnect(); // Cleanup on unmount
   }, [handleScrollOnUpdate]);
 
+  // Listen for typing indicator from socket
+  useEffect(() => {
+    if (socket) {
+      const handleTyping = ({ isTyping }) => {
+        setIsOtherUserTyping(isTyping);
+      };
+
+      socket.on('typing-indicator', handleTyping);
+
+      // Clean up the listener when the component unmounts or socket changes
+      return () => socket.off('typing-indicator', handleTyping);
+    }
+  }, [socket]);
+
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    if (newMessage.trim() === "") return;
+    if (newMessage.trim() === "" && !fileToSend) return;
+    if (isUploading) return; // Prevent sending while an upload is in progress
+
+    if (fileToSend) setIsUploading(true); // Set uploading state to true
+
+    const formData = new FormData();
+    formData.append('content', newMessage);
+    if (fileToSend) {
+      formData.append('chatFile', fileToSend);
+    }
 
     try {
-      await axios.post(
-        `http://localhost:3000/api/chat/send/${otherUserId}`,
-        { content: newMessage },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      await axios.post(`http://localhost:3000/api/chat/send/${otherUserId}`, formData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
       setNewMessage("");
+      setFileToSend(null); // Clear the file after sending
+
+      // Notify that typing has stopped after sending
+      if (socket) {
+        socket.emit('stop-typing', { receiverId: otherUserId });
+      }
     } catch (err) {
       console.error("Failed to send message", err);
       toast.error("Failed to send message.");
+    } finally {
+      if (fileToSend) setIsUploading(false); // Reset uploading state
+    }
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 10 * 1024 * 1024) { // 10MB limit
+        toast.error("File is too large. Maximum size is 10MB.");
+        return;
+      }
+      // NEW: Check if the file is an image
+      if (!file.type.startsWith('image/')) {
+        toast.error("File is too large. Maximum size is 10MB.");
+        return;
+      }
+      setFileToSend(file);
+      // Optionally set the input text to the filename
+      if (!newMessage) {
+        setNewMessage(file.name);
+      }
     }
   };
 
@@ -232,6 +288,7 @@ const ChatPage = () => {
       });
       toast.success("Message deleted.");
       setActiveMenu(null);
+      fetchMessages();
     } catch (err) {
       console.error("Failed to delete message", err);
       toast.error(err.response?.data?.message || "Failed to delete message.");
@@ -291,6 +348,21 @@ const ChatPage = () => {
     }
   };
 
+  const handleReaction = async (messageId, emoji) => {
+    try {
+      await axios.post(
+        `http://localhost:3000/api/chat/${messageId}/react`,
+        { emoji },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      // The socket event "refetchMessages" will handle the UI update
+    } catch (err) {
+      console.error("Failed to add reaction", err);
+      toast.error("Could not add reaction.");
+    }
+  };
+
+
   // Improved Helper: Checks for 'system-payment' OR strict regex match for "EGP"
   const isPaymentMessage = (msg) => {
     if (msg.messageType === 'system-payment') return true;
@@ -306,6 +378,22 @@ const ChatPage = () => {
     return match ? match[0].toUpperCase() : content;
   };
 
+  const ReactionPicker = ({ onSelect, messageId }) => (
+    <div className="reaction-picker">
+      {['❤️', '😂', '👍', '😢', '😮'].map(emoji => (
+        <button key={emoji} onClick={() => onSelect(messageId, emoji)}>
+          {emoji}
+        </button>
+      ))}
+    </div>
+  );
+
+  const groupReactions = (reactions = []) => {
+    return reactions.reduce((acc, reaction) => {
+      acc[reaction.emoji] = (acc[reaction.emoji] || 0) + 1;
+      return acc;
+    }, {});
+  };
 
   return (
     <>
@@ -330,6 +418,9 @@ const ChatPage = () => {
               const isPayment = isPaymentMessage(msg);
               const isMe = msg.sender === currentUser._id;
               const isEventShare = msg.messageType === 'event-share';
+              const isImage = msg.messageType === 'image';
+              const isFile = msg.messageType === 'file';
+              const groupedReactions = groupReactions(msg.reactions);
 
               // Check for event share FIRST
               if (isEventShare) {
@@ -374,26 +465,66 @@ const ChatPage = () => {
                   className={`message-container ${isMe ? "sent" : "received"}`}
                 >
                   {editingMessage?._id === msg._id ? (
-                    <form className="edit-message-form" onSubmit={handleEditMessage}>
-                      <input
-                        type="text"
-                        value={editingMessage.content}
-                        onChange={(e) =>
-                          setEditingMessage({ ...editingMessage, content: e.target.value })
-                        }
-                        autoFocus
-                        onBlur={() => setEditingMessage(null)}
-                      />
-                      <button type="submit">Save</button>
+                    <form className="edit-message-form" onSubmit={handleEditMessage} onClick={(e) => e.stopPropagation()}>
+                      <div className="message-bubble">
+                        {/* This part is now technically unreachable for images but kept for safety */}
+                        {isImage && (
+                          <img src={msg.file.url} alt={msg.file.originalName} className="chat-image" />
+                        )}
+                        <div className="edit-input-wrapper">
+                          <input
+                            type="text"
+                            value={editingMessage.content}
+                            onChange={(e) =>
+                              setEditingMessage({ ...editingMessage, content: e.target.value })
+                            }
+                            autoFocus
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') setEditingMessage(null);
+                            }}
+                          />
+                          <div className="edit-actions">
+                            <button type="button" onClick={() => setEditingMessage(null)}>Cancel</button>
+                            <button type="submit">Save</button>
+                          </div>
+                        </div>
+                      </div>
                     </form>
                   ) : (
-                    <div className="message-bubble">
-                      <p>{msg.content}</p>
+                    <div className="message-bubble" onClick={(e) => {
+                      if (activeMenu) e.stopPropagation(); }}>
+                      {msg.isDeleted ? (
+                        <p>{msg.content}</p> // Render only the "deleted" message
+                      ) : isImage ? (
+                        <>
+                          <a href={msg.file.url} target="_blank" rel="noopener noreferrer">
+                            <img src={msg.file.url} alt={msg.file.originalName} className="chat-image" />
+                          </a>
+                          {msg.content !== msg.file.originalName && <p>{msg.content}</p>}
+                        </>
+                      ) : (
+                        <p>{msg.content}</p>
+                      )}
                       {msg.isEdited && !msg.isDeleted && (
                         <span className="edited-indicator">(edited)</span>
                       )}
                     </div>
                   )}
+
+                  {/* --- REACTIONS --- */}
+                  {Object.keys(groupedReactions).length > 0 && (
+                    <div className="reactions-display">
+                      {Object.entries(groupedReactions).map(([emoji, count]) => (
+                        <div key={emoji} className="reaction-badge">
+                          {emoji} {count > 1 && <span className="reaction-count">{count}</span>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="reaction-button-container">
+                    <ReactionPicker onSelect={handleReaction} messageId={msg._id} />
+                  </div>
 
                   {/* Menu only for Standard Messages */}
                   {isMe && !msg.isDeleted && (
@@ -409,9 +540,12 @@ const ChatPage = () => {
                       </button>
                       {activeMenu === msg._id && (
                         <div className="message-menu">
-                          <button onClick={() => handleBeginEdit(msg)}>
-                            <Pencil size={16} /> Edit
-                          </button>
+                          {/* --- Conditionally render Edit button --- */}
+                          {!isImage && (
+                            <button onClick={() => handleBeginEdit(msg)}>
+                              <Pencil size={16} /> Edit
+                            </button>
+                          )}
                           <button onClick={() => handleDeleteMessage(msg._id)}>
                             <Trash size={16} /> Delete
                           </button>
@@ -422,22 +556,53 @@ const ChatPage = () => {
                 </div>
               );
             })}
+          {isOtherUserTyping && (
+            <div className="typing-indicator-container">
+              <div className="typing-indicator"></div>
+            </div>
+          )}
           <div ref={messagesEndRef} />
         </div>
         {!editingMessage && (
-          <form className="chat-input-form" onSubmit={handleSendMessage}>
+          <form className={`chat-input-form ${isUploading ? 'uploading' : ''}`} onSubmit={handleSendMessage}>
+            {isUploading && <div className="upload-spinner"></div>}
+            <label htmlFor="file-upload" className={`attachment-button ${isUploading ? 'disabled' : ''}`}>
+              <Paperclip size={22} />
+            </label>
+            <input
+              id="file-upload"
+              disabled={isUploading}
+              type="file"
+              onChange={handleFileChange}
+              accept="image/*" // Only allow image files
+            />
             <input
               type="text"
               value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
+              disabled={isUploading}
+              onChange={(e) => {
+                setNewMessage(e.target.value);
+                if (!socket) return;
+
+                // Emit "typing" event
+                socket.emit('typing', { receiverId: otherUserId });
+
+                // Set a timeout to emit "stop-typing" after a delay
+                const typingTimeout = setTimeout(() => {
+                  socket.emit('stop-typing', { receiverId: otherUserId });
+                }, 2000); // 2 seconds delay
+
+                return () => clearTimeout(typingTimeout);
+              }}
               placeholder="Type a message..."
               className="chat-input"
             />
-            <button type="submit" className="send-button" disabled={!newMessage.trim()}>
+            <button type="submit" className="send-button" disabled={(!newMessage.trim() && !fileToSend) || isUploading}>
               <PaperPlaneRight size={20} weight="fill" />
             </button>
             <button
               type="button"
+              disabled={isUploading}
               className="money-button"
               onClick={() => setIsMoneyModalOpen(true)}
             >

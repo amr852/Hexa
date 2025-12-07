@@ -1,15 +1,17 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { toast } from "react-toastify"; 
+import { toast } from "react-toastify";
 import { ChatCircleDots, Users } from "phosphor-react";
 import Header from "../components/Header";
 import "./ConversationsPage.css";
+import { useSocket } from "../SocketContext"; // Import useSocket
 
 const ConversationsPage = () => {
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
   const currentUser = JSON.parse(localStorage.getItem("user"));
+  const { socket } = useSocket(); // Get socket from context
 
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -42,6 +44,17 @@ const ConversationsPage = () => {
     fetchConversations();
   }, [token, navigate, fetchConversations]);
 
+  // Add a socket listener to refetch conversations on new messages
+  useEffect(() => {
+    if (socket) {
+      const handleRefetch = () => {
+        fetchConversations();
+      };
+      socket.on("refetchMessages", handleRefetch); // Re-use the existing event
+      return () => socket.off("refetchMessages", handleRefetch);
+    }
+  }, [socket, fetchConversations]);
+
   useEffect(() => {
     if (searchQuery.trim() === "") {
       setSearchResults([]);
@@ -67,6 +80,16 @@ const ConversationsPage = () => {
 
   const getOtherParticipant = (participants) => {
     return participants.find((p) => p._id !== currentUser._id);
+  };
+
+  const renderLastMessage = (lastMessage) => {
+    if (!lastMessage) return "...";
+
+    if (lastMessage.messageType === 'event-share') {
+      return <span className="conversation-last-message event-share">Event Shared</span>;
+    }
+
+    return lastMessage.content;
   };
 
   return (
@@ -146,9 +169,14 @@ const ConversationsPage = () => {
                       }`.trim() || "User"}
                     </h4>
                     <p className="conversation-last-message">
-                      {convo.lastMessage?.content || "..."}
+                      {renderLastMessage(convo.lastMessage)}
                     </p>
                   </div>
+                  {convo.unreadCount > 0 && (
+                    <div className="conversation-unread-badge">
+                      {convo.unreadCount}
+                    </div>
+                  )}
                   <div className="conversation-timestamp">
                     {convo.lastMessage?.createdAt &&
                       new Date(

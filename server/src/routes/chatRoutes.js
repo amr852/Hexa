@@ -9,13 +9,17 @@ import {
   sendMoneyMessage,
   requestMoney,
   fulfillRequest,
+  toggleReaction,
+  downloadFile,
 } from "../controllers/chatController.js";
+import upload from "../middleware/upload.js";
 
 const router = express.Router();
 
 // @route   /api/chat
 
-router.post("/send/:receiverId", authMiddleware, sendMessage);
+router.post("/send/:receiverId", authMiddleware, upload.single('chatFile'), sendMessage);
+router.get("/download/:publicId", authMiddleware, downloadFile);
 router.get("/messages/:otherUserId", authMiddleware, getMessages);
 router.get("/conversations", authMiddleware, getConversations);
 router.delete("/:messageId", authMiddleware, deleteMessage);
@@ -23,5 +27,6 @@ router.put("/:messageId", authMiddleware, editMessage);
 router.post("/send-money/:receiverId", authMiddleware, sendMoneyMessage);
 router.post("/request-money/:receiverId", authMiddleware, requestMoney);
 router.post("/fulfill-request/:messageId", authMiddleware, fulfillRequest);
+router.post("/:messageId/react", authMiddleware, toggleReaction);
 
 export default router;

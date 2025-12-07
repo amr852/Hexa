@@ -72,6 +72,21 @@
   color: #64ffda;
 }
 
+.share-modal-recents-container {
+  margin-bottom: 1.5rem;
+}
+
+.share-modal-section-title {
+  font-size: 0.8rem;
+  color: #8892b0;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #233554;
+}
+
 .share-modal-search-input {
   width: 100%;
   padding: 0.75rem 1rem;
@@ -95,6 +110,12 @@
   overflow-y: auto;
   border: 1px solid #233554;
   border-radius: 8px;
+}
+
+/* Compact style for the recents list */
+.share-modal-user-list.compact {
+  max-height: none; /* Recents list shouldn't scroll independently */
+  border: none; /* No border for the recents list itself */
 }
 
 .share-modal-user-item {
@@ -132,6 +153,11 @@
   justify-content: center;
   font-weight: 700;
   text-transform: uppercase;
+  flex-shrink: 0; /* Prevent avatar from shrinking */
+}
+
+.share-modal-user-list.compact .user-avatar {
+  width: 32px; height: 32px; font-size: 0.8rem;
 }
 
 .user-info {
@@ -142,6 +168,11 @@
 .user-name {
   color: #ccd6f6;
   font-weight: 600;
+}
+
+.share-modal-user-list.compact .user-name {
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 
 .user-email {

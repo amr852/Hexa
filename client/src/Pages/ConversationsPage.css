@@ -137,6 +137,29 @@
   max-width: 400px; /* Adjust as needed */
 }
 
+.conversation-last-message.event-share {
+  font-style: italic;
+  color: #64ffda; /* --accent */
+  opacity: 0.9;
+  font-weight: 500;
+}
+
+.conversation-unread-badge {
+  background-color: #64ffda; /* --accent */
+  color: #0a192f; /* --bg-dark */
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 10px;
+  flex-shrink: 0;
+  box-shadow: 0 0 10px rgba(100, 255, 218, 0.5);
+}
+
 .conversation-timestamp {
   font-size: 0.8rem;
   color: #a8b2d1; /* --muted */

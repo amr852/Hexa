@@ -177,6 +177,12 @@
   z-index: 150; /* ensure badge sits above header content */
 }
 
+/* --- NEW: Container for Chat Icon to position its badge --- */
+.chat-icon-container {
+  position: relative;
+  display: flex; /* Ensures the button inside behaves as expected */
+}
+
 /* ----------------------------------------------------------
    DROPDOWN
 ---------------------------------------------------------- */

@@ -15,6 +15,7 @@ const Header = () => {
 
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
@@ -57,6 +58,23 @@ const Header = () => {
     }
   }, [token]);
 
+  const fetchUnreadMessages = useCallback(async () => {
+    if (!token) return;
+    try {
+      const { data: conversations } = await axios.get(
+        "http://localhost:3000/api/chat/conversations",
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      // Sum up the unread counts from all conversations
+      const totalUnread = conversations.reduce(
+        (sum, convo) => sum + (convo.unreadCount || 0), 0
+      );
+      setUnreadMessagesCount(totalUnread);
+    } catch (error) {
+      console.error("Failed to fetch unread message count:", error);
+    }
+  }, [token]);
+
   useEffect(() => {
     fetchNotifications();
     const interval = setInterval(fetchNotifications, 60000);
@@ -65,6 +83,7 @@ const Header = () => {
 
   useEffect(() => {
     if (canHaveWallet) fetchBalance();
+    fetchUnreadMessages(); // Fetch message count on initial load
   }, [fetchBalance, canHaveWallet]);
 
   // Listen for socket events and dispatch a window event for global updates
@@ -80,6 +99,12 @@ const Header = () => {
     };
     window.addEventListener("walletUpdate", handleWalletUpdate);
     return () => window.removeEventListener("walletUpdate", handleWalletUpdate); // Cleanup window listener
+  }, [canHaveWallet, fetchBalance, socket]);
+
+  // Listen for new messages to update the unread count
+  useEffect(() => {
+    if (socket) socket.on("refetchMessages", fetchUnreadMessages);
+    return () => { if (socket) socket.off("refetchMessages", fetchUnreadMessages) };
   }, [canHaveWallet, fetchBalance, socket]);
 
   // Close dropdowns when clicking outside
@@ -336,14 +361,19 @@ const Header = () => {
           {/* ------------------------
               Chat/Messages button
           ------------------------- */}
-          <button
-            className="pd-iconbtn"
-            onClick={() => navigate("/conversations")}
-            aria-label="Open Messages"
-            title="Messages"
-          >
-            <ChatCircleDots size={22} weight="bold" />
-          </button>
+          <div className="chat-icon-container">
+            <button
+              className="pd-iconbtn"
+              onClick={() => navigate("/conversations")}
+              aria-label="Open Messages"
+              title="Messages"
+            >
+              <ChatCircleDots size={22} weight="bold" />
+              {unreadMessagesCount > 0 && (
+                <span className="notification-badge">{unreadMessagesCount}</span>
+              )}
+            </button>
+          </div>
 
 
           {/* ------------------------

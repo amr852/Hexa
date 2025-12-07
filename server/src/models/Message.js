@@ -1,5 +1,11 @@
 import mongoose from "mongoose";
 
+const reactionSchema = new mongoose.Schema({
+  emoji: { type: String, required: true },
+  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }
+}, { _id: false });
+
+
 const messageSchema = new mongoose.Schema(
   {
     sender: {
@@ -19,7 +25,7 @@ const messageSchema = new mongoose.Schema(
     messageType: {
       type: String,
       // Added 'system-payment-request' to your enum
-      enum: ["text", "event-share", "system-payment", "system-payment-request"],
+      enum: ["text", "event-share", "system-payment", "system-payment-request", "image", "file"],
       default: "text",
     },
     // --- ADD THIS 'meta' OBJECT ---
@@ -31,10 +37,20 @@ const messageSchema = new mongoose.Schema(
         enum: ["pending", "fulfilled", "declined"],
         default: "pending"
       }
+    },
+    read: {
+      type: Boolean,
+      default: false,
+    },
+    // To store file information
+    file: {
+      url: { type: String },
+      originalName: { type: String }
     }
   },
   { timestamps: true }
 );
+messageSchema.add({ reactions: [reactionSchema] });
 
 const Message = mongoose.model("Message", messageSchema);
 export default Message;
