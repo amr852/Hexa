@@ -1,0 +1,40 @@
+import { Router } from "express";
+import {
+  applyForFoodDelivery,
+  getFoodDeliveryStatus,
+  cancelFoodDelivery,
+  getAllApplications,
+  updateApplicationStatus,
+} from "../controllers/foodDeliveryController.js";
+import { authMiddleware, isVendor, isEventsOffice } from "../middleware/auth.js";
+
+const router = Router();
+
+// Apply for food delivery service
+router.post("/apply", authMiddleware, isVendor, applyForFoodDelivery);
+
+// Get application status
+router.get("/status", authMiddleware, isVendor, getFoodDeliveryStatus);
+
+// Cancel application
+router.delete("/cancel", authMiddleware, isVendor, cancelFoodDelivery);
+
+// --- Management Routes (Events Office & Admin) ---
+
+// Get all applications
+router.get(
+  "/manage/applications",
+  authMiddleware,
+  isEventsOffice,
+  getAllApplications
+);
+
+// Update application status (approve/reject)
+router.patch(
+  "/manage/applications/:id/status",
+  authMiddleware,
+  isEventsOffice,
+  updateApplicationStatus
+);
+
+export default router;

@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 const Schema = mongoose.Schema;
 
 const foodDeliveryApplicationSchema = new Schema(
@@ -7,6 +7,11 @@ const foodDeliveryApplicationSchema = new Schema(
       type: Schema.Types.ObjectId,
       ref: "User",
       required: true,
+    },
+    booth: {
+      type: Schema.Types.ObjectId,
+      ref: "VendorApplication",
+      required: [true, "A valid booth application is required."],
     },
     status: {
       type: String,
@@ -56,4 +61,4 @@ const FoodDeliveryApplication = mongoose.model(
   foodDeliveryApplicationSchema
 );
 
-module.exports = FoodDeliveryApplication;
+export default FoodDeliveryApplication;

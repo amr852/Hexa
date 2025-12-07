@@ -51,6 +51,7 @@ import Events from "./Pages/Event/Events.jsx";
 import EventDetailPage from "./Pages/Event/EventDetailPage.jsx";
 import CreateEventPage from "./Pages/Event/CreateEventPage.jsx";
 import ManageVendorApplications from "./Pages/Event/ManageVendorApplications.jsx";
+import ManageFoodDeliveryRequests from "./Pages/Event/ManageFoodDeliveryRequests.jsx";
 import ManageWorkshops from "./Pages/Event/ManageWorkshops.jsx";
 import ArchivedEvents from "./Pages/Event/ArchivedEvents.jsx";
 import LoyaltyProgramApplications from "./Pages/Event/LoyaltyProgramApplications.jsx";
@@ -155,6 +156,7 @@ function App() {
         <Route path="/create-event" element={<EventsOfficeRoute><Header></Header><CreateEventPage /></EventsOfficeRoute>} />
         <Route path="/events-office/workshops" element={<EventsOfficeRoute><Header></Header><ManageWorkshops /></EventsOfficeRoute>} />
         <Route path="/events-office/vendor-applications" element={<EventsOfficeRoute><Header></Header><ManageVendorApplications /></EventsOfficeRoute>} />
+        <Route path="/events-office/food-delivery-requests" element={<EventsOfficeRoute><Header></Header><ManageFoodDeliveryRequests /></EventsOfficeRoute>} />
         <Route path="/events-office/loyalty-program" element={<EventsOfficeRoute><Header></Header><LoyaltyProgramApplications /></EventsOfficeRoute>} />
         <Route path="/events-office/all-vendors" element={<EventsOfficeRoute><Header></Header><AllVendors /></EventsOfficeRoute>} />
         <Route path="/events-office/archived-events" element={<EventsOfficeRoute><Header></Header><ArchivedEvents /></EventsOfficeRoute>} />

@@ -198,7 +198,7 @@ export const applyForBooth = asyncHandler(async (req, res, next) => {
       vendor: req.user.id,
       applicationType: "booth",
       location,
-      status: { $in: ["pending", "accepted", "in_poll"] }
+      status: { $in: ["pending", "accepted", "in_poll", "confirmed"] }
     });
 
     if (existingApplication) {
@@ -322,17 +322,38 @@ export const getMyAcceptedParticipations = async (req, res, next) => {
       status: 'confirmed'
     })
     .populate('bazaar', 'title startDate endDate')
+    .populate('boothEvent', 'startDate endDate')
     .sort({ appliedAt: -1 });
 
-    const formattedApplications = applications.map(app => ({
-      id: app._id,
-      type: app.applicationType === 'bazaar' ? 'Bazaar' : 'Booth',
-      name: app.applicationType === 'bazaar' ? app.bazaar?.title : undefined,
-      location: app.applicationType === 'booth' ? app.location : undefined,
-      date: app.applicationType === 'bazaar' ? app.bazaar?.startDate : app.appliedAt,
-      boothSize: app.boothSize,
-      attendees: app.attendees
-    }));
+    const now = new Date();
+    now.setHours(0, 0, 0, 0); // Start of today
+
+    const formattedApplications = applications
+      .map(app => {
+        const isBazaar = app.applicationType === 'bazaar';
+        const eventSource = isBazaar ? app.bazaar : app.boothEvent;
+        const date = eventSource?.startDate || app.appliedAt;
+        const endDate = eventSource?.endDate;
+
+        return {
+          id: app._id,
+          type: isBazaar ? 'Bazaar' : 'Booth',
+          name: isBazaar ? app.bazaar?.title : undefined,
+          location: app.applicationType === 'booth' ? app.location : undefined,
+          date: date,
+          endDate: endDate,
+          boothSize: app.boothSize,
+          attendees: app.attendees
+        };
+      })
+      .filter(app => {
+         // Filter out events that ended before today
+         if (app.endDate) {
+           return new Date(app.endDate) >= now;
+         }
+         // Fallback if no end date
+         return new Date(app.date) >= now;
+      });
 
     res.json({
       message: "Accepted participations retrieved successfully",

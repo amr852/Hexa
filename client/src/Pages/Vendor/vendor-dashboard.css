@@ -685,6 +685,8 @@
 .form-field input[type="text"],
 .form-field input[type="email"],
 .form-field input[type="number"],
+.form-field input[type="url"],
+.form-field input[type="tel"],
 .form-field select,
 .attendee-row input,
 textarea {

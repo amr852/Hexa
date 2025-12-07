@@ -20,6 +20,7 @@ import EventsReportRoutes from "./EventsReportRoutes.js";
 import RatingRoutes from "./ratingRoutes.js";
 
 import pollRoutes from "./PollRoutes.js";
+import foodDeliveryRoutes from "./foodDeliveryRoutes.js";
 
 const router = Router();
 
@@ -50,5 +51,6 @@ router.use("/transactions", transactionRoutes);
 
 router.use("/reports", EventsReportRoutes);
 router.use("/polls", pollRoutes);
+router.use("/food-delivery", foodDeliveryRoutes);
 
 export default router;
