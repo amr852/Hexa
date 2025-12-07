@@ -10,6 +10,65 @@ import { Link } from "react-router-dom";
 
 const capitalize = (str) => str ? str.charAt(0).toUpperCase() + str.slice(1) : "";
 
+// --- Mini Event Card for Chat (Moved outside ChatPage component) ---
+const ChatEventCard = React.memo(({ eventId, token }) => {
+  const [event, setEvent] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchEvent = async () => {
+      if (!eventId || !token) return;
+      setLoading(true);
+      try {
+        const { data } = await axios.get(`http://localhost:3000/api/events-office/events/${eventId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setEvent(data.data);
+      } catch (error) {
+        console.error("Failed to fetch event for chat", error);
+        setEvent(null); // Ensure no stale data is shown on error
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchEvent();
+  }, [eventId, token]);
+
+  if (loading) {
+    return <div className="chat-event-card-loader">Loading Event...</div>;
+  }
+
+  if (!event) {
+    return <div className="chat-event-card-error">Event not found or has been removed.</div>;
+  }
+
+  const type = event.type === "court_reservation" ? "booth" : event.type;
+
+  return (
+    <Link to={`/events/${type}/${event._id}`} className="chat-event-card-link">
+      <div className="chat-event-card">
+        <div className="chat-event-card-header">
+          <span className="chat-event-card-tag">{capitalize(type)}</span>
+          <h4 className="chat-event-card-title">{event.title}</h4>
+        </div>
+        <div className="chat-event-card-body">
+          <p className="chat-event-card-detail">
+            <strong>Starts:</strong> {new Date(event.startDate).toLocaleString()}
+          </p>
+          {event.location && (
+            <p className="chat-event-card-detail">
+              <strong>Location:</strong> {event.location.campus || event.location.city}
+            </p>
+          )}
+        </div>
+        <div className="chat-event-card-footer">
+          Click to view details
+        </div>
+      </div>
+    </Link>
+  );
+});
+
 const ChatPage = () => {
   const { userId: otherUserId } = useParams();
   const navigate = useNavigate();
@@ -30,9 +89,14 @@ const ChatPage = () => {
   const [transferAmount, setTransferAmount] = useState("");
 
   const messagesEndRef = useRef(null);
+  const chatContainerRef = useRef(null); // Ref for the scrollable container
+  const scrollPositionRef = useRef(null); // Ref to store scroll position
+  const isInitialLoad = useRef(true); // Flag for initial message load
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+
+
+  const scrollToBottom = (behavior = "smooth") => {
+    messagesEndRef.current?.scrollIntoView({ behavior });
   };
 
   const fetchOtherUserDetails = useCallback(async () => {
@@ -50,6 +114,15 @@ const ChatPage = () => {
   }, [otherUserId, token]);
 
   const fetchMessages = useCallback(async () => {
+    // Before fetching, store the current scroll position if the user is not at the bottom
+    const chatContainer = chatContainerRef.current;
+    if (chatContainer) {
+      const { scrollTop, scrollHeight, clientHeight } = chatContainer;
+      // A small buffer (e.g., 20px) helps account for variations
+      const isAtBottom = scrollHeight - scrollTop - clientHeight < 20;
+      scrollPositionRef.current = isAtBottom ? null : { scrollTop, scrollHeight };
+    }
+
     try {
       const { data } = await axios.get(
         `http://localhost:3000/api/chat/messages/${otherUserId}`,
@@ -75,8 +148,32 @@ const ChatPage = () => {
     fetchMessages();
   }, [token, navigate, fetchMessages, fetchOtherUserDetails]);
 
+  // This is the core scrolling logic that decides whether to scroll to bottom or preserve position.
+  const handleScrollOnUpdate = useCallback(() => {
+    const chatContainer = chatContainerRef.current;
+    if (!chatContainer) return;
+
+    // On the very first load, scroll to bottom instantly.
+    if (isInitialLoad.current && messages.length > 0) {
+      scrollToBottom("auto");
+      isInitialLoad.current = false;
+      return; // Exit after initial scroll
+    }
+
+    const { scrollTop, scrollHeight } = scrollPositionRef.current || {};
+    if (scrollTop !== undefined && scrollHeight !== undefined) {
+      // If a position was stored, restore it relative to the new height.
+      const scrollHeightDifference = chatContainer.scrollHeight - scrollHeight;
+      chatContainer.scrollTop = scrollTop + scrollHeightDifference;
+      scrollPositionRef.current = null; // Reset after restoring
+    } else {
+      // Otherwise (if user was at the bottom), scroll to the new bottom.
+      scrollToBottom("smooth");
+    }
+  }, [messages.length]); // Dependency on messages.length to re-evaluate isInitialLoad
+
   useEffect(() => {
-    scrollToBottom();
+    handleScrollOnUpdate();
   }, [messages]);
 
   useEffect(() => {
@@ -88,6 +185,26 @@ const ChatPage = () => {
       return () => socket.off("refetchMessages", handleRefetch);
     }
   }, [socket, fetchMessages]);
+
+  // NEW: ResizeObserver to handle layout shifts from images, event cards, etc.
+  useEffect(() => {
+    const chatContainer = chatContainerRef.current;
+    if (!chatContainer) return;
+
+    const resizeObserver = new ResizeObserver(() => {
+      // If scrollPositionRef is null, it means the user was at the bottom
+      // when the last message came in. We should force scroll to bottom on any resize
+      // to keep them anchored there as content (like event cards) loads.
+      if (scrollPositionRef.current === null) {
+        scrollToBottom("auto"); // Use "auto" for an instant jump.
+      }
+      // If they had scrolled up, we don't do anything, preserving their position.
+    });
+
+    resizeObserver.observe(chatContainer);
+
+    return () => resizeObserver.disconnect(); // Cleanup on unmount
+  }, [handleScrollOnUpdate]);
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
@@ -189,62 +306,6 @@ const ChatPage = () => {
     return match ? match[0].toUpperCase() : content;
   };
 
-  // --- Mini Event Card for Chat ---
-  const ChatEventCard = ({ eventId }) => {
-    const [event, setEvent] = useState(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-      const fetchEvent = async () => {
-        try {
-          const { data } = await axios.get(`http://localhost:3000/api/events-office/events/${eventId}`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          setEvent(data.data);
-        } catch (error) {
-          console.error("Failed to fetch event for chat", error);
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetchEvent();
-    }, [eventId, token]);
-
-    if (loading) {
-      return <div className="chat-event-card-loader">Loading Event...</div>;
-    }
-
-    if (!event) {
-      return <div className="chat-event-card-error">Event not found.</div>;
-    }
-
-    const type = event.type === "court_reservation" ? "booth" : event.type;
-
-    return (
-      <Link to={`/events/${type}/${event._id}`} className="chat-event-card-link">
-        <div className="chat-event-card">
-          <div className="chat-event-card-header">
-            <span className="chat-event-card-tag">{capitalize(type)}</span>
-            <h4 className="chat-event-card-title">{event.title}</h4>
-          </div>
-          <div className="chat-event-card-body">
-            <p className="chat-event-card-detail">
-              <strong>Starts:</strong> {new Date(event.startDate).toLocaleString()}
-            </p>
-            {event.location && (
-              <p className="chat-event-card-detail">
-                <strong>Location:</strong> {event.location.campus || event.location.city}
-              </p>
-            )}
-          </div>
-          <div className="chat-event-card-footer">
-            Click to view details
-          </div>
-        </div>
-      </Link>
-    );
-  };
-
 
   return (
     <>
@@ -261,7 +322,7 @@ const ChatPage = () => {
               : "Loading..."}
           </h3>
         </div>
-        <div className="chat-messages">
+        <div className="chat-messages" ref={chatContainerRef}>
           {loading && <p>Loading messages...</p>}
           {error && <p className="chat-error">{error}</p>}
           {!loading &&
@@ -274,7 +335,7 @@ const ChatPage = () => {
               if (isEventShare) {
                 const eventId = msg.content;
                 return (
-                  <div key={msg._id} className={`message-container ${isMe ? "sent" : "received"}`}><ChatEventCard eventId={eventId} /></div>
+                  <div key={msg._id} className={`message-container ${isMe ? "sent" : "received"}`}><ChatEventCard eventId={eventId} token={token} /></div>
                 )
               }
 
