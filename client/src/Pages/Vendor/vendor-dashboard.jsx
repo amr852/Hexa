@@ -20,6 +20,7 @@ import {
   X,
   Sparkle,
   ForkKnife,
+  Clock,
 } from "phosphor-react";
 import logo from "../../assets/logo.png";
 import "./vendor-dashboard.css"; // Will be updated to match student dashboard styles
@@ -65,6 +66,7 @@ function VendorDashboard() {
   });
 
   const [foodDeliveryApps, setFoodDeliveryApps] = useState([]);
+  const [isFoodDeliveryModalOpen, setIsFoodDeliveryModalOpen] = useState(false);
   const [foodDeliveryForm, setFoodDeliveryForm] = useState({
     boothId: "",
     menuUrl: "",
@@ -129,6 +131,7 @@ function VendorDashboard() {
     }
   };
   const [appForIdViewer, setAppForIdViewer] = useState(null);
+  const [currentResubmittingId, setCurrentResubmittingId] = useState(null);
 
   // --- Refs for click-away handlers ---
   const profileMenuRef = useRef(null);
@@ -634,6 +637,13 @@ function VendorDashboard() {
 
     setIsSubmitting(true);
     try {
+      if (currentResubmittingId) {
+        await fetch(`/api/food-delivery/cancel?id=${currentResubmittingId}`, {
+          method: "DELETE",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+      }
+
       const response = await fetch("/api/food-delivery/apply", {
         method: "POST",
         headers: {
@@ -647,6 +657,8 @@ function VendorDashboard() {
       toast.success("Application submitted successfully!");
       await fetchFoodDeliveryStatus();
       setFoodDeliveryForm({ boothId: "", menuUrl: "", deliveryHours: "", contactNumber: "" });
+      setIsFoodDeliveryModalOpen(false);
+      setCurrentResubmittingId(null);
     } catch (err) {
       toast.error(err.message || "Submission failed");
     } finally {
@@ -674,6 +686,25 @@ function VendorDashboard() {
     };
 
     openConfirmModal('Cancel Application', 'Are you sure you want to cancel your food delivery application?', doCancel, 'danger', 'Cancel Application', 'Back');
+  };
+
+  const handleDeleteFoodDelivery = async (appId) => {
+    const doDelete = async () => {
+      try {
+        const response = await fetch(`/api/food-delivery/cancel?id=${appId}`, {
+          method: "DELETE",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Failed to delete");
+        toast.success(data.message);
+        await fetchFoodDeliveryStatus();
+      } catch (err) {
+        toast.error(err.message || "Failed to delete");
+      }
+    };
+
+    openConfirmModal('Delete Application', 'Are you sure you want to delete this rejected application?', doDelete, 'danger', 'Delete', 'Back');
   };
 
   // --- Modal Handlers ---
@@ -1839,11 +1870,17 @@ function VendorDashboard() {
             {foodDeliveryApps.length > 0 && (
               <div className="applications-list" style={{ marginBottom: '2rem' }}>
                 {foodDeliveryApps.map(app => (
-                  <div key={app._id} className="loyalty-status-card" style={{ marginBottom: '1rem' }}>
+                    <div key={app._id} className="loyalty-status-card" style={{ marginBottom: '1rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                       <h4 style={{ margin: 0 }}>Delivery Service for {app.booth?.location || "Booth"}</h4>
-                      <span className={`badge ${app.status.toLowerCase()}`}>
-                        {app.status.charAt(0).toUpperCase() + app.status.slice(1)}
+                      <span className={`badge ${
+                        app.payment?.status === 'paid' 
+                          ? 'approved' 
+                          : (app.status === 'approved' && app.payment?.status === 'pending') 
+                            ? 'pending' 
+                            : app.status.toLowerCase()
+                      }`}>
+                        {app.payment?.status === 'paid' ? 'Active' : (app.status === 'approved' && app.payment?.status === 'pending') ? 'Pending' : app.status.charAt(0).toUpperCase() + app.status.slice(1)}
                       </span>
                     </div>
                     
@@ -1852,6 +1889,12 @@ function VendorDashboard() {
                         <div><strong>Hours:</strong> {app.deliveryHours}</div>
                         <div><strong>Contact:</strong> {app.contactNumber}</div>
                         <div><strong>Requested:</strong> {new Date(app.appliedAt).toLocaleDateString()}</div>
+                        {app.payment?.fee && (
+                          <div style={{ gridColumn: '1 / -1', marginTop: '0.5rem', borderTop: '1px solid #334155', paddingTop: '0.5rem' }}>
+                             <span style={{ color: '#94a3b8' }}>Fee:</span> <strong style={{ color: '#fff' }}>{app.payment.fee} EGP</strong> 
+                             {app.payment.status === 'paid' && <span style={{ color: '#10b981', marginLeft: '0.5rem' }}>(Paid on {new Date(app.payment.paidAt).toLocaleDateString()})</span>}
+                          </div>
+                        )}
                         {app.rejectionReason && (
                           <div style={{ gridColumn: '1 / -1', color: '#ff6b6b' }}>
                             <strong>Reason:</strong> {app.rejectionReason}
@@ -1859,90 +1902,216 @@ function VendorDashboard() {
                         )}
                     </div>
 
-                    {(app.status === "pending" || app.status === "approved") && (
-                      <div className="form-actions" style={{ marginTop: '1rem', justifyContent: 'flex-start' }}>
+                    <div className="form-actions" style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
+                     {(app.status === "pending" || app.status === "approved") && (
                           <button
                             className="cancel-btn"
                             onClick={() => handleCancelFoodDelivery(app._id)}
                             style={{ padding: '5px 10px', fontSize: '0.8rem' }}
                           >
-                            Disable Service
+                            {app.status === 'pending' ? 'Cancel' : 'Disable Service'}
                           </button>
-                      </div>
-                    )}
+                      )}
+                      
+                     {app.status === "rejected" && (
+                       <>
+                         <button
+                           className="cancel-btn"
+                           onClick={() => handleDeleteFoodDelivery(app._id)}
+                           style={{ padding: '5px 10px', fontSize: '0.8rem' }}
+                         >
+                           Delete
+                         </button>
+                         <button
+                           className="primary-btn"
+                           onClick={() => {
+                             setCurrentResubmittingId(app._id);
+                             setFoodDeliveryForm({
+                               boothId: app.booth?._id || app.booth,
+                               menuUrl: "",
+                               deliveryHours: "",
+                               contactNumber: ""
+                             });
+                             setIsFoodDeliveryModalOpen(true);
+                           }}
+                           style={{ padding: '5px 15px', fontSize: '0.8rem' }}
+                         >
+                           Edit & Resubmit
+                         </button>
+                       </>
+                     )}
+
+                     {/* Payment Button */}
+                     {app.status === 'approved' && app.payment?.status === 'pending' && (
+                        <button
+                          className="primary-btn"
+                          onClick={() => handlePayFoodDelivery(app._id, app.payment.fee)}
+                          style={{ padding: '5px 15px', fontSize: '0.8rem', background: 'linear-gradient(to right, #64ffda, #4cd7ba)', color: '#0a192f' }}
+                        >
+                          Pay {app.payment.fee} EGP
+                        </button>
+                     )}
+                    </div>
                   </div>
                 ))}
               </div>
             )}
 
-            {/* Application Form */}
-            <div className="new-application-form">
-              <h4>Enable Food Delivery Service</h4>
-              <p style={{ fontSize: '0.9rem', color: '#666', marginBottom: '15px' }}>
-                Add a menu and delivery options to one of your existing booths.
-              </p>
-              <form onSubmit={handleFoodDeliverySubmit}>
-                <div className="form-field">
-                  <label>Select Booth</label>
-                  <select
-                    value={foodDeliveryForm.boothId}
-                    onChange={(e) => setFoodDeliveryForm({ ...foodDeliveryForm, boothId: e.target.value })}
-                    required
-                  >
-                    <option value="">-- Select Booth --</option>
-                    {accepted
-                      .filter(p => (p.type === 'Booth' || p.applicationType === 'booth') && !foodDeliveryApps.some(app => app.booth?._id === p.id || app.booth === p.id))
-                      .map(booth => (
-                        <option key={booth.id} value={booth.id}>
-                          {booth.location} ({booth.boothSize}) - {new Date(booth.date).toLocaleDateString()}
-                        </option>
-                      ))
-                    }
-                  </select>
-                  {accepted.filter(p => (p.type === 'Booth' || p.applicationType === 'booth')).length === 0 && (
-                    <p className="field-hint" style={{ color: '#aaa', fontSize: '0.8rem', marginTop: '5px' }}>
-                      You need a confirmed Booth participation to add delivery options.
-                    </p>
-                  )}
-                </div>
-
-                <div className="form-field">
-                  <label>Menu URL</label>
-                  <input
-                    type="url"
-                    placeholder="https://example.com/menu"
-                    value={foodDeliveryForm.menuUrl}
-                    onChange={(e) => setFoodDeliveryForm({ ...foodDeliveryForm, menuUrl: e.target.value })}
-                    required
-                  />
-                </div>
-                <div className="form-field">
-                  <label>Delivery Hours</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 9 AM - 5 PM"
-                    value={foodDeliveryForm.deliveryHours}
-                    onChange={(e) => setFoodDeliveryForm({ ...foodDeliveryForm, deliveryHours: e.target.value })}
-                    required
-                  />
-                </div>
-                <div className="form-field">
-                  <label>Contact Number</label>
-                  <input
-                    type="tel"
-                    placeholder="e.g. +20 123 456 7890"
-                    value={foodDeliveryForm.contactNumber}
-                    onChange={(e) => setFoodDeliveryForm({ ...foodDeliveryForm, contactNumber: e.target.value })}
-                    required
-                  />
-                </div>
-                <div className="form-actions">
-                  <button type="submit" className="primary-btn" disabled={isSubmitting || !foodDeliveryForm.boothId}>
-                    {isSubmitting ? "Submitting..." : "Submit Request"}
-                  </button>
-                </div>
-              </form>
+            {/* Eligible Booths Section */}
+            <h4>Available Booths for Food Delivery Service</h4>
+            <p className="section-subtitle" style={{ marginBottom: '1.5rem' }}>
+              Add a menu to one of your confirmed booths to enable food delivery.
+            </p>
+            
+            <div className="available-booths-list">
+              {accepted
+                .filter(p => (p.type === 'Booth' || p.applicationType === 'booth') && !foodDeliveryApps.some(app => app.booth?._id === p.id || app.booth === p.id))
+                .length === 0 ? (
+                  <p style={{ color: '#aaa', fontStyle: 'italic' }}>
+                    You have no confirmed booth participations available for new food delivery services.
+                  </p>
+                ) : (
+                  accepted
+                    .filter(p => (p.type === 'Booth' || p.applicationType === 'booth') && !foodDeliveryApps.some(app => app.booth?._id === p.id || app.booth === p.id))
+                    .map(booth => (
+                      <div key={booth.id} className="vendor-card" style={{ border: '1px solid #334155', padding: '1.5rem', marginBottom: '1rem', background: '#0f172a' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                           <div>
+                             <h4 style={{ margin: 0, color: '#e2e8f0' }}>{booth.location} ({booth.boothSize})</h4>
+                             <small style={{ color: '#94a3b8' }}>{new Date(booth.date).toLocaleDateString()} • {parseInt(booth.duration) || 1} Weeks</small>
+                           </div>
+                           <button 
+                             className="primary-btn" 
+                             style={{ padding: '0.5rem 1rem', fontSize: '0.9rem' }}
+                             onClick={() => {
+                               setFoodDeliveryForm({ boothId: booth.id, menuUrl: "", deliveryHours: "", contactNumber: "" });
+                               setIsFoodDeliveryModalOpen(true);
+                             }}
+                           >
+                             Enable Service
+                           </button>
+                        </div>
+                      </div>
+                    ))
+                )
+              }
             </div>
+
+            {/* Food Delivery Modal */}
+            {isFoodDeliveryModalOpen && (
+              <div className="modal-overlay" onClick={() => {
+                setIsFoodDeliveryModalOpen(false);
+                setFoodDeliveryForm({ boothId: "", menuUrl: "", deliveryHours: "", contactNumber: "" });
+                setCurrentResubmittingId(null);
+              }}>
+                <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px', width: '90%' }}>
+                  <button className="modal-close" onClick={() => {
+                    setIsFoodDeliveryModalOpen(false);
+                    setFoodDeliveryForm({ boothId: "", menuUrl: "", deliveryHours: "", contactNumber: "" });
+                    setCurrentResubmittingId(null);
+                  }}>
+                    <X size={24} />
+                  </button>
+                  <h3 style={{ marginBottom: '1rem', color: '#64ffda' }}>Enable Food Delivery</h3>
+                  <p style={{ color: '#94a3b8', marginBottom: '1.5rem' }}>
+                    Configure delivery details for your booth.
+                  </p>
+
+                  <form onSubmit={(e) => {
+                             e.preventDefault();
+                             // Time Validation
+                             const [start, end] = (foodDeliveryForm.deliveryHours || "").split(" - ");
+                             if (!start || !end) {
+                               toast.warn("Please select both start and end times.");
+                               return;
+                             }
+                             // Phone Validation regex
+                             const phoneRegex = /^01[0125][0-9]{8}$/;
+                             if (!phoneRegex.test(foodDeliveryForm.contactNumber)) {
+                               toast.warn("Please enter a valid Egyptian phone number (e.g., 01012345678).");
+                               return;
+                             }
+                             handleFoodDeliverySubmit(e);
+                          }}>
+                              {/* Cost Estimate Alert */}
+                             {foodDeliveryForm.boothId && (() => {
+                                const selectedBooth = accepted.find(b => b.id === foodDeliveryForm.boothId);
+                                const weeks = parseInt(selectedBooth?.duration || 1);
+                                const days = weeks * 7;
+                                const cost = days * 150;
+                                return (
+                                  <div style={{ background: 'rgba(100, 255, 218, 0.1)', border: '1px solid #64ffda', borderRadius: '8px', padding: '1rem', marginBottom: '1.5rem' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                      <span style={{ color: '#e2e8f0', fontSize: '0.9rem' }}>Estimated Cost ({weeks} weeks × 7 days):</span>
+                                      <strong style={{ color: '#64ffda', fontSize: '1.1rem' }}>{cost} EGP</strong>
+                                    </div>
+                                    <small style={{ display: 'block', marginTop: '0.5rem', color: '#94a3b8' }}>
+                                      Fee is payable upon approval (150 EGP/day).
+                                    </small>
+                                  </div>
+                                );
+                             })()}
+
+                            <div className="form-field">
+                              <label>Menu URL</label>
+                              <input
+                                type="url"
+                                placeholder="https://example.com/menu"
+                                value={foodDeliveryForm.menuUrl}
+                                onChange={(e) => setFoodDeliveryForm({ ...foodDeliveryForm, menuUrl: e.target.value })}
+                                required
+                              />
+                            </div>
+
+                            <div className="form-field">
+                              <label>Delivery Hours (7 AM - 6 PM)</label>
+                              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                                <input
+                                  type="time"
+                                  min="07:00"
+                                  max="18:00"
+                                  className="form-input"
+                                  onChange={(e) => {
+                                      const currentEnd = foodDeliveryForm.deliveryHours ? foodDeliveryForm.deliveryHours.split(" - ")[1] : "";
+                                      setFoodDeliveryForm({ ...foodDeliveryForm, deliveryHours: `${e.target.value} - ${currentEnd}` });
+                                  }}
+                                  required
+                                />
+                                <span style={{ color: '#fff' }}>to</span>
+                                <input
+                                  type="time"
+                                  min="07:00"
+                                  max="18:00"
+                                  className="form-input"
+                                   onChange={(e) => {
+                                      const currentStart = foodDeliveryForm.deliveryHours ? foodDeliveryForm.deliveryHours.split(" - ")[0] : "";
+                                      setFoodDeliveryForm({ ...foodDeliveryForm, deliveryHours: `${currentStart} - ${e.target.value}` });
+                                  }}
+                                  required
+                                />
+                              </div>
+                            </div>
+                            
+                            <div className="form-field">
+                              <label>Contact Number (Egyptian)</label>
+                              <input
+                                type="tel"
+                                placeholder="01xxxxxxxxx"
+                                value={foodDeliveryForm.contactNumber}
+                                onChange={(e) => setFoodDeliveryForm({ ...foodDeliveryForm, contactNumber: e.target.value })}
+                                required
+                              />
+                            </div>
+
+                            <div className="form-actions" style={{ marginTop: '2rem' }}>
+                              <button type="submit" className="primary-btn" disabled={isSubmitting} style={{ width: '100%' }}>
+                                {isSubmitting ? "Submitting..." : "Confirm & Enable Service"}
+                              </button>
+                            </div>
+                  </form>
+                </div>
+              </div>
+            )}
           </div>
         )}
         </main>

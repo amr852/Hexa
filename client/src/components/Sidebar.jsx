@@ -10,6 +10,7 @@ import {
   Wallet,
   DownloadSimple,
   Info,
+  ForkKnife,
 } from "phosphor-react";
 import "./Sidebar.css";
 
@@ -20,6 +21,7 @@ const DEFAULT_MENU_CONFIGS = {
     {type: "divider"},
     { label: "All Campus Events", icon: CalendarCheck, path: "/events" },
     { label: "Vendor Applications", icon: Storefront, path: "/events-office/vendor-applications" },
+    { label: "Food Delivery Requests", icon: ForkKnife, path: "/events-office/food-delivery-requests" },
     { label: "Admin Tools", icon: Buildings, path: "/admindashboard" },
     { label: "All System Users", icon: UsersThree, path: "/admin/users" },
     {type: "divider"},
@@ -49,6 +51,11 @@ const DEFAULT_MENU_CONFIGS = {
       label: "Vendor Applications",
       icon: Storefront,
       path: "/events-office/vendor-applications",
+    },
+    {
+      label: "Food Delivery Requests",
+      icon: ForkKnife,
+      path: "/events-office/food-delivery-requests",
     },
     {
       label: "Loyalty Program",

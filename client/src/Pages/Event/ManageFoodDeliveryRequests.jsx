@@ -47,13 +47,12 @@ const ManageFoodDeliveryRequests = () => {
         "http://localhost:3000/api/food-delivery/manage/applications",
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      // Sort: Pending first, then by date
-      const sorted = (res.data || []).sort((a, b) => {
-        if (a.status === 'pending' && b.status !== 'pending') return -1;
-        if (a.status !== 'pending' && b.status === 'pending') return 1;
-        return new Date(b.createdAt) - new Date(a.createdAt);
-      });
-      setApplications(sorted);
+      // Filter: Show ONLY pending
+      const pendingApps = (res.data || [])
+        .filter(app => app.status === 'pending')
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      
+      setApplications(pendingApps);
     } catch (err) {
       console.error("Error fetching food delivery applications:", err);
       setError("Failed to fetch applications.");

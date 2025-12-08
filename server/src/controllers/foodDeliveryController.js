@@ -41,7 +41,9 @@ export const applyForFoodDelivery = async (req, res) => {
       });
     }
 
-    const APPLICATION_FEE = 50;
+    const weeks = parseInt(boothApp.duration) || 1;
+    const days = weeks * 7;
+    const APPLICATION_FEE = days * 150;
 
     const newApplication = new FoodDeliveryApplication({
       vendor: vendorId,
@@ -71,6 +73,7 @@ export const getFoodDeliveryStatus = async (req, res) => {
 
     const applications = await FoodDeliveryApplication.find({
       vendor: vendorId,
+      status: { $ne: 'cancelled' }
     })
     .populate({
       path: 'booth',
@@ -92,11 +95,12 @@ export const cancelFoodDelivery = async (req, res) => {
 
     const query = {
       vendor: vendorId,
-      status: { $in: ["pending", "approved"] },
     };
 
     if (id) {
       query._id = id;
+    } else {
+      query.status = { $in: ["pending", "approved"] };
     }
 
     const application = await FoodDeliveryApplication.findOne(query);
@@ -107,11 +111,9 @@ export const cancelFoodDelivery = async (req, res) => {
         .json({ message: "No active application found to cancel." });
     }
 
-    application.status = "cancelled";
-    application.cancelledAt = new Date();
-    await application.save();
+    await FoodDeliveryApplication.findByIdAndDelete(application._id);
 
-    res.status(200).json({ message: "Application cancelled successfully." });
+    res.status(200).json({ message: "Application removed successfully." });
   } catch (error) {
     console.error("Error in cancelFoodDelivery:", error);
     res.status(500).json({ message: "Server error" });
@@ -121,7 +123,7 @@ export const cancelFoodDelivery = async (req, res) => {
 export const getAllApplications = async (req, res) => {
   try {
     const { status } = req.query;
-    const filter = status ? { status } : {};
+    const filter = status ? { status, status: { $ne: 'cancelled' } } : { status: { $ne: 'cancelled' } };
 
     const applications = await FoodDeliveryApplication.find(filter)
       .populate("vendor", "name email vendorProfile firstName lastName") // Added vendorProfile and name fields
