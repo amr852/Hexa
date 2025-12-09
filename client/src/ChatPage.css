@@ -572,6 +572,34 @@
   cursor: pointer;
 }
 
+/* --- Confirmation Modal Buttons --- */
+.confirmation-buttons {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.confirmation-buttons button {
+  flex: 1;
+  font-weight: bold;
+  padding: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+}
+
+.confirmation-buttons button.confirm {
+  background-color: #64ffda;
+  color: #0a192f;
+}
+
+.confirmation-buttons button.cancel {
+  background-color: transparent;
+  border-color: #a8b2d1;
+  color: #a8b2d1;
+}
+
 /* --- CHAT EVENT CARD --- */
 .chat-event-card-link {
   text-decoration: none;

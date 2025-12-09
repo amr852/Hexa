@@ -6,6 +6,7 @@ import Transaction from "../models/Transaction.js";
 import User from "../models/User.js";
 import { getIo, getReceiverSocketId } from "../socket.js";
 import cloudinary from "../config/cloudinary.js";
+import { transferFunds as transferFundsFromWallet } from "./walletController.js";
 import https from "https";
 
 /**
@@ -262,66 +263,20 @@ export const editMessage = asyncHandler(async (req, res) => {
  * @route   POST /api/chat/send-money/:receiverId
  * @access  Private
  */
-export const sendMoneyMessage = asyncHandler(async (req, res) => {
-  const { amount } = req.body;
+export const sendMoneyMessage = asyncHandler(async (req, res, next) => {
   const { receiverId } = req.params;
   const senderId = req.user._id;
-  const numericAmount = Number(amount);
 
-  // --- Basic validation ---
-  if (!receiverId || !amount || isNaN(numericAmount) || numericAmount <= 0) {
-    return res.status(400).json({ message: "A valid receiver and positive amount are required." });
-  }
+  // The transferFunds function expects receiverId in the body.
+  // We'll add it to the request body before calling the function.
+  req.body.receiverId = receiverId;
 
-  // --- Fetch user details for descriptions ---
-  const receiver = await User.findById(receiverId).select('firstName lastName vendorProfile.companyName');
-  if (!receiver) {
-    return res.status(404).json({ message: "Receiver not found." });
-  }
+  // Use the existing transferFunds logic from walletController
+  await transferFundsFromWallet(req, res, async () => {
+    // This callback runs after a successful transfer
+    const numericAmount = Number(req.body.amount);
 
-  const senderName = req.user.vendorProfile?.companyName || `${req.user.firstName || ''} ${req.user.lastName || ''}`.trim();
-  const receiverName = receiver.vendorProfile?.companyName || `${receiver.firstName || ''} ${receiver.lastName || ''}`.trim();
-
-
-  // --- Wallet transfer logic ---
-  const senderWallet = await Wallet.findOne({ user: senderId });
-  if (!senderWallet || senderWallet.balance < numericAmount) {
-    return res.status(400).json({ message: "Insufficient funds." });
-  }
-
-  let receiverWallet = await Wallet.findOne({ user: receiverId });
-  if (!receiverWallet) {
-    receiverWallet = await Wallet.create({ user: receiverId, balance: 0 });
-  }
-
-  senderWallet.balance -= numericAmount;
-  receiverWallet.balance += numericAmount;
-
-  // --- Create Transaction records ---
-  const senderTransaction = Transaction.create({
-    wallet: senderWallet._id,
-    amount: numericAmount,
-    type: 'transfer',
-    status: 'completed',
-    description: `Sent to ${receiverName || receiverId}`,
-  });
-
-  const receiverTransaction = Transaction.create({
-    wallet: receiverWallet._id,
-    amount: numericAmount,
-    type: 'deposit',
-    status: 'completed',
-    description: `Received from ${senderName || senderId}`,
-  });
-
-  await Promise.all([
-    senderWallet.save(),
-    receiverWallet.save(),
-    senderTransaction,
-    receiverTransaction,
-  ]);
-
-  // --- Create system message ---
+    // Find or create conversation
   let conversation = await Conversation.findOne({
     participants: { $all: [senderId, receiverId] },
   });
@@ -343,19 +298,18 @@ export const sendMoneyMessage = asyncHandler(async (req, res) => {
   conversation.lastMessage = systemMessage._id;
   await Promise.all([conversation.save(), systemMessage.save()]);
 
-  // --- Notify clients via Socket.IO ---
+  // The walletController's transferFunds already handles socket emissions for wallet updates.
+  // We just need to make sure the chat refetches messages.
   const senderSocketId = getReceiverSocketId(senderId.toString());
   const receiverSocketId = getReceiverSocketId(receiverId.toString());
 
-  // Refetch messages to show the new system message
   if (senderSocketId) getIo().to(senderSocketId).emit("refetchMessages");
   if (receiverSocketId) getIo().to(receiverSocketId).emit("refetchMessages");
 
-  // Update wallet balances in real-time
-  if (senderSocketId) getIo().to(senderSocketId).emit("walletUpdate");
-  if (receiverSocketId) getIo().to(receiverSocketId).emit("walletUpdate");
-
-  res.status(200).json({ message: "Transfer successful." });
+    // Since the original controller is now handling the response,
+    // we'll send a success message from here.
+    res.status(200).json({ message: "Transfer successful and message sent." });
+  });
 });
 
 /**

@@ -142,7 +142,7 @@ export const confirmTopUp = asyncHandler(async (req, res) => {
  * @route   POST /api/wallet/transfer
  * @access  Private
  */
-export const transferFunds = asyncHandler(async (req, res) => {
+export const transferFunds = asyncHandler(async (req, res, next) => {
   const { receiverId, amount } = req.body;
   const senderId = req.user._id;
   const numericAmount = Number(amount);
@@ -159,9 +159,16 @@ export const transferFunds = asyncHandler(async (req, res) => {
   }
 
   // --- Fetch user details for descriptions ---
-  const receiver = await User.findById(receiverId).select('firstName lastName vendorProfile.companyName');
+  const receiver = await User.findById(receiverId).select('firstName lastName vendorProfile.companyName role');
   if (!receiver) {
     return res.status(404).json({ message: "Receiver not found." });
+  }
+
+  // --- Role Validation: Ensure sender and receiver have the same role ---
+  if (req.user.role !== receiver.role) {
+    return res.status(403).json({ 
+      message: `You can only send money to users with the same role. Your role is '${req.user.role}' but the receiver's role is '${receiver.role}'.` 
+    });
   }
 
   const senderName = req.user.vendorProfile?.companyName || `${req.user.firstName || ''} ${req.user.lastName || ''}`.trim();
@@ -216,7 +223,14 @@ export const transferFunds = asyncHandler(async (req, res) => {
   if (senderSocketId) getIo().to(senderSocketId).emit("walletUpdate");
   if (receiverSocketId) getIo().to(receiverSocketId).emit("walletUpdate");
 
-  res.status(200).json({
+  // If 'next' is a function, it means this is being called from another controller.
+  // We'll call it and let the original controller send the final response.
+  if (typeof next === 'function') {
+    return next();
+  }
+
+  // Otherwise, send the default response for direct /api/wallet/transfer calls.
+  return res.status(200).json({
     message: `Successfully transferred EGP ${numericAmount.toFixed(2)}.`,
     newBalance: senderWallet.balance,
   });

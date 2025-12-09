@@ -88,6 +88,9 @@ const ChatPage = () => {
 
   const [isMoneyModalOpen, setIsMoneyModalOpen] = useState(false);
   const [transferAmount, setTransferAmount] = useState("");
+  // --- New state for the confirmation modal ---
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [amountToConfirm, setAmountToConfirm] = useState(0);
 
   const [fileToSend, setFileToSend] = useState(null);
   const [isOtherUserTyping, setIsOtherUserTyping] = useState(false);
@@ -365,25 +368,38 @@ const ChatPage = () => {
     return () => document.removeEventListener("click", handleClickOutside);
   }, [activeMenu]);
 
-  const handleSendMoney = async (e) => {
+  const handleInitiateSendMoney = (e) => {
     e.preventDefault();
     const amount = parseFloat(transferAmount);
     if (isNaN(amount) || amount <= 0) {
       toast.error("Please enter a valid positive amount.");
       return;
     }
+    
+    // Close the first modal and open the confirmation modal
+    setAmountToConfirm(amount);
+    setIsMoneyModalOpen(false);
+    setIsConfirmModalOpen(true);
+  };
 
+  const executeTransfer = async () => {
     try {
       await axios.post(
         `http://localhost:3000/api/chat/send-money/${otherUserId}`,
-        { amount },
+        { amount: amountToConfirm },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      toast.success(`Successfully sent EGP ${amount.toFixed(2)}`);
-      setIsMoneyModalOpen(false);
+      toast.success(`Successfully sent EGP ${amountToConfirm.toFixed(2)}`);
+      
+      // Close all modals and reset state
+      setIsConfirmModalOpen(false);
       setTransferAmount("");
+      setAmountToConfirm(0);
+
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to send money.");
+      // If it fails, close the confirm modal so the user can try again.
+      setIsConfirmModalOpen(false);
     }
   };
 
@@ -673,7 +689,7 @@ const ChatPage = () => {
           <div className="money-modal-content" onClick={(e) => e.stopPropagation()}>
             <h3>Send Money</h3>
             <p>Transfer funds to {otherUser?.firstName || "this user"}.</p>
-            <form onSubmit={handleSendMoney}>
+            <form onSubmit={handleInitiateSendMoney}>
               <input
                 type="number"
                 placeholder="EGP 0.00"
@@ -685,6 +701,24 @@ const ChatPage = () => {
               />
               <button type="submit">Send</button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal */}
+      {isConfirmModalOpen && (
+        <div className="money-modal-overlay" onClick={() => setIsConfirmModalOpen(false)}>
+          <div className="money-modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3>Confirm Transfer</h3>
+            <p>
+              Are you sure you want to send{" "}
+              <strong>EGP {amountToConfirm.toFixed(2)}</strong> to{" "}
+              {otherUser?.firstName || "this user"}?
+            </p>
+            <div className="confirmation-buttons">
+              <button className="cancel" onClick={() => setIsConfirmModalOpen(false)}>Cancel</button>
+              <button className="confirm" onClick={executeTransfer}>Confirm</button>
+            </div>
           </div>
         </div>
       )}
