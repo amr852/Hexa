@@ -14,6 +14,7 @@ import bcrypt from "bcryptjs"; // Added from login
 import jwt from "jsonwebtoken"; // Added from login
 import crypto from "crypto"; // Added from auth functions
 import cloudinary from "../config/cloudinary.js"; // Added from signup
+import mongoose from 'mongoose';
 
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
@@ -915,7 +916,26 @@ export const unregisterFromEvent = async (req, res, next) => {
 
 export const getUserById = async (req, res) => {
   try {
-    const user = await User.findById(req.params.id)
+    const requestedId = req.params.id;
+
+    // If the client passed a virtual id (e.g. 'huksha-bot') or any non-ObjectId
+    // string, try resolving it to the persistent Huksha user (email: 'huksha@system').
+    // This avoids Mongoose CastErrors when the frontend renders a virtual bot entry.
+    if (requestedId === 'huksha-bot' || !mongoose.Types.ObjectId.isValid(requestedId)) {
+      // Prefer resolving to a real user document if available
+      if (requestedId === 'huksha-bot') {
+        const huksha = await User.findOne({ email: 'huksha@system' })
+          .select('email phone vendorProfile firstName lastName');
+        if (huksha) return res.json(huksha);
+
+        // If the bot user is not in the DB yet, return a lightweight virtual user object
+        return res.json({ _id: 'huksha-bot', firstName: 'Huksha', lastName: '', email: 'huksha@system' });
+      }
+
+      return res.status(400).json({ message: 'Invalid user id' });
+    }
+
+    const user = await User.findById(requestedId)
       .select('email phone vendorProfile firstName lastName');
     if (!user) {
       return res.status(404).json({ message: "User not found" });

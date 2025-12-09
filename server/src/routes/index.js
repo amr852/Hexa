@@ -19,6 +19,7 @@ import walletRoutes from './walletRoutes.js';
 import transactionRoutes from './transactionRoutes.js';
 import EventsReportRoutes from './EventsReportRoutes.js';
 import RatingRoutes from './ratingRoutes.js';
+import ticketRoutes from './ticketRoutes.js'; // Import ticket routes
 
 import pollRoutes from './PollRoutes.js'; 
 
@@ -52,6 +53,7 @@ router.use('/transactions', transactionRoutes);
 
 router.use("/reports", EventsReportRoutes);
 router.use('/polls', pollRoutes);
+router.use('/tickets', ticketRoutes); // Add ticket routes
 
 
 export default router;

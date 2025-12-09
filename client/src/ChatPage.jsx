@@ -2,15 +2,16 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { PaperPlaneRight, ArrowLeft, DotsThree, Pencil, Trash, Money, CheckCircle, Smiley, Paperclip } from "phosphor-react";
+import { PaperPlaneRight, ArrowLeft, DotsThree, Pencil, Trash, Money, CheckCircle, Smiley, Paperclip,Ticket } from "phosphor-react";
 import "./ChatPage.css";
 import Header from "./components/Header";
 import { useSocket } from "./SocketContext";
 import { Link } from "react-router-dom";
+import HukshaWidget from "./components/HukshaWidget";
 
 const capitalize = (str) => str ? str.charAt(0).toUpperCase() + str.slice(1) : "";
 
-// --- Mini Event Card for Chat (Moved outside ChatPage component) ---
+// --- Mini Event Card for Chat ---
 const ChatEventCard = React.memo(({ eventId, token }) => {
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -26,7 +27,7 @@ const ChatEventCard = React.memo(({ eventId, token }) => {
         setEvent(data.data);
       } catch (error) {
         console.error("Failed to fetch event for chat", error);
-        setEvent(null); // Ensure no stale data is shown on error
+        setEvent(null);
       } finally {
         setLoading(false);
       }
@@ -70,7 +71,10 @@ const ChatEventCard = React.memo(({ eventId, token }) => {
 });
 
 const ChatPage = () => {
-  const { userId: otherUserId } = useParams();
+  // ✅ MODE DETECTION
+  const { userId: routeUserId, ticketId } = useParams();
+  const isTicketMode = !!ticketId;
+  const otherUserId = isTicketMode ? ticketId : routeUserId; // "otherUserId" now acts as "Target ID"
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
   const currentUser = JSON.parse(localStorage.getItem("user"));
@@ -88,67 +92,96 @@ const ChatPage = () => {
 
   const [isMoneyModalOpen, setIsMoneyModalOpen] = useState(false);
   const [transferAmount, setTransferAmount] = useState("");
-  // --- New state for the confirmation modal ---
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [amountToConfirm, setAmountToConfirm] = useState(0);
 
-  // --- New state for the delete confirmation modal ---
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [messageToDelete, setMessageToDelete] = useState(null);
 
   const [fileToSend, setFileToSend] = useState(null);
   const [isOtherUserTyping, setIsOtherUserTyping] = useState(false);
-  const [isUploading, setIsUploading] = useState(false); // State for upload in progress
+  const [isUploading, setIsUploading] = useState(false);
   const messagesEndRef = useRef(null);
-  const chatContainerRef = useRef(null); // Ref for the scrollable container
-  const scrollPositionRef = useRef(null); // Ref to store scroll position
-  const isInitialLoad = useRef(true); // Flag for initial message load
-
-
+  const chatContainerRef = useRef(null);
+  const scrollPositionRef = useRef(null);
+  const isInitialLoad = useRef(true);
 
   const scrollToBottom = (behavior = "smooth") => {
+    // The ref might not be ready on the first render, so we check for its existence.
     messagesEndRef.current?.scrollIntoView({ behavior });
   };
 
   const fetchOtherUserDetails = useCallback(async () => {
-    try {
-      const { data } = await axios.get(
-        `http://localhost:3000/api/users/${otherUserId}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+  try {
+    if (isTicketMode) {
+      // ✅ FETCH TICKET DETAILS
+      const { data } = await axios.get(`http://localhost:3000/api/tickets/${ticketId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      // Mock a "user" object for the header and add ticket-specific data
+      setOtherUser({ 
+        firstName: data.subject, 
+        lastName: `(ID: ${data._id.slice(-6)})`, // Show a short ID
+        _id: data._id,
+        isTicket: true,
+        status: data.status // ✅ Store current status
+      });
+
+      // ✅ FIX: Prepend the initial ticket description as the first message.
+      // This makes the original issue appear as the start of the conversation.
+      const initialMessage = {
+        _id: `ticket-desc-${data._id}`, // A unique, stable ID for the description
+        sender: data.user, // The user who created the ticket
+        content: data.description,
+        createdAt: data.createdAt, // Use the ticket's creation date
+        isTicketDescription: true, // Custom flag to identify this virtual message
+      };
+
+      // Combine the virtual initial message with the actual chat messages
+      const allMessages = [initialMessage, ...(data.messages || [])];
+      // Also add any system messages from status changes
+      const systemMessages = data.messages.filter(m => m.messageType === 'system');
+
+      // Set all messages for rendering
+      setMessages([...allMessages, ...systemMessages]);
+    } else {
+      // ✅ EXISTING USER FETCH
+      const { data } = await axios.get(`http://localhost:3000/api/users/${otherUserId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       setOtherUser(data);
-    } catch (err) {
-      console.error("Failed to fetch user details", err);
-      toast.error("Failed to fetch user details.");
-      setError("Could not load user details.");
     }
-  }, [otherUserId, token]);
+  } catch (err) {
+    console.error("Failed to fetch details", err);
+  }
+}, [otherUserId, token, isTicketMode, ticketId]); // Dependencies are correct
 
   const fetchMessages = useCallback(async () => {
-    // Before fetching, store the current scroll position if the user is not at the bottom
     const chatContainer = chatContainerRef.current;
     if (chatContainer) {
       const { scrollTop, scrollHeight, clientHeight } = chatContainer;
-      // A small buffer (e.g., 20px) helps account for variations
       const isAtBottom = scrollHeight - scrollTop - clientHeight < 20;
       scrollPositionRef.current = isAtBottom ? null : { scrollTop, scrollHeight };
     }
 
-    try {
-      const { data } = await axios.get(
-        `http://localhost:3000/api/chat/messages/${otherUserId}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-      setMessages(data);
-    } catch (err) {
-      console.error("Failed to fetch messages", err);
-      setError("Could not load messages.");
-    } finally {
-      setLoading(false);
+    // In ticket mode, messages are fetched with user details, so we only need to fetch for regular chats.
+    if (!isTicketMode) {
+      try {
+        const { data } = await axios.get(
+          `http://localhost:3000/api/chat/messages/${otherUserId}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+        setMessages(data);
+      } catch (err) {
+        console.error("Failed to fetch messages", err);
+        setError("Could not load messages.");
+      } finally {
+        setLoading(false);
+      }
     }
-  }, [otherUserId, token]);
+  }, [otherUserId, token, isTicketMode]);
 
   useEffect(() => {
     if (!token) {
@@ -157,86 +190,213 @@ const ChatPage = () => {
     }
     fetchOtherUserDetails();
     fetchMessages();
-  }, [token, navigate, fetchMessages, fetchOtherUserDetails]);
+    // Set loading to false here since ticket mode fetches messages inside fetchOtherUserDetails
+    if (isTicketMode) {
+      setLoading(false);
+    }
+  }, [token, navigate, fetchMessages, fetchOtherUserDetails, isTicketMode]);
 
-  // This is the core scrolling logic that decides whether to scroll to bottom or preserve position.
   const handleScrollOnUpdate = useCallback(() => {
     const chatContainer = chatContainerRef.current;
     if (!chatContainer) return;
 
-    // On the very first load, scroll to bottom instantly.
     if (isInitialLoad.current && messages.length > 0) {
       scrollToBottom("auto");
       isInitialLoad.current = false;
-      return; // Exit after initial scroll
+      return;
     }
 
     const { scrollTop, scrollHeight } = scrollPositionRef.current || {};
     if (scrollTop !== undefined && scrollHeight !== undefined) {
-      // If a position was stored, restore it relative to the new height.
       const scrollHeightDifference = chatContainer.scrollHeight - scrollHeight;
       chatContainer.scrollTop = scrollTop + scrollHeightDifference;
-      scrollPositionRef.current = null; // Reset after restoring
+      scrollPositionRef.current = null;
     } else {
-      // Otherwise (if user was at the bottom), scroll to the new bottom.
       scrollToBottom("smooth");
     }
-  }, [messages.length]); // Dependency on messages.length to re-evaluate isInitialLoad
+  }, [messages.length]);
 
   useEffect(() => {
     handleScrollOnUpdate();
   }, [messages]);
 
+  // ✅ UNIFIED REAL-TIME LOGIC
   useEffect(() => {
-    if (socket) {
-      const handleRefetch = () => {
-        fetchMessages();
-      };
-      socket.on("refetchMessages", handleRefetch);
-      return () => socket.off("refetchMessages", handleRefetch);
-    }
-  }, [socket, fetchMessages]);
+    if (!socket) return;
 
-  // NEW: ResizeObserver to handle layout shifts from images, event cards, etc.
+    // --- Listener for NEW messages (Regular Chat) ---
+    if (!isTicketMode) {
+      const handleNewMessage = (newMessage) => {
+        // Only add the message if it belongs to the current conversation
+        if (newMessage.sender?._id === otherUserId || newMessage.receiver === otherUserId) {
+          setMessages((prevMessages) => [...prevMessages, newMessage]);
+        }
+      };
+      socket.on("newMessage", handleNewMessage);
+      // Cleanup on unmount
+      return () => socket.off("newMessage", handleNewMessage);
+    }
+
+    // --- Listener for EDITED/DELETED messages (Regular Chat) ---
+    if (!isTicketMode) {
+      const handleMessageUpdate = (updatedMessage) => {
+        setMessages((prev) => prev.map(m => m._id === updatedMessage._id ? updatedMessage : m));
+      };
+      socket.on("message-updated", handleMessageUpdate);
+      // Cleanup on unmount
+      return () => socket.off("message-updated", handleMessageUpdate);
+    }
+
+    // --- Listeners for TICKET updates ---
+    if (socket && isTicketMode) {
+      // Handles new messages in a ticket
+      const handleTicketUpdate = (data) => {
+        if (data.ticketId === ticketId && data.newMessage) {
+          if (data.newMessage.sender._id !== currentUser._id) {
+            setMessages((prev) => [...prev, data.newMessage]);
+          }
+        }
+      };
+
+      socket.on('ticket-updated', handleTicketUpdate);
+
+      // Handles status changes
+      const handleStatusChange = (data) => {
+        if (data.ticketId === ticketId) {
+          fetchOtherUserDetails(); // Refetch all details to update header and get system message
+        }
+      };
+      socket.on('ticket-status-changed', handleStatusChange);
+
+      // Cleanup on unmount
+      return () => {
+        socket.off('ticket-updated', handleTicketUpdate);
+        socket.off('ticket-status-changed', handleStatusChange);
+      };
+    }
+  }, [socket, isTicketMode, otherUserId, ticketId, currentUser._id, fetchOtherUserDetails]);
+
   useEffect(() => {
     const chatContainer = chatContainerRef.current;
     if (!chatContainer) return;
 
     const resizeObserver = new ResizeObserver(() => {
-      // If scrollPositionRef is null, it means the user was at the bottom
-      // when the last message came in. We should force scroll to bottom on any resize
-      // to keep them anchored there as content (like event cards) loads.
       if (scrollPositionRef.current === null) {
-        scrollToBottom("auto"); // Use "auto" for an instant jump.
+        scrollToBottom("auto");
       }
-      // If they had scrolled up, we don't do anything, preserving their position.
     });
 
     resizeObserver.observe(chatContainer);
-
-    return () => resizeObserver.disconnect(); // Cleanup on unmount
+    return () => resizeObserver.disconnect();
   }, [handleScrollOnUpdate]);
 
-  // Listen for typing indicator from socket
+  // ✅ REAL-TIME FIX: Handle refetch for both Chat and Tickets
   useEffect(() => {
     if (socket) {
-      const handleTyping = ({ isTyping }) => {
-        setIsOtherUserTyping(isTyping);
+      const handleRefetch = () => {
+        if (isTicketMode) {
+            // Re-fetch the whole ticket to get new messages and status updates
+            fetchOtherUserDetails(); 
+        } else {
+            // Re-fetch normal chat messages
+            fetchMessages();
+        }
       };
-
-      socket.on('typing-indicator', handleTyping);
-
-      // Clean up the listener when the component unmounts or socket changes
-      return () => socket.off('typing-indicator', handleTyping);
+      socket.on("refetchMessages", handleRefetch);
+      return () => socket.off("refetchMessages", handleRefetch);
     }
-  }, [socket]);
+  }, [socket, fetchMessages, fetchOtherUserDetails, isTicketMode]);
 
+  // ------------------------------------------------------------
+  // ✅ UPDATED SEND MESSAGE LOGIC (With Bot Support)
+  // ------------------------------------------------------------
   const handleSendMessage = async (e) => {
     e.preventDefault();
     if (newMessage.trim() === "" && !fileToSend) return;
-    if (isUploading) return; // Prevent sending while an upload is in progress
 
-    if (fileToSend) setIsUploading(true); // Set uploading state to true
+    if (isTicketMode) {
+      const tempId = `temp-${Date.now()}`;
+      const optimisticMessage = {
+        _id: tempId,
+        sender: { ...currentUser }, // Send full user object for display
+        content: newMessage,
+        createdAt: new Date().toISOString(),
+      };
+
+      setMessages((prev) => [...prev, optimisticMessage]);
+      setNewMessage("");
+
+      try {
+        const { data: sentMessage } = await axios.post(
+          `http://localhost:3000/api/tickets/${ticketId}/message`,
+          { content: optimisticMessage.content },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        // Replace optimistic message with the real one from the server
+        setMessages((prev) => prev.map(m => m._id === tempId ? sentMessage : m));
+      } catch (err) {
+        toast.error("Failed to send reply");
+        // Remove optimistic message on failure
+        setMessages((prev) => prev.filter(m => m._id !== tempId));
+      }
+      return; // Stop here for ticket mode
+    }
+
+    if (isUploading) return;
+
+    // --- ROBOT LOGIC START ---
+    if (otherUserId === 'huksha-bot' || otherUser?.email === 'huksha@system') {
+      // 1. Optimistically add user message to UI
+      const tempId = Date.now().toString();
+      const questionText = newMessage;
+      
+      const myMessage = {
+        _id: tempId,
+        sender: currentUser._id,
+        content: questionText,
+        createdAt: new Date().toISOString(),
+        reactions: [],
+        isDeleted: false,
+        messageType: 'text'
+      };
+
+      setMessages((prev) => [...prev, myMessage]);
+      setNewMessage(""); // Clear input
+
+      try {
+        // 2. Call the dedicated Huksha endpoint
+        // Note: Sending as JSON, not FormData
+        const { data } = await axios.post(
+          'http://localhost:3000/api/chat/huksha',
+          { question: questionText },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+
+        // 3. Add Bot response to UI
+        const botMessage = {
+          _id: (Date.now() + 1).toString(),
+          sender: otherUserId, // 'huksha-bot'
+          content: data.answer,
+          createdAt: new Date().toISOString(),
+          reactions: [],
+          isDeleted: false,
+          messageType: 'text'
+        };
+
+        setMessages((prev) => [...prev, botMessage]);
+
+      } catch (err) {
+        console.error("Bot failed to respond", err);
+        toast.error("Huksha is sleeping right now.");
+        // Optional: remove the optimistic message if failed
+        setMessages((prev) => prev.filter(m => m._id !== tempId));
+      }
+      return; // Stop execution here for bot
+    }
+    // --- ROBOT LOGIC END ---
+
+    // --- STANDARD HUMAN LOGIC START ---
+    if (fileToSend) setIsUploading(true);
 
     const formData = new FormData();
     formData.append('content', newMessage);
@@ -244,38 +404,49 @@ const ChatPage = () => {
       formData.append('chatFile', fileToSend);
     }
 
+    // ✅ REAL-TIME FIX: Optimistically update the sender's UI
+    const tempId = `temp-${Date.now()}`;
+    const optimisticMessage = {
+      _id: tempId,
+      sender: currentUser._id,
+      receiver: otherUserId,
+      content: newMessage,
+      createdAt: new Date().toISOString(),
+      messageType: fileToSend ? (fileToSend.type.startsWith('image/') ? 'image' : 'file') : 'text',
+      file: fileToSend ? { url: URL.createObjectURL(fileToSend), originalName: fileToSend.name } : undefined,
+    };
+
+    setMessages((prev) => [...prev, optimisticMessage]);
+    setNewMessage("");
+    setFileToSend(null);
+
     try {
-      await axios.post(`http://localhost:3000/api/chat/send/${otherUserId}`, formData, {
+      const { data: sentMessage } = await axios.post(`http://localhost:3000/api/chat/send/${otherUserId}`, formData, {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'multipart/form-data',
         },
       });
 
-      setNewMessage("");
-      setFileToSend(null); // Clear the file after sending
-
-      // Notify that typing has stopped after sending
-      if (socket) {
-        socket.emit('stop-typing', { receiverId: otherUserId });
-      }
+      // Replace the temporary message with the real one from the server
+      setMessages((prev) => prev.map(m => m._id === tempId ? sentMessage : m));
     } catch (err) {
-      console.error("Failed to send message", err);
       toast.error("Failed to send message.");
+      // If sending fails, remove the optimistic message
+      setMessages((prev) => prev.filter(m => m._id !== tempId));
     } finally {
-      if (fileToSend) setIsUploading(false); // Reset uploading state
+      if (fileToSend) setIsUploading(false);
     }
   };
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      if (file.size > 10 * 1024 * 1024) { // 10MB limit
+      if (file.size > 10 * 1024 * 1024) {
         toast.error("File is too large. Maximum size is 10MB.");
         return;
       }
       setFileToSend(file);
-      // Optionally set the input text to the filename
       if (!newMessage) {
         setNewMessage(file.name);
       }
@@ -285,17 +456,16 @@ const ChatPage = () => {
   const handleInitiateDelete = (messageId) => {
     setMessageToDelete(messageId);
     setIsDeleteConfirmOpen(true);
-    setActiveMenu(null); // Close the three-dots menu
+    setActiveMenu(null);
   };
 
   const executeDelete = async () => {
     if (!messageToDelete) return;
     try {
       await axios.delete(`http://localhost:3000/api/chat/${messageToDelete}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}` }
       });
       toast.success("Message deleted.");
-      // The socket event will trigger a refetch, no need to call fetchMessages()
     } catch (err) {
       console.error("Failed to delete message", err);
       toast.error(err.response?.data?.message || "Failed to delete message.");
@@ -315,7 +485,9 @@ const ChatPage = () => {
         { content: editingMessage.content },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      toast.success("Message updated.");
+      // The UI will be updated by the socket event, so no toast is needed here
+      // to avoid duplication for the sender.
+      // toast.success("Message updated.");
       setEditingMessage(null);
     } catch (err) {
       console.error("Failed to edit message", err);
@@ -330,7 +502,6 @@ const ChatPage = () => {
 
   const handleMenuClick = (messageId, event) => {
     event.stopPropagation();
-    
     if (activeMenu === messageId) {
       setActiveMenu(null);
       return;
@@ -338,19 +509,14 @@ const ChatPage = () => {
 
     const button = event.currentTarget;
     const rect = button.getBoundingClientRect();
-    
-    // Position menu above the button, slightly to the right
-    let top = rect.top - 8; // 8px above the button
-    let left = rect.left - 100; // Align to the left of the button
-    
-    // Check if menu would go off-screen vertically
-    const menuHeight = 100; // Approximate menu height
+    let top = rect.top - 8;
+    let left = rect.left - 100;
+
+    const menuHeight = 100;
     if (top - menuHeight < 0) {
-      // Position below instead
       top = rect.bottom + 8;
     }
-    
-    // Check if menu would go off-screen horizontally
+
     const menuWidth = 120;
     const viewportWidth = window.innerWidth;
     if (left + menuWidth > viewportWidth) {
@@ -359,7 +525,7 @@ const ChatPage = () => {
     if (left < 8) {
       left = 8;
     }
-    
+
     setMenuPosition({ top, left });
     setActiveMenu(messageId);
   };
@@ -379,8 +545,6 @@ const ChatPage = () => {
       toast.error("Please enter a valid positive amount.");
       return;
     }
-    
-    // Close the first modal and open the confirmation modal
     setAmountToConfirm(amount);
     setIsMoneyModalOpen(false);
     setIsConfirmModalOpen(true);
@@ -394,15 +558,11 @@ const ChatPage = () => {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       toast.success(`Successfully sent EGP ${amountToConfirm.toFixed(2)}`);
-      
-      // Close all modals and reset state
       setIsConfirmModalOpen(false);
       setTransferAmount("");
       setAmountToConfirm(0);
-
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to send money.");
-      // If it fails, close the confirm modal so the user can try again.
       setIsConfirmModalOpen(false);
     }
   };
@@ -414,24 +574,18 @@ const ChatPage = () => {
         { emoji },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      // The socket event "refetchMessages" will handle the UI update
     } catch (err) {
       console.error("Failed to add reaction", err);
       toast.error("Could not add reaction.");
     }
   };
 
-
-  // Improved Helper: Checks for 'system-payment' OR strict regex match for "EGP"
   const isPaymentMessage = (msg) => {
     if (msg.messageType === 'system-payment') return true;
-    // Regex looks for "EGP" followed by any whitespace and a digit (e.g., "EGP 50", "EGP50")
-    // The 'i' flag makes it case insensitive
-    const moneyRegex = /EGP\s*\d/i; 
+    const moneyRegex = /EGP\s*\d/i;
     return moneyRegex.test(msg.content);
   };
 
-  // Helper to extract amount number
   const getAmount = (content) => {
     const match = content.match(/EGP\s*(\d+(\.\d{1,2})?)/i);
     return match ? match[0].toUpperCase() : content;
@@ -454,59 +608,109 @@ const ChatPage = () => {
     }, {});
   };
 
+  // ✅ NEW: Handler for changing ticket status
+  const handleStatusChange = async (e) => {
+    const newStatus = e.target.value;
+    if (!isTicketMode || !ticketId || !newStatus) return;
+
+    try {
+      await axios.put(
+        `http://localhost:3000/api/tickets/${ticketId}/status`,
+        { status: newStatus },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      toast.success(`Ticket status updated to "${newStatus}"`);
+      // Refetch details to update the header and get the new system message
+      fetchOtherUserDetails();
+    } catch (err) {
+      console.error("Failed to update status", err);
+      toast.error(err.response?.data?.message || "Failed to update status.");
+    }
+  };
+
   return (
     <>
       <Header />
+      {/* Only show Huksha Widget for normal chats */}
+      {!isTicketMode && <HukshaWidget onInsert={(text) => setNewMessage(text)} />}
+      
       <div className="chat-page-container">
         <div className="chat-header">
           <button onClick={() => navigate(-1)} className="back-button">
             <ArrowLeft size={20} />
           </button>
+          
+          {/* Ticket Icon */}
+          {isTicketMode && (
+             <div style={{ marginRight: '10px', display: 'flex', alignItems: 'center' }}>
+                <Ticket size={24} weight="fill" color="#eab308" />
+             </div>
+          )}
+
           <h3>
-            Chat with{" "}
+            {isTicketMode ? "Ticket: " : "Chat with "}
             {otherUser
               ? `${otherUser.firstName || ""} ${otherUser.lastName || ""}`.trim() || "User"
-              : "Loading..."}
+              : "Loading..."
+            }
           </h3>
+
+          {/* ✅ NEW: Status Dropdown for Staff in Ticket Mode */}
+          {isTicketMode && ['admin', 'events_office'].includes(currentUser.role) && otherUser && (
+            <div className="ticket-status-changer">
+              <select
+                value={otherUser.status}
+                onChange={handleStatusChange}
+                className={`status-select status-${otherUser.status}`}
+              >
+                <option value="open">Open</option>
+                <option value="in-progress">In Progress</option>
+                <option value="resolved">Resolved</option>
+                <option value="closed">Closed</option>
+              </select>
+            </div>
+          )}
         </div>
+
         <div className="chat-messages" ref={chatContainerRef}>
+          
           {loading && <p>Loading messages...</p>}
           {error && <p className="chat-error">{error}</p>}
+          
+          
           {!loading &&
             messages.map((msg) => {
+              // ✅ UPDATED: Handle both Object (Ticket) and String (Chat) sender formats
+              const senderId = msg.sender?._id || msg.sender;
+              const isMe = senderId === currentUser._id;
+              
               const isPayment = isPaymentMessage(msg);
-              const isMe = msg.sender === currentUser._id;
               const isEventShare = msg.messageType === 'event-share';
               const isImage = msg.messageType === 'image';
+              const isSystemMessage = msg.messageType === 'system';
               const isFile = msg.messageType === 'file';
               const groupedReactions = groupReactions(msg.reactions);
 
-              // Check for event share FIRST
               if (isEventShare) {
                 const eventId = msg.content;
                 return (
-                  <div key={msg._id} className={`message-container ${isMe ? "sent" : "received"}`}><ChatEventCard eventId={eventId} token={token} /></div>
-                )
+                  <div key={msg._id} className={`message-container ${isMe ? "sent" : "received"}`}>
+                    <ChatEventCard eventId={eventId} token={token} />
+                  </div>
+                );
               }
 
               if (isPayment) {
                 return (
-                  <div 
-                    key={msg._id} 
-                    className={`payment-wrapper ${isMe ? "right" : "left"}`}
-                  >
+                  <div key={msg._id} className={`payment-wrapper ${isMe ? "right" : "left"}`}>
                     <div className="hexa-pay-card">
                       <div className="hexa-pay-brand">
                         <Money size={20} weight="fill" style={{ marginRight: '6px' }} />
                         HEXA PAY
                       </div>
                       <div className="hexa-pay-content">
-                        <span className="pay-label">
-                          {isMe ? 'Transfer Sent' : 'Funds Received'}
-                        </span>
-                        <span className="pay-amount">
-                          {getAmount(msg.content)}
-                        </span>
+                        <span className="pay-label">{isMe ? 'Transfer Sent' : 'Funds Received'}</span>
+                        <span className="pay-amount">{getAmount(msg.content)}</span>
                       </div>
                       <div className="hexa-pay-footer">
                         <CheckCircle size={16} weight="fill" />
@@ -517,30 +721,37 @@ const ChatPage = () => {
                 );
               }
 
-              // --- RENDER STANDARD MESSAGE ---
+              // --- SYSTEM MESSAGE ---
+              if (isSystemMessage) {
+                return (
+                  <div key={msg._id} className="system-message-container">
+                    <div className="system-message-bubble">
+                      <p>{msg.content}</p>
+                    </div>
+                  </div>
+                );
+              }
+              // --- STANDARD MESSAGE ---
               return (
-                <div
-                  key={msg._id}
-                  className={`message-container ${isMe ? "sent" : "received"}`}
-                >
+                <div key={msg._id} className={`message-container ${isMe ? "sent" : "received"}`}>
+                  
+                  {/* Show Sender Name in Tickets (if not me) */}
+                  {!isMe && isTicketMode && msg.sender?.firstName && (
+                     <small style={{display:'block', fontSize:'0.7rem', opacity:0.7, marginBottom:'2px', marginLeft:'4px'}}>
+                        {msg.sender.firstName} ({msg.sender.role})
+                     </small>
+                  )}
+
                   {editingMessage?._id === msg._id ? (
                     <form className="edit-message-form" onSubmit={handleEditMessage} onClick={(e) => e.stopPropagation()}>
                       <div className="message-bubble">
-                        {/* This part is now technically unreachable for images but kept for safety */}
-                        {isImage && (
-                          <img src={msg.file.url} alt={msg.file.originalName} className="chat-image" />
-                        )}
                         <div className="edit-input-wrapper">
                           <input
                             type="text"
                             value={editingMessage.content}
-                            onChange={(e) =>
-                              setEditingMessage({ ...editingMessage, content: e.target.value })
-                            }
+                            onChange={(e) => setEditingMessage({ ...editingMessage, content: e.target.value })}
                             autoFocus
-                            onKeyDown={(e) => {
-                              if (e.key === 'Escape') setEditingMessage(null);
-                            }}
+                            onKeyDown={(e) => { if (e.key === 'Escape') setEditingMessage(null); }}
                           />
                           <div className="edit-actions">
                             <button type="button" onClick={() => setEditingMessage(null)}>Cancel</button>
@@ -550,10 +761,9 @@ const ChatPage = () => {
                       </div>
                     </form>
                   ) : (
-                    <div className="message-bubble" onClick={(e) => {
-                      if (activeMenu) e.stopPropagation(); }}>
+                    <div className="message-bubble" onClick={(e) => { if (activeMenu) e.stopPropagation(); }}>
                       {msg.isDeleted ? (
-                        <p>{msg.content}</p> // Render only the "deleted" message
+                        <p style={{fontStyle: 'italic', opacity: 0.6}}>{msg.content}</p>
                       ) : isImage ? (
                         <>
                           <a href={msg.file.url} target="_blank" rel="noopener noreferrer">
@@ -563,12 +773,7 @@ const ChatPage = () => {
                         </>
                       ) : isFile ? (
                         <>
-                          <a 
-                            href={msg.file.url} 
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                            className="file-link"
-                          >
+                          <a href={msg.file.url} target="_blank" rel="noopener noreferrer" className="file-link">
                             <div className="file-preview">
                               <span className="file-icon">📄</span>
                               <span className="file-name">{msg.file.originalName}</span>
@@ -579,9 +784,8 @@ const ChatPage = () => {
                       ) : (
                         <p>{msg.content}</p>
                       )}
-                      {msg.isEdited && !msg.isDeleted && (
-                        <span className="edited-indicator">(edited)</span>
-                      )}
+                      
+                      {msg.isEdited && !msg.isDeleted && <span className="edited-indicator">(edited)</span>}
                     </div>
                   )}
 
@@ -602,29 +806,18 @@ const ChatPage = () => {
                     </div>
                   )}
 
-                  {/* Menu only for Standard Messages and not deleted */}
-                  {isMe && !msg.isDeleted && (
+                  {/* Menu: Only for Me, Standard Messages, Not Deleted, and NOT Ticket Mode (Optional) */}
+                  {isMe && !msg.isDeleted && !isTicketMode && (
                     <div className="message-actions">
-                      <button
-                        onClick={(e) => handleMenuClick(msg._id, e)}
-                        className="message-menu-button"
-                      >
+                      <button onClick={(e) => handleMenuClick(msg._id, e)} className="message-menu-button">
                         <DotsThree size={20} />
                       </button>
                       {activeMenu === msg._id && (
-                        <div 
-                          className="message-menu"
-                          style={{ top: menuPosition.top, left: menuPosition.left }}
-                        >
-                          {/* --- Conditionally render Edit button --- */}
+                        <div className="message-menu" style={{ top: menuPosition.top, left: menuPosition.left }}>
                           {!isImage && !isFile && (
-                            <button onClick={() => handleBeginEdit(msg)} >
-                              <Pencil size={16} /> Edit
-                            </button>
+                            <button onClick={() => handleBeginEdit(msg)}><Pencil size={16} /> Edit</button>
                           )}
-                          <button onClick={() => handleInitiateDelete(msg._id)}>
-                            <Trash size={16} /> Delete
-                          </button>
+                          <button onClick={() => handleInitiateDelete(msg._id)}><Trash size={16} /> Delete</button>
                         </div>
                       )}
                     </div>
@@ -632,6 +825,7 @@ const ChatPage = () => {
                 </div>
               );
             })}
+          
           {isOtherUserTyping && (
             <div className="typing-indicator-container">
               <div className="typing-indicator"></div>
@@ -639,54 +833,63 @@ const ChatPage = () => {
           )}
           <div ref={messagesEndRef} />
         </div>
+
         {!editingMessage && (
           <form className={`chat-input-form ${isUploading ? 'uploading' : ''}`} onSubmit={handleSendMessage}>
             {isUploading && <div className="upload-spinner"></div>}
-            <label htmlFor="file-upload" className={`attachment-button ${isUploading ? 'disabled' : ''}`}>
-              <Paperclip size={22} />
-            </label>
-            <input
-              id="file-upload"
-              disabled={isUploading}
-              type="file"
-              onChange={handleFileChange}
-            />
+            
+            {/* File Upload - HIDDEN IN TICKET MODE */}
+            {!isTicketMode && (
+                <>
+                    <label htmlFor="file-upload" className={`attachment-button ${isUploading ? 'disabled' : ''}`}>
+                      <Paperclip size={22} />
+                    </label>
+                    <input
+                      id="file-upload"
+                      disabled={isUploading}
+                      type="file"
+                      onChange={handleFileChange}
+                    />
+                </>
+            )}
+
             <input
               type="text"
               value={newMessage}
               disabled={isUploading}
               onChange={(e) => {
                 setNewMessage(e.target.value);
-                if (!socket) return;
-
-                // Emit "typing" event
+                if (!socket || isTicketMode) return;
                 socket.emit('typing', { receiverId: otherUserId });
-
-                // Set a timeout to emit "stop-typing" after a delay
                 const typingTimeout = setTimeout(() => {
                   socket.emit('stop-typing', { receiverId: otherUserId });
-                }, 2000); // 2 seconds delay
-
+                }, 2000);
                 return () => clearTimeout(typingTimeout);
               }}
-              placeholder="Type a message..."
+              placeholder={isTicketMode ? "Reply to ticket..." : "Type a message..."}
               className="chat-input"
             />
+            
             <button type="submit" className="send-button" disabled={(!newMessage.trim() && !fileToSend) || isUploading}>
               <PaperPlaneRight size={20} weight="fill" />
             </button>
-            <button
-              type="button"
-              disabled={isUploading}
-              className="money-button"
-              onClick={() => setIsMoneyModalOpen(true)}
-            >
-              <Money size={22} />
-            </button>
+            
+            {/* Money Button - HIDDEN IN TICKET MODE */}
+            {!isTicketMode && (
+                <button
+                  type="button"
+                  disabled={isUploading}
+                  className="money-button"
+                  onClick={() => setIsMoneyModalOpen(true)}
+                >
+                  <Money size={22} />
+                </button>
+            )}
           </form>
         )}
       </div>
-      {/* Send Money Modal */}
+
+      {/* --- MODALS (Keep existing logic) --- */}
       {isMoneyModalOpen && (
         <div className="money-modal-overlay" onClick={() => setIsMoneyModalOpen(false)}>
           <div className="money-modal-content" onClick={(e) => e.stopPropagation()}>
@@ -708,16 +911,11 @@ const ChatPage = () => {
         </div>
       )}
 
-      {/* Confirmation Modal */}
       {isConfirmModalOpen && (
         <div className="money-modal-overlay" onClick={() => setIsConfirmModalOpen(false)}>
           <div className="money-modal-content" onClick={(e) => e.stopPropagation()}>
             <h3>Confirm Transfer</h3>
-            <p>
-              Are you sure you want to send{" "}
-              <strong>EGP {amountToConfirm.toFixed(2)}</strong> to{" "}
-              {otherUser?.firstName || "this user"}?
-            </p>
+            <p>Are you sure you want to send <strong>EGP {amountToConfirm.toFixed(2)}</strong>?</p>
             <div className="confirmation-buttons">
               <button className="cancel" onClick={() => setIsConfirmModalOpen(false)}>Cancel</button>
               <button className="confirm" onClick={executeTransfer}>Confirm</button>
@@ -726,14 +924,11 @@ const ChatPage = () => {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
       {isDeleteConfirmOpen && (
         <div className="money-modal-overlay" onClick={() => setIsDeleteConfirmOpen(false)}>
           <div className="money-modal-content" onClick={(e) => e.stopPropagation()}>
             <h3>Delete Message</h3>
-            <p>
-              Are you sure you want to permanently delete this message? This action cannot be undone.
-            </p>
+            <p>Permanently delete this message?</p>
             <div className="confirmation-buttons">
               <button className="cancel" onClick={() => setIsDeleteConfirmOpen(false)}>Cancel</button>
               <button className="confirm" onClick={executeDelete}>Confirm Delete</button>

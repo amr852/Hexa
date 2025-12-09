@@ -1,4 +1,5 @@
 import asyncHandler from "express-async-handler";
+import mongoose from 'mongoose';
 import Conversation from "../models/Conversation.js";
 import Message from "../models/Message.js";
 import Wallet from "../models/Wallet.js";
@@ -6,6 +7,8 @@ import Transaction from "../models/Transaction.js";
 import User from "../models/User.js";
 import { getIo, getReceiverSocketId } from "../socket.js";
 import cloudinary from "../config/cloudinary.js";
+import bcrypt from "bcryptjs"; // Import bcryptjs
+import { getHukshaResponse } from './hukshaController.js'; // Import the bot's response logic
 import { transferFunds as transferFundsFromWallet } from "./walletController.js";
 import https from "https";
 
@@ -18,6 +21,7 @@ export const sendMessage = asyncHandler(async (req, res, next) => {
   let { content } = req.body;
   const { receiverId } = req.params;
   const senderId = req.user._id;
+  const isHukshaChat = receiverId === 'huksha-bot';
 
   // If a file is uploaded, content is not required
   if (!content && !req.file) {
@@ -25,25 +29,55 @@ export const sendMessage = asyncHandler(async (req, res, next) => {
     throw new Error("Message content or a file is required.");
   }
 
-  const receiver = await User.findById(receiverId);
+  // Resolve virtual ids (e.g. 'huksha-bot') to a real user id when possible.
+  let targetReceiverId = receiverId;
+  if (isHukshaChat) {
+    // Try to resolve to the persistent Huksha user. If it doesn't exist,
+    // attempt to create it (this mirrors the logic used in getConversations
+    // so the bot becomes available on first use).
+    let hukshaUser = await User.findOne({ email: 'huksha@system' });
+    const randomPassword = Math.random().toString(36).slice(2);
+    const hashedPassword = await bcrypt.hash(randomPassword, 10); // Hash the password
+    if (!hukshaUser) {
+      try {
+        hukshaUser = await User.create({
+          firstName: 'Huksha',
+          lastName: '',
+          email: 'huksha@system',
+          passwordHash: hashedPassword, // Use passwordHash
+          role: 'system',
+        });
+      } catch (err) {
+        console.error('Failed to create Huksha user on-demand:', err.message || err);
+        res.status(500);
+        throw new Error('Huksha is not available right now.');
+      }
+    }
+
+    if (hukshaUser) {
+      targetReceiverId = hukshaUser._id;
+    }
+  }
+
+  const receiver = await User.findById(targetReceiverId);
   if (!receiver) {
     res.status(404);
     throw new Error("Receiver not found.");
   }
 
   let conversation = await Conversation.findOne({
-    participants: { $all: [senderId, receiverId] },
+    participants: { $all: [senderId, receiver._id] },
   });
 
   if (!conversation) {
     conversation = await Conversation.create({
-      participants: [senderId, receiverId],
+      participants: [senderId, receiver._id],
     });
   }
 
   const messageData = {
     sender: senderId,
-    receiver: receiverId,
+    receiver: receiver._id,
     content: content || '', // Content can be empty if it's a file message
     messageType: 'text',
   };
@@ -80,19 +114,37 @@ export const sendMessage = asyncHandler(async (req, res, next) => {
     conversation.lastMessage = newMessage._id; // Update last message
     await Promise.all([conversation.save(), newMessage.save()]);
 
-    // --- Real-time functionality with Socket.IO ---
-    // Emit the message to both the sender and the receiver
-    const receiverSocketId = getReceiverSocketId(receiverId);
-    const senderSocketId = getReceiverSocketId(senderId);
+    // ✅ Populate sender details for the new message before emitting
+    const populatedMessage = await Message.findById(newMessage._id).populate("sender", "firstName lastName _id").lean();
+ 
+    // --- HUKSHA BOT RESPONSE LOGIC ---
+    if (isHukshaChat) {
+      const botAnswer = getHukshaResponse(newMessage.content);
+      const botMessage = new Message({
+        sender: targetReceiverId,
+        receiver: senderId,
+        content: botAnswer,
+        messageType: 'text',
+      });
 
+      // The bot's response doesn't need to be emitted via socket,
+      // as the frontend handles it optimistically.
+ 
+      conversation.messages.push(botMessage._id);
+      conversation.lastMessage = botMessage._id;
+      await Promise.all([conversation.save(), botMessage.save()]);
+    }
+    // --- END HUKSHA BOT RESPONSE LOGIC ---
+ 
+    // ✅ REAL-TIME FIX: Emit the new message directly to both sender and receiver.
+    // This is more efficient than telling them to refetch the entire conversation.
+    const receiverSocketId = getReceiverSocketId(populatedMessage.receiver.toString());
     if (receiverSocketId) {
-      getIo().to(receiverSocketId).emit("refetchMessages");
+      getIo().to(receiverSocketId).emit("newMessage", populatedMessage);
     }
-    if (senderSocketId) {
-      getIo().to(senderSocketId).emit("refetchMessages");
-    }
-
-    res.status(201).json(newMessage);
+ 
+    // Return the populated message so the sender's optimistic update can be replaced with the real data.
+    res.status(201).json(populatedMessage);
   } else {
     res.status(400);
     throw new Error("Failed to create message.");
@@ -123,9 +175,35 @@ export const getMessages = asyncHandler(async (req, res) => {
   const { otherUserId } = req.params;
   const senderId = req.user._id;
 
+  // If the provided otherUserId isn't a valid ObjectId (for example
+  // the client used a virtual id like 'huksha-bot'), try to resolve
+  // it to the persistent Huksha user (email: 'huksha@system'). If we
+  // can't resolve, return a friendly welcome message so the client
+  // doesn't receive a server error (this avoids Mongoose CastError).
+  let targetUserId = otherUserId;
+  if (!mongoose.Types.ObjectId.isValid(otherUserId)) {
+    // Attempt to resolve the system bot user
+    const hukshaUser = await User.findOne({ email: 'huksha@system' });
+    if (hukshaUser) {
+      targetUserId = hukshaUser._id;
+    } else {
+      // If the bot user cannot be found, return a fallback welcome message
+      const welcome = {
+        _id: 'huksha-welcome',
+        sender: null,
+        receiver: senderId,
+        content:
+          "Welcome to Hexa! I'm Huksha — your assistant. Ask me about password reset, file uploads, payments, events, or how to use the system.",
+        messageType: 'text',
+        createdAt: new Date(),
+      };
+      return res.status(200).json([welcome]);
+    }
+  }
+
   // Find the conversation
   const conversation = await Conversation.findOne({
-    participants: { $all: [senderId, otherUserId] },
+    participants: { $all: [senderId, targetUserId] },
   }).populate("messages");
 
   if (!conversation) {
@@ -152,6 +230,45 @@ export const getMessages = asyncHandler(async (req, res) => {
  */
 export const getConversations = asyncHandler(async (req, res) => {
   const userId = req.user._id;
+
+  // Ensure a persistent Huksha bot user exists so every user has a conversation with the helper.
+  // We use a reserved email 'huksha@system' for the bot.
+  let hukshaUser = await User.findOne({ email: 'huksha@system' });
+  const randomPassword = Math.random().toString(36).slice(2);
+  const hashedPassword = await bcrypt.hash(randomPassword, 10); // Hash the password
+  if (!hukshaUser) {
+    try {
+      hukshaUser = await User.create({
+        firstName: 'Huksha',
+        lastName: '',
+        email: 'huksha@system',
+        passwordHash: hashedPassword, // Use passwordHash
+        role: 'system',
+      });
+    } catch (err) {
+      // If creation fails (e.g., due to validations), ignore and continue — bot will be virtual.
+      console.error('Failed to create Huksha user:', err.message || err);
+    }
+  }
+
+  // If huksha exists, make sure there's a conversation between current user and Huksha
+  if (hukshaUser) {
+    const existing = await Conversation.findOne({ participants: { $all: [userId, hukshaUser._id] } });
+    if (!existing) {
+      // create a welcome system message from Huksha
+      const welcomeText = 'Welcome to Hexa! I\'m Huksha — your assistant. Ask me about password reset, file uploads, payments, events, or how to use the system.';
+      const welcomeMessage = new Message({
+        sender: hukshaUser._id,
+        receiver: userId,
+        content: welcomeText,
+        messageType: 'text',
+      });
+      await welcomeMessage.save();
+
+      const convo = new Conversation({ participants: [userId, hukshaUser._id], messages: [welcomeMessage._id], lastMessage: welcomeMessage._id });
+      await convo.save();
+    }
+  }
 
   let conversations = await Conversation.find({ participants: userId })
     .populate({
@@ -219,12 +336,13 @@ export const deleteMessage = asyncHandler(async (req, res) => {
   message.messageType = 'text'; // Reset message type to text
   await message.save();
 
-  // Notify clients to refetch
+  // ✅ REAL-TIME FIX: Emit the updated message directly
   const receiverSocketId = getReceiverSocketId(message.receiver.toString());
   const senderSocketId = getReceiverSocketId(message.sender.toString());
+  const updatedMessage = await Message.findById(messageId).populate("sender", "firstName lastName _id").lean();
 
-  if (receiverSocketId) getIo().to(receiverSocketId).emit("refetchMessages");
-  if (senderSocketId) getIo().to(senderSocketId).emit("refetchMessages");
+  if (receiverSocketId) getIo().to(receiverSocketId).emit("message-updated", updatedMessage);
+  if (senderSocketId) getIo().to(senderSocketId).emit("message-updated", updatedMessage);
 
   res.status(200).json({ message: "Message deleted successfully." });
 });
@@ -248,12 +366,15 @@ export const editMessage = asyncHandler(async (req, res) => {
   message.isEdited = true;
   await message.save();
 
+  // ✅ REAL-TIME FIX: Emit the updated message directly
   const receiverSocketId = getReceiverSocketId(message.receiver.toString());
   const senderSocketId = getReceiverSocketId(message.sender.toString());
-  if (receiverSocketId) getIo().to(receiverSocketId).emit("refetchMessages");
-  if (senderSocketId) getIo().to(senderSocketId).emit("refetchMessages");
+  const updatedMessage = await Message.findById(messageId).populate("sender", "firstName lastName _id").lean();
 
-  res.status(200).json(message);
+  if (receiverSocketId) getIo().to(receiverSocketId).emit("message-updated", updatedMessage);
+  if (senderSocketId) getIo().to(senderSocketId).emit("message-updated", updatedMessage);
+
+  res.status(200).json(updatedMessage);
 });
 
 /**

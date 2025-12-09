@@ -220,6 +220,7 @@ function App() {
         {/* --------------------- CHAT ROUTE --------------------- */}
         <Route path="/chat/:userId" element={<GucMemberRoute><Header/><ChatPage /></GucMemberRoute>} />
         <Route path="/conversations" element={<GucMemberRoute><Header/><ConversationsPage /></GucMemberRoute>} />
+        <Route path="/ticket-chat/:ticketId" element={<ChatPage />} />
 
       </Routes>
       </SocketProvider>

@@ -208,3 +208,88 @@
   color: #ccd6f6; /* --light-text */
   margin-bottom: 5px;
 }
+/* --- TABS --- */
+.convo-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin: 10px 0 20px;
+}
+
+.convo-tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: 1px solid rgba(100, 255, 218, 0.2);
+  color: #a8b2d1;
+  padding: 8px 24px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  transition: all 0.3s ease;
+}
+
+.convo-tab-btn:hover {
+  background: rgba(100, 255, 218, 0.05);
+  color: #64ffda;
+}
+
+.convo-tab-btn.active {
+  background: rgba(100, 255, 218, 0.1);
+  border-color: #64ffda;
+  color: #64ffda;
+  font-weight: 600;
+  box-shadow: 0 0 10px rgba(100, 255, 218, 0.1);
+}
+
+/* --- TICKET STYLES --- */
+.ticket-item {
+  cursor: default; /* Tickets aren't clickable links yet unless you build a details page */
+}
+
+.ticket-icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  margin-right: 15px;
+  flex-shrink: 0;
+}
+
+/* Priority Colors for Icon Background */
+.ticket-icon-wrapper.priority-low { background-color: rgba(100, 255, 218, 0.1); color: #64ffda; }
+.ticket-icon-wrapper.priority-medium { background-color: rgba(255, 206, 86, 0.1); color: #ffce56; }
+.ticket-icon-wrapper.priority-high { background-color: rgba(255, 99, 132, 0.1); color: #ff6384; }
+
+.ticket-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.ticket-status {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
+  letter-spacing: 0.5px;
+}
+
+.status-open { background-color: rgba(100, 255, 218, 0.1); color: #64ffda; border: 1px solid rgba(100, 255, 218, 0.3); }
+.status-closed { background-color: rgba(168, 178, 209, 0.1); color: #a8b2d1; border: 1px solid rgba(168, 178, 209, 0.3); }
+.status-in-progress { background-color: rgba(255, 206, 86, 0.1); color: #ffce56; border: 1px solid rgba(255, 206, 86, 0.3); }
+
+.ticket-owner {
+  color: #ccd6f6;
+  font-weight: 600;
+}
+
+.loading-text {
+  text-align: center;
+  color: #a8b2d1;
+  padding: 20px;
+}

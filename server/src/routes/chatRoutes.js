@@ -13,12 +13,15 @@ import {
   downloadFile,
 } from "../controllers/chatController.js";
 import upload from "../middleware/upload.js";
+import { hukshaRespond } from "../controllers/hukshaController.js";
 
 const router = express.Router();
 
 // @route   /api/chat
 
 router.post("/send/:receiverId", authMiddleware, upload.single('chatFile'), sendMessage);
+// Huksha helper endpoint
+router.post('/huksha', authMiddleware, hukshaRespond);
 router.get("/download/:publicId", authMiddleware, downloadFile);
 router.get("/messages/:otherUserId", authMiddleware, getMessages);
 router.get("/conversations", authMiddleware, getConversations);
