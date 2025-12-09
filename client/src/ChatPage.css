@@ -216,6 +216,12 @@
   color: #64ffda;
 }
 
+/* --- FIX for sent file links --- */
+.message-container.sent .file-link,
+.message-container.sent .file-name {
+  color: #0a192f; /* Use dark text color on the light bubble */
+}
+
 .chat-file-link {
   display: flex;
   align-items: center;

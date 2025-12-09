@@ -92,6 +92,10 @@ const ChatPage = () => {
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [amountToConfirm, setAmountToConfirm] = useState(0);
 
+  // --- New state for the delete confirmation modal ---
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [messageToDelete, setMessageToDelete] = useState(null);
+
   const [fileToSend, setFileToSend] = useState(null);
   const [isOtherUserTyping, setIsOtherUserTyping] = useState(false);
   const [isUploading, setIsUploading] = useState(false); // State for upload in progress
@@ -270,13 +274,6 @@ const ChatPage = () => {
         toast.error("File is too large. Maximum size is 10MB.");
         return;
       }
-      // NEW: Check if the file is an image
-      const isImage = file.type.startsWith('image/');
-      
-      if (!isImage) {
-        toast.error("Only image files are allowed.");
-        return;
-      }
       setFileToSend(file);
       // Optionally set the input text to the filename
       if (!newMessage) {
@@ -285,19 +282,26 @@ const ChatPage = () => {
     }
   };
 
-  const handleDeleteMessage = async (messageId) => {
-    if (!window.confirm("Are you sure you want to delete this message?")) return;
+  const handleInitiateDelete = (messageId) => {
+    setMessageToDelete(messageId);
+    setIsDeleteConfirmOpen(true);
+    setActiveMenu(null); // Close the three-dots menu
+  };
 
+  const executeDelete = async () => {
+    if (!messageToDelete) return;
     try {
-      await axios.delete(`http://localhost:3000/api/chat/${messageId}`, {
+      await axios.delete(`http://localhost:3000/api/chat/${messageToDelete}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       toast.success("Message deleted.");
-      setActiveMenu(null);
-      fetchMessages();
+      // The socket event will trigger a refetch, no need to call fetchMessages()
     } catch (err) {
       console.error("Failed to delete message", err);
       toast.error(err.response?.data?.message || "Failed to delete message.");
+    } finally {
+      setIsDeleteConfirmOpen(false);
+      setMessageToDelete(null);
     }
   };
 
@@ -561,8 +565,8 @@ const ChatPage = () => {
                         <>
                           <a 
                             href={msg.file.url} 
-                            download={msg.file.originalName}
-                            rel="noopener noreferrer" 
+                            target="_blank" 
+                            rel="noopener noreferrer"
                             className="file-link"
                           >
                             <div className="file-preview">
@@ -613,12 +617,12 @@ const ChatPage = () => {
                           style={{ top: menuPosition.top, left: menuPosition.left }}
                         >
                           {/* --- Conditionally render Edit button --- */}
-                          {!isImage && (
-                            <button onClick={() => handleBeginEdit(msg)}>
+                          {!isImage && !isFile && (
+                            <button onClick={() => handleBeginEdit(msg)} >
                               <Pencil size={16} /> Edit
                             </button>
                           )}
-                          <button onClick={() => handleDeleteMessage(msg._id)}>
+                          <button onClick={() => handleInitiateDelete(msg._id)}>
                             <Trash size={16} /> Delete
                           </button>
                         </div>
@@ -646,7 +650,6 @@ const ChatPage = () => {
               disabled={isUploading}
               type="file"
               onChange={handleFileChange}
-              accept="image/*"
             />
             <input
               type="text"
@@ -718,6 +721,22 @@ const ChatPage = () => {
             <div className="confirmation-buttons">
               <button className="cancel" onClick={() => setIsConfirmModalOpen(false)}>Cancel</button>
               <button className="confirm" onClick={executeTransfer}>Confirm</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {isDeleteConfirmOpen && (
+        <div className="money-modal-overlay" onClick={() => setIsDeleteConfirmOpen(false)}>
+          <div className="money-modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3>Delete Message</h3>
+            <p>
+              Are you sure you want to permanently delete this message? This action cannot be undone.
+            </p>
+            <div className="confirmation-buttons">
+              <button className="cancel" onClick={() => setIsDeleteConfirmOpen(false)}>Cancel</button>
+              <button className="confirm" onClick={executeDelete}>Confirm Delete</button>
             </div>
           </div>
         </div>

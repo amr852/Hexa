@@ -51,27 +51,25 @@ export const sendMessage = asyncHandler(async (req, res, next) => {
   // Handle file upload if a file is present
   if (req.file) {
     // Check if the uploaded file is an image
-    const isImage = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(req.file.mimetype);
-    
-    if (!isImage) {
-      res.status(400);
-      throw new Error("Only image files are allowed.");
-    }
+    const isImage = req.file.mimetype.startsWith('image/');
 
     const fileBase64 = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
+    
     const uploadResult = await cloudinary.uploader.upload(fileBase64, {
       folder: "chat_files",
-      resource_type: 'image',
+      resource_type: 'auto', // Let Cloudinary detect the best resource type
+      use_filename: true,    // Use the original filename for the URL
+      unique_filename: false,// Don't append random characters to the filename
+      overwrite: true,
     });
 
     messageData.file = {
-      url: uploadResult.secure_url,
+      url: uploadResult.secure_url, // Use the secure_url directly from the result
       originalName: req.file.originalname,
-      mimeType: req.file.mimetype,
       publicId: uploadResult.public_id,
     };
 
-    messageData.messageType = 'image';
+    messageData.messageType = isImage ? 'image' : 'file';
     if (!content) messageData.content = req.file.originalname; // Use filename as content if text is empty
   }
 
