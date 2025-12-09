@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
 const messageSchema = new mongoose.Schema({
+  // ✅ Add messageType to distinguish between user chat and system logs
   sender: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   content: { type: String, required: true },
   createdAt: { type: Date, default: Date.now }
@@ -21,7 +22,9 @@ const ticketSchema = new mongoose.Schema(
       enum: ['low', 'medium', 'high'],
       default: 'medium',
     },
-    // ✅ NEW: Store chat history here
+    // ✅ NEW: Field to track which staff member is handling the ticket
+    assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    // Store chat history here
     messages: [messageSchema] 
   },
   { timestamps: true }

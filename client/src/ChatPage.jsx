@@ -7,7 +7,6 @@ import "./ChatPage.css";
 import Header from "./components/Header";
 import { useSocket } from "./SocketContext";
 import { Link } from "react-router-dom";
-import HukshaWidget from "./components/HukshaWidget";
 
 const capitalize = (str) => str ? str.charAt(0).toUpperCase() + str.slice(1) : "";
 
@@ -69,6 +68,20 @@ const ChatEventCard = React.memo(({ eventId, token }) => {
     </Link>
   );
 });
+
+/**
+ * A simple parser to render text with **bold** markdown.
+ * It splits the text by the bold pattern and wraps the bolded parts in <strong> tags.
+ */
+const renderWithMarkdown = (text) => {
+  const parts = text.split(/(\*\*.*?\*\*)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={index}>{part.slice(2, -2)}</strong>;
+    }
+    return part;
+  });
+};
 
 const ChatPage = () => {
   // ✅ MODE DETECTION
@@ -378,12 +391,16 @@ const ChatPage = () => {
           sender: otherUserId, // 'huksha-bot'
           content: data.answer,
           createdAt: new Date().toISOString(),
+          // ✅ NEW: Attach the path to the message object for rendering
+          path: data.path || null, 
           reactions: [],
           isDeleted: false,
           messageType: 'text'
         };
 
         setMessages((prev) => [...prev, botMessage]);
+        // ✅ REMOVED: The automatic navigation logic is no longer needed.
+        // The button will handle navigation now.
 
       } catch (err) {
         console.error("Bot failed to respond", err);
@@ -631,8 +648,6 @@ const ChatPage = () => {
   return (
     <>
       <Header />
-      {/* Only show Huksha Widget for normal chats */}
-      {!isTicketMode && <HukshaWidget onInsert={(text) => setNewMessage(text)} />}
       
       <div className="chat-page-container">
         <div className="chat-header">
@@ -782,7 +797,18 @@ const ChatPage = () => {
                           {msg.content !== msg.file.originalName && <p>{msg.content}</p>}
                         </>
                       ) : (
-                        <p>{msg.content}</p>
+                        <>
+                          <p>{renderWithMarkdown(msg.content)}</p>
+                          {/* ✅ NEW: Render navigation button for Huksha Bot messages */}
+                          {msg.path && (
+                            <button 
+                              className="huksha-nav-button"
+                              onClick={() => msg.path === '/conversations/tickets' ? navigate('/conversations', { state: { defaultTab: 'tickets' } }) : navigate(msg.path)}
+                            >
+                              Go to Page →
+                            </button>
+                          )}
+                        </>
                       )}
                       
                       {msg.isEdited && !msg.isDeleted && <span className="edited-indicator">(edited)</span>}

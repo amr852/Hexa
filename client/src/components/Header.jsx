@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Bell, Wallet, Users, List, ChatCircleDots } from "phosphor-react";
+import { Bell, Wallet, Users, List, ChatCircleDots, Ticket } from "phosphor-react";
 import "./Header.css";
 import Sidebar from "./Sidebar";
 import WalletModal from "./WalletModal";
@@ -16,6 +16,7 @@ const Header = () => {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
+  const [ticketCount, setTicketCount] = useState(0); // ✅ NEW: State for ticket count
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
@@ -32,6 +33,7 @@ const Header = () => {
 
   const ALLOWED_ROLES_FOR_WALLET = ["student", "staff", "ta", "professor", "vendor"];
   const canHaveWallet = user && ALLOWED_ROLES_FOR_WALLET.includes(user.role);
+  const isStaffForTickets = user && ['admin', 'events_office'].includes(user.role); // ✅ NEW: Role check for tickets
 
   const fetchNotifications = useCallback(async () => {
     if (!token) return;
@@ -75,6 +77,19 @@ const Header = () => {
     }
   }, [token]);
 
+  // ✅ NEW: Fetch ticket count for staff
+  const fetchTicketCount = useCallback(async () => {
+    if (!token || !isStaffForTickets) return;
+    try {
+      const { data } = await axios.get("http://localhost:3000/api/tickets/count", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setTicketCount(data.count);
+    } catch (error) {
+      console.error("Failed to fetch ticket count:", error);
+    }
+  }, [token, isStaffForTickets]);
+
   useEffect(() => {
     fetchNotifications();
     const interval = setInterval(fetchNotifications, 60000);
@@ -84,7 +99,8 @@ const Header = () => {
   useEffect(() => {
     if (canHaveWallet) fetchBalance();
     fetchUnreadMessages(); // Fetch message count on initial load
-  }, [fetchBalance, canHaveWallet]);
+    if (isStaffForTickets) fetchTicketCount(); // Fetch ticket count on load
+  }, [fetchBalance, canHaveWallet, fetchUnreadMessages, fetchTicketCount, isStaffForTickets]);
 
   // Listen for socket events and dispatch a window event for global updates
   useEffect(() => {
@@ -103,9 +119,19 @@ const Header = () => {
 
   // Listen for new messages to update the unread count
   useEffect(() => {
-    if (socket) socket.on("refetchMessages", fetchUnreadMessages);
-    return () => { if (socket) socket.off("refetchMessages", fetchUnreadMessages) };
-  }, [canHaveWallet, fetchBalance, socket]);
+    if (!socket) return;
+
+    socket.on("refetchMessages", fetchUnreadMessages);
+    // ✅ NEW: Listen for ticket list updates to refresh the count
+    if (isStaffForTickets) {
+      socket.on("ticket-list-updated", fetchTicketCount);
+    }
+
+    return () => { 
+      socket.off("refetchMessages", fetchUnreadMessages);
+      if (isStaffForTickets) socket.off("ticket-list-updated", fetchTicketCount);
+    };
+  }, [socket, fetchUnreadMessages, fetchTicketCount, isStaffForTickets]);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -375,6 +401,24 @@ const Header = () => {
             </button>
           </div>
 
+          {/* ------------------------
+              Tickets button (Staff only)
+          ------------------------- */}
+          {isStaffForTickets && (
+            <div className="ticket-icon-container">
+              <button
+                className="pd-iconbtn"
+                onClick={() => navigate("/conversations", { state: { defaultTab: "tickets" } })} // Navigate and set default tab
+                aria-label="Open Tickets"
+                title="Support Tickets"
+              >
+                <Ticket size={22} weight="bold" />
+                {ticketCount > 0 && (
+                  <span className="notification-badge yellow-badge">{ticketCount}</span>
+                )}
+              </button>
+            </div>
+          )}
 
           {/* ------------------------
               Wallet button

@@ -1,14 +1,15 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { ChatCircleDots, Users, ArrowLeft, Ticket } from "phosphor-react"; 
+import { ChatCircleDots, Users, ArrowLeft, Ticket, Robot } from "phosphor-react"; 
 import Header from "../components/Header";
 import "./ConversationsPage.css";
 import { useSocket } from "../SocketContext";
 
 const ConversationsPage = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const token = localStorage.getItem("token");
   const { socket } = useSocket();
 
@@ -22,7 +23,7 @@ const ConversationsPage = () => {
     }
   }, []);
 
-  const [activeTab, setActiveTab] = useState('conversations'); 
+  const [activeTab, setActiveTab] = useState(state?.defaultTab || 'conversations'); 
   const [conversations, setConversations] = useState([]);
   const [tickets, setTickets] = useState([]); 
   const [loading, setLoading] = useState(true);
@@ -41,34 +42,19 @@ const ConversationsPage = () => {
         "http://localhost:3000/api/chat/conversations",
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      
-      let convos = data || [];
-      
-      // Add Huksha Bot logic
-      const hasHuksha = convos.some((c) =>
-        (c.participants || []).some(
-          (p) => p && (p.email === 'huksha@system' || p.firstName === 'Huksha')
-        )
-      );
+      // ✅ FIX: The backend now guarantees a Huksha conversation exists.
+      // ✅ NEW: Sort conversations to always pin Huksha Bot to the top.
+      const sortedData = (data || []).sort((a, b) => {
+        const isAHuksha = a.participants.some(p => p && p.email === 'huksha@system');
+        const isBHuksha = b.participants.some(p => p && p.email === 'huksha@system');
+        if (isAHuksha) return -1; // a (Huksha) comes first
+        if (isBHuksha) return 1;  // b (Huksha) comes first
+        // For other conversations, rely on backend sorting (by last update)
+        return 0;
+      });
 
-      if (!hasHuksha) {
-        const hukshaParticipant = { _id: 'huksha-bot', firstName: 'Huksha', lastName: '', email: 'huksha@system' };
-        const meParticipant = { 
-          _id: currentUser._id, 
-          firstName: currentUser.firstName || '', 
-          lastName: currentUser.lastName || '', 
-          email: currentUser.email || '' 
-        };
-        const welcomeText = 'Welcome to Hexa! I\'m Huksha — your assistant.';
-        const hukshaConvo = {
-          _id: 'huksha-convo',
-          participants: [hukshaParticipant, meParticipant],
-          lastMessage: { content: welcomeText, createdAt: new Date().toISOString(), messageType: 'text' },
-          unreadCount: 0,
-        };
-        convos = [hukshaConvo, ...convos];
-      }
-      setConversations(convos);
+      setConversations(sortedData);
+
     } catch (err) {
       console.error("Failed to fetch conversations", err);
       setError("Could not load conversations.");
@@ -126,13 +112,21 @@ const ConversationsPage = () => {
   }, [token, navigate, activeTab, fetchConversations, fetchTickets]);
 
   // --- Socket Listener ---
+  // ✅ MODIFIED: Listen for both chat and ticket list updates
   useEffect(() => {
-    if (socket && activeTab === 'conversations') {
-      const handleRefetch = () => fetchConversations();
-      socket.on("refetchMessages", handleRefetch);
-      return () => socket.off("refetchMessages", handleRefetch);
+    if (!socket) return;
+
+    const handleChatRefetch = () => activeTab === 'conversations' && fetchConversations();
+    const handleTicketRefetch = () => activeTab === 'tickets' && fetchTickets();
+
+    socket.on("refetchMessages", handleChatRefetch);
+    socket.on("ticket-list-updated", handleTicketRefetch); // Listen for assignment changes
+
+    return () => {
+      socket.off("refetchMessages", handleChatRefetch);
+      socket.off("ticket-list-updated", handleTicketRefetch);
     }
-  }, [socket, activeTab, fetchConversations]);
+  }, [socket, activeTab, fetchConversations, fetchTickets]);
 
   // --- Search Logic ---
   useEffect(() => {
@@ -168,6 +162,23 @@ const ConversationsPage = () => {
       return <span className="conversation-last-message event-share">Event Shared</span>;
     }
     return lastMessage.content;
+  };
+
+  // ✅ NEW: Handler for assigning a ticket
+  const handleAssignTicket = async (e, ticketId) => {
+    e.stopPropagation(); // Prevent navigating to the chat page
+    try {
+      await axios.put(
+        `http://localhost:3000/api/tickets/${ticketId}/assign`,
+        {}, // Empty body
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      toast.success("Ticket assigned to you!");
+      // The socket event will handle the UI update, but we can force it too
+      fetchTickets();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to assign ticket.");
+    }
   };
 
   const handleBackToDashboard = () => {
@@ -264,9 +275,13 @@ const ConversationsPage = () => {
                 const chatLink = isHuksha ? '/chat/huksha-bot' : `/chat/${otherUser._id}`;
 
                 return (
-                  <div key={convo._id} className="conversation-item" onClick={() => navigate(chatLink)}>
+                  <div key={convo._id} className={`conversation-item ${isHuksha ? 'huksha-bot-item' : ''}`} onClick={() => navigate(chatLink)}>
                     <div className="conversation-avatar">
-                      <Users size={24} weight="duotone" />
+                      {/* ✅ NEW: Use a unique icon for Huksha Bot */}
+                      {isHuksha 
+                        ? <Robot size={24} weight="fill" /> 
+                        : <Users size={24} weight="duotone" />
+                      }
                     </div>
                     <div className="conversation-details">
                       <h4 className="conversation-user-name">
@@ -322,14 +337,27 @@ const ConversationsPage = () => {
                           {['admin', 'events_office'].includes(currentUser.role) && ticket.user ? (
                             <span className="ticket-owner">From: {ticket.user.firstName} {ticket.user.lastName} • </span>
                           ) : null}
+                          {/* ✅ NEW: Show who the ticket is assigned to */}
+                          {ticket.assignedTo && ticket.assignedTo !== currentUser._id && (
+                            <span className="ticket-owner">Assigned to: {ticket.assignedTo.firstName} • </span>
+                          )}
                           {ticket.description}
                       </p>
-                   </div>
-                   <div className="conversation-timestamp">
-                      {new Date(ticket.createdAt).toLocaleDateString()}
-                   </div>
-                </div>
-              ))}
+                      {/* ✅ NEW: "Assign to me" button for staff */}
+                      {['admin', 'events_office'].includes(currentUser.role) && !ticket.assignedTo && (
+                        <button 
+                          className="assign-ticket-btn"
+                          onClick={(e) => handleAssignTicket(e, ticket._id)}
+                        >
+                          Assign to me
+                        </button>
+                      )}
+                    </div>
+                    <div className="conversation-timestamp">
+                       {new Date(ticket.createdAt).toLocaleDateString()}
+                    </div>
+                 </div>
+               ))}
             </>
           )}
         </div>

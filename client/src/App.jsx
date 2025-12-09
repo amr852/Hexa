@@ -77,6 +77,7 @@ import PollManagement from "./Pages/Poll/PollManagement.jsx"; // Events Office o
 // Chat Page
 import ChatPage from "./ChatPage.jsx";
 import ConversationsPage from "./Pages/ConversationsPage.jsx";
+import HukshaButton from "./components/HukshaButton.jsx"; // ✅ Import the new button
 
 // Components
 import Header from "./components/Header.jsx";
@@ -108,6 +109,7 @@ function App() {
     <>
       <ToastContainer position="top-right" autoClose={3000} theme="colored" />
       <SocketProvider>
+      <HukshaButton /> {/* ✅ Add the global button here */}
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<Navigate to="/login" />} />

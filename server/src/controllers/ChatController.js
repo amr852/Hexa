@@ -187,13 +187,11 @@ export const getMessages = asyncHandler(async (req, res) => {
     if (hukshaUser) {
       targetUserId = hukshaUser._id;
     } else {
-      // If the bot user cannot be found, return a fallback welcome message
       const welcome = {
         _id: 'huksha-welcome',
         sender: null,
         receiver: senderId,
-        content:
-          "Welcome to Hexa! I'm Huksha — your assistant. Ask me about password reset, file uploads, payments, events, or how to use the system.",
+        content: "Hello! I'm Huksha. I can help you **navigate the portal**, **answer questions** about events and payments, or **create support tickets** for you. Just ask! For a full list of my abilities, type 'help'.",
         messageType: 'text',
         createdAt: new Date(),
       };
@@ -256,7 +254,7 @@ export const getConversations = asyncHandler(async (req, res) => {
     const existing = await Conversation.findOne({ participants: { $all: [userId, hukshaUser._id] } });
     if (!existing) {
       // create a welcome system message from Huksha
-      const welcomeText = 'Welcome to Hexa! I\'m Huksha — your assistant. Ask me about password reset, file uploads, payments, events, or how to use the system.';
+      const welcomeText = "Hello! I'm Huksha. I can help you **navigate the portal**, **answer questions** about events and payments, or **create support tickets** for you. Just ask! For a full list of my abilities, type 'help'.";
       const welcomeMessage = new Message({
         sender: hukshaUser._id,
         receiver: userId,

@@ -1,0 +1,95 @@
+/* ✅ NEW: Container to position the button and tooltip */
+.huksha-fab-container {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    z-index: 999;
+}
+
+.huksha-fab {
+    position: relative; /* Needed for the ::after pseudo-element */
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(45deg, #64ffda, #38bdf8);
+    color: #0a192f;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 25px rgba(100, 255, 218, 0.4);
+    cursor: pointer;
+    transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+
+    /* The button itself no longer needs to animate, the ripple will do it */
+    /* animation: pulse 2s infinite; */
+}
+
+.huksha-fab:hover {
+    transform: translateY(-5px) scale(1.1);
+    box-shadow: 0 12px 30px rgba(100, 255, 218, 0.6);
+}
+
+.huksha-fab:active {
+    transform: translateY(-2px) scale(1.05);
+}
+
+/* ✅ NEW: Add a glowing ripple effect using a pseudo-element */
+.huksha-fab::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: transparent;
+    border: 2px solid rgba(100, 255, 218, 0.7);
+    box-shadow: 0 0 20px rgba(100, 255, 218, 0.5);
+    z-index: -1;
+    animation: ripple 2s infinite ease-out;
+    pointer-events: none;
+}
+
+/* ✅ NEW: Keyframes for the ripple animation */
+@keyframes ripple {
+    0% {
+        transform: scale(1);
+        opacity: 0.7;
+    }
+    100% {
+        transform: scale(1.6);
+        opacity: 0;
+    }
+}
+
+/* ✅ NEW: Tooltip Styling */
+.huksha-tooltip {
+    position: absolute;
+    bottom: 100%; /* Position above the button */
+    right: 0;
+    margin-bottom: 15px; /* Space between button and tooltip */
+    background: #0a192f;
+    color: #e6f1ff;
+    padding: 10px 15px;
+    border-radius: 12px;
+    border: 1px solid rgba(100, 255, 218, 0.3);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    font-size: 0.9rem;
+    font-weight: 600;
+    width: max-content; /* Adjust width to content */
+    max-width: 200px;
+    text-align: center;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: all 0.3s ease;
+    pointer-events: none; /* Prevent tooltip from capturing mouse events */
+}
+
+/* Show tooltip on container hover */
+.huksha-fab-container:hover .huksha-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}

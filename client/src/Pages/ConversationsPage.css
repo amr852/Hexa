@@ -130,6 +130,31 @@
   transform: translateY(-2px);
 }
 
+/* ✅ NEW: Huksha Bot special styling */
+.huksha-bot-item {
+  background: linear-gradient(135deg, #233554 0%, #172a45 100%);
+  border-color: #64ffda;
+  box-shadow: 0 0 15px rgba(100, 255, 218, 0.1);
+}
+
+.huksha-bot-item:hover {
+  box-shadow: 0 0 25px rgba(100, 255, 218, 0.3);
+  border-color: #fff;
+}
+
+.huksha-bot-item .conversation-avatar {
+  background-color: #64ffda;
+  color: #0a192f;
+}
+
+.huksha-bot-item .conversation-user-name {
+  color: #64ffda;
+}
+
+.huksha-bot-item .conversation-last-message {
+  color: #ccd6f6;
+}
+
 .conversation-avatar {
   display: flex;
   align-items: center;
@@ -286,6 +311,24 @@
 .ticket-owner {
   color: #ccd6f6;
   font-weight: 600;
+}
+
+.assign-ticket-btn {
+  margin-top: 10px; /* Add space above the button */
+  padding: 4px 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background-color: transparent;
+  color: #64ffda;
+  border: 1px solid #64ffda;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  align-self: flex-start; /* Align button to the start of the flex container */
+}
+
+.assign-ticket-btn:hover {
+  background-color: rgba(100, 255, 218, 0.1);
 }
 
 .loading-text {

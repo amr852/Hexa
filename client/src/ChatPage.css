@@ -174,6 +174,10 @@
   word-break: break-word;
   position: relative;
 }
+.message-bubble p {
+  white-space: pre-wrap; /* This is the key! It respects newlines (\n) in the text */
+  margin: 0; /* Reset default paragraph margin */
+}
 
 /* --- Image & File Styles --- */
 .chat-image {
@@ -227,6 +231,26 @@
 .message-container.sent .file-link,
 .message-container.sent .file-name {
   color: #0a192f; /* Use dark text color on the light bubble */
+}
+
+/* ✅ NEW: Huksha Bot Navigation Button */
+.huksha-nav-button {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px 12px;
+  background-color: rgba(100, 255, 218, 0.1);
+  border: 1px solid rgba(100, 255, 218, 0.3);
+  color: #64ffda;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.huksha-nav-button:hover {
+  background-color: rgba(100, 255, 218, 0.2);
+  border-color: #64ffda;
 }
 
 .chat-file-link {

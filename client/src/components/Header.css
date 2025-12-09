@@ -183,6 +183,12 @@
   display: flex; /* Ensures the button inside behaves as expected */
 }
 
+/* --- NEW: Container for Ticket Icon --- */
+.ticket-icon-container {
+  position: relative;
+  display: flex;
+}
+
 /* ----------------------------------------------------------
    DROPDOWN
 ---------------------------------------------------------- */
@@ -309,6 +315,11 @@
 
 .wallet-display:hover {
   box-shadow: 0 6px 18px rgba(100,255,218,0.06);
+}
+
+/* --- NEW: Yellow Badge for Tickets --- */
+.yellow-badge {
+  background: #f59e0b; /* Amber/Yellow */
 }
 
 /* ----------------------------------------------------------

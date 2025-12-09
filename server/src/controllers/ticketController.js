@@ -14,10 +14,18 @@ export const getMyTickets = async (req, res) => {
 
 export const getAllTickets = async (req, res) => {
   // ... (Keep existing logging/logic for getAllTickets)
+  const staffId = req.user._id;
   try {
-    const tickets = await Ticket.find({})
+    // ✅ MODIFIED: Staff now see unassigned tickets OR tickets assigned to them.
+    const tickets = await Ticket.find({
+      $or: [
+        { assignedTo: null },
+        { assignedTo: staffId }
+      ]
+    })
       .populate('user', 'firstName lastName email gucId')
       .sort({ createdAt: -1 });
+
     res.json(tickets);
   } catch (error) {
     console.error("❌ Error in getAllTickets:", error);
@@ -157,5 +165,68 @@ export const updateTicketStatus = async (req, res) => {
   } catch (error) {
     console.error("Error updating ticket status:", error);
     res.status(500).json({ message: "Failed to update ticket status" });
+  }
+};
+
+// ✅ NEW: ASSIGN TICKET TO SELF
+export const assignTicketToSelf = async (req, res) => {
+  try {
+    const { ticketId } = req.params;
+    const staffMember = req.user;
+
+    const ticket = await Ticket.findById(ticketId);
+    if (!ticket) {
+      return res.status(404).json({ message: "Ticket not found" });
+    }
+
+    if (ticket.assignedTo) {
+      // If it's already assigned to someone else, prevent re-assignment for now.
+      if (ticket.assignedTo.toString() !== staffMember._id.toString()) {
+        return res.status(409).json({ message: "Ticket is already assigned to another staff member." });
+      }
+      // If it's already assigned to the current user, do nothing.
+      return res.status(200).json(ticket);
+    }
+
+    // Assign the ticket
+    ticket.assignedTo = staffMember._id;
+    
+    // Add a system message to log the assignment
+    const systemMessage = {
+      sender: staffMember._id,
+      content: `Ticket assigned to ${staffMember.firstName} ${staffMember.lastName}.`,
+      messageType: 'system',
+      createdAt: new Date(),
+    };
+    ticket.messages.push(systemMessage);
+
+    await ticket.save();
+
+    // ✅ REAL-TIME: Notify all clients to refresh their ticket lists
+    getIo().emit('ticket-list-updated');
+
+    res.status(200).json(ticket);
+  } catch (error) {
+    console.error("Error assigning ticket:", error);
+    res.status(500).json({ message: "Failed to assign ticket" });
+  }
+};
+
+// ✅ NEW: GET TICKET COUNT FOR STAFF
+export const getTicketCountForStaff = async (req, res) => {
+  const staffId = req.user._id;
+  try {
+    // Use the same logic as getAllTickets but with countDocuments for efficiency
+    const count = await Ticket.countDocuments({
+      $or: [
+        { assignedTo: null }, // Unassigned tickets
+        { assignedTo: staffId }  // Tickets assigned to the current staff member
+      ]
+    });
+
+    res.json({ count });
+  } catch (error) {
+    console.error("❌ Error in getTicketCountForStaff:", error);
+    res.status(500).json({ message: "Error fetching ticket count" });
   }
 };
