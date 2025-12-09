@@ -119,6 +119,9 @@ const ChatPage = () => {
   const scrollPositionRef = useRef(null);
   const isInitialLoad = useRef(true);
 
+  // ✅ NEW: Helper variable to detect if the current chat is with Huksha Bot
+  const isHukshaChat = otherUserId === 'huksha-bot' || otherUser?.email === 'huksha@system';
+
   const scrollToBottom = (behavior = "smooth") => {
     // The ref might not be ready on the first render, so we check for its existence.
     messagesEndRef.current?.scrollIntoView({ behavior });
@@ -865,7 +868,7 @@ const ChatPage = () => {
             {isUploading && <div className="upload-spinner"></div>}
             
             {/* File Upload - HIDDEN IN TICKET MODE */}
-            {!isTicketMode && (
+            {!isTicketMode && !isHukshaChat && (
                 <>
                     <label htmlFor="file-upload" className={`attachment-button ${isUploading ? 'disabled' : ''}`}>
                       <Paperclip size={22} />
@@ -901,7 +904,7 @@ const ChatPage = () => {
             </button>
             
             {/* Money Button - HIDDEN IN TICKET MODE */}
-            {!isTicketMode && (
+            {!isTicketMode && !isHukshaChat && (
                 <button
                   type="button"
                   disabled={isUploading}
