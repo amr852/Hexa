@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { ChatCircleDots, Users } from "phosphor-react";
+import { ChatCircleDots, Users, ArrowLeft } from "phosphor-react";
 import Header from "../components/Header";
 import "./ConversationsPage.css";
 import { useSocket } from "../SocketContext"; // Import useSocket
@@ -92,11 +92,47 @@ const ConversationsPage = () => {
     return lastMessage.content;
   };
 
+  const handleBackToDashboard = () => {
+    if (!currentUser) {
+      navigate('/login');
+      return;
+    }
+    switch (currentUser.role) {
+      case 'admin':
+        navigate('/admin');
+        break;
+      case 'events_office':
+        navigate('/eventsofficedashboard');
+        break;
+      case 'professor':
+        navigate('/professor/dashboard');
+        break;
+      case 'student':
+        navigate('/student-dashboard');
+        break;
+      case 'vendor':
+        navigate('/vendor-dashboard');
+        break;
+      case 'ta':
+        navigate('/ta-dashboard');
+        break;
+      case 'staff':
+        navigate('/staff-dashboard');
+        break;
+      default:
+        navigate(-1); // Fallback to previous page
+    }
+  };
+
   return (
     <>
       <Header />
       <div className="conversations-page-container">
         <div className="conversations-header">
+          <button className="conversations-back-btn" onClick={handleBackToDashboard}>
+            <ArrowLeft size={18} weight="bold" />
+            <span>Back to Dashboard</span>
+          </button>
           <h1>My Conversations</h1>
           <div className="user-search-container">
             <input
