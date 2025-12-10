@@ -18,7 +18,7 @@ import https from "https";
  * @access  Private
  */
 export const sendMessage = asyncHandler(async (req, res, next) => {
-  let { content } = req.body;
+  let { content, messageType } = req.body;
   const { receiverId } = req.params;
   const senderId = req.user._id;
   const isHukshaChat = receiverId === 'huksha-bot';
@@ -79,7 +79,7 @@ export const sendMessage = asyncHandler(async (req, res, next) => {
     sender: senderId,
     receiver: receiver._id,
     content: content || '', // Content can be empty if it's a file message
-    messageType: 'text',
+    messageType: messageType || 'text',
   };
 
   // Handle file upload if a file is present
