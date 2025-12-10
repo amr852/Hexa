@@ -12,7 +12,8 @@ import {
   Wallet,
   Handshake,
   Calendar,
-  Sparkle
+  Sparkle,
+  Ticket  // ADD THIS
 } from "phosphor-react";
 
 // Import styles
@@ -58,18 +59,19 @@ function StudentDashboard() {
   const canHaveWallet = user && ALLOWED_ROLES_FOR_WALLET.includes(user.role);
 
   // --- MENU CONFIGURATION FOR PROFESSOR ---
-  const studentMenuConfig = [
+const studentMenuConfig = [
     { label: "Dashboard", icon: CalendarCheck, path: "/student-dashboard" },
     { type: "divider" },
     { label: "View Events", icon: CalendarCheck, path: "/events" },
     { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
     { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
     { label: "Courts", icon: Activity, path: "/student/courts", muted: true },
+    { label: "Office Tickets", icon: Ticket, path: "/student/tickets" }, // ✅ Already added
     { type: "divider" },
     { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
     { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
     { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
-  ];
+];
 
   // Fetch balance
   const fetchBalance = useCallback(async () => {
