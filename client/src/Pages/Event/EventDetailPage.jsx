@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
 // import Sidebar from "../../components/Sidebar";
-import { CaretLeft, Pencil, Trash, ShareNetwork, Ticket, ArchiveBox, DownloadSimple } from "phosphor-react";
+import { CaretLeft, Pencil, Trash, ShareNetwork, Ticket, ArchiveBox, DownloadSimple, Calendar, MapPin, CurrencyDollar, Users, Tag, User, Info, Link as LinkIcon } from "phosphor-react";
 import "./EventDetailPage.css";
 import CommentRatingSection from "./CommentRatingSection.jsx";
 import RegistrationModal from "../../components/RegistrationModal";
@@ -509,155 +509,145 @@ const EventDetailPage = () => {
             )}
 
             <div className="event-detail-section">
-              <h2 className="section-title">Event Information</h2>
-              <div className="event-info-grid">
-                {event.startDate && (
-                  <div className="info-item">
-                    <span className="info-icon">📅</span>
-                    <div className="info-content">
-                      <span className="info-label">Start Date</span>
-                      <span className="info-value">
-                        {new Date(event.startDate).toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {event.endDate && (
-                  <div className="info-item">
-                    <span className="info-icon">🏁</span>
-                    <div className="info-content">
-                      <span className="info-label">End Date</span>
-                      <span className="info-value">
-                        {new Date(event.endDate).toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {(event.location?.campus || event.location?.city) && (
-                  <div className="info-item">
-                    <span className="info-icon">📍</span>
-                    <div className="info-content">
-                      <span className="info-label">Location</span>
-                      <span className="info-value">
-                        {event.location.campus || event.location.city}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {event.capacity && (
-                  <div className="info-item">
-                    <span className="info-icon">👥</span>
-                    <div className="info-content">
-                      <span className="info-label">Capacity</span>
-                      <span className="info-value">{event.capacity}</span>
-                    </div>
-                  </div>
-                )}
-
-                {event.spotsRemaining !== undefined && (
-                  <div className="info-item">
-                    <span className="info-icon">🎫</span>
-                    <div className="info-content">
-                      <span className="info-label">Spots Remaining</span>
-                      <span className="info-value">{event.spotsRemaining}</span>
-                    </div>
-                  </div>
-                )}
-
-                <div className="info-item">
-                  <span className="info-icon">💰</span>
-                  <div className="info-content">
-                    <span className="info-label">Price</span>
-                    <span className="info-value">
-                      {event.price
-                        ? `${event.price} ${event.currency || "EGP"}`
-                        : "Free"}
-                    </span>
+              <h2 className="section-title">Event Details</h2>
+              <div className="event-info-groups">
+                
+                {/* Group 1: Schedule & Location */}
+                <div className="info-group">
+                  <h3 className="group-title"><Calendar size={20} /> Schedule & Location</h3>
+                  <div className="group-content">
+                    {event.startDate && (
+                      <div className="info-item">
+                        <div className="info-content">
+                          <span className="info-label">Start Date</span>
+                          <span className="info-value">
+                            {new Date(event.startDate).toLocaleString()}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                    {event.endDate && (
+                      <div className="info-item">
+                        <div className="info-content">
+                          <span className="info-label">End Date</span>
+                          <span className="info-value">
+                            {new Date(event.endDate).toLocaleString()}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                    {(event.location?.campus || event.location?.city) && (
+                      <div className="info-item">
+                        <div className="info-content">
+                          <span className="info-label">Location</span>
+                          <span className="info-value">
+                            {event.location.campus || event.location.city}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
+                {/* Group 2: Registration & Capacity */}
+                <div className="info-group">
+                  <h3 className="group-title"><CurrencyDollar size={20} /> Registration</h3>
+                  <div className="group-content">
+                    <div className="info-item">
+                      <div className="info-content">
+                        <span className="info-label">Price</span>
+                        <span className="info-value">
+                          {event.price
+                            ? `${event.price} ${event.currency || "EGP"}`
+                            : "Free"}
+                        </span>
+                      </div>
+                    </div>
+                    {event.capacity && (
+                      <div className="info-item">
+                        <div className="info-content">
+                          <span className="info-label">Capacity</span>
+                          <span className="info-value">{event.capacity} People</span>
+                        </div>
+                      </div>
+                    )}
+                    {event.spotsRemaining !== undefined && (
+                      <div className="info-item">
+                        <div className="info-content">
+                          <span className="info-label">Spots Remaining</span>
+                          <span className="info-value">{event.spotsRemaining}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Group 3: General Info */}
+                <div className="info-group">
+                  <h3 className="group-title"><Info size={20} /> General Info</h3>
+                  <div className="group-content">
+                    {event.category && (
+                      <div className="info-item">
+                        <div className="info-content">
+                          <span className="info-label">Category</span>
+                          <span className="info-value">{event.category}</span>
+                        </div>
+                      </div>
+                    )}
+                    {((type === "workshop" && event.organizer) || event.organizerType) && (
+                      <div className="info-item">
+                        <div className="info-content">
+                          <span className="info-label">Organizer</span>
+                          <span className="info-value">
+                            {type === "workshop" && event.organizer
+                              ? `${event.organizer.firstName} ${event.organizer.lastName}`
+                              : event.organizerType}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                    {event.allowedRoles && event.allowedRoles.length > 0 && (
+                      <div className="info-item">
+                        <div className="info-content">
+                          <span className="info-label">Accessible To</span>
+                          <span className="info-value">
+                            {event.allowedRoles.map(capitalize).join(", ")}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                    <div className="info-item">
+                      <div className="info-content">
+                        <span className="info-label">Status</span>
+                        <span className="info-value">{capitalize(event.status || "N/A")}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Group 4: Links (Conditional) */}
                 {type === "conference" && event.meta?.link && (
-                  <div className="info-item">
-                    <span className="info-icon">🔗</span>
-                    <div className="info-content">
-                      <span className="info-label">Conference Website Link</span>
-                      <a
-                        href={event.meta.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="info-value conference-link"
-                      >
-                        Join Conference
-                      </a>
-                    </div>
-                  </div>
-                )}
-                {event.category && (
-                  <div className="info-item">
-                    <span className="info-icon">🏷️</span>
-                    <div className="info-content">
-                      <span className="info-label">Category</span>
-                      <span className="info-value">{event.category}</span>
+                  <div className="info-group">
+                    <h3 className="group-title"><LinkIcon size={20} /> Links</h3>
+                    <div className="group-content">
+                      <div className="info-item">
+                        <div className="info-content">
+                          <span className="info-label">Conference Website</span>
+                          <a
+                            href={event.meta.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="info-value conference-link"
+                            style={{ marginTop: '0.5rem' }}
+                          >
+                            Join Conference
+                          </a>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 )}
 
-                {((type === "workshop" && event.organizer) ||
-                  event.organizerType) && (
-                  <div className="info-item">
-                    <span className="info-icon">👤</span>
-                    <div className="info-content">
-                      <span className="info-label">Organizer</span>
-                      <span className="info-value">
-                        {type === "workshop" && event.organizer
-                          ? `${event.organizer.firstName} ${event.organizer.lastName}`
-                          : event.organizerType}
-                      </span>
-                    </div>
-                  </div>
-                )}
-                {isShareModalOpen && (
-                  <ShareEventModal
-                    isOpen={isShareModalOpen}
-                    onClose={() => setIsShareModalOpen(false)}
-                    event={event}
-                  />
-                )}
-                {isEditModalOpen && (
-                  <EditEventModal
-                    event={event}
-                    isOpen={isEditModalOpen}
-                    onClose={() => setIsEditModalOpen(false)}
-                    onSave={handleUpdateEvent}
-                  />
-                )}
-
-                {event.allowedRoles && event.allowedRoles.length > 0 && (
-                  <div className="info-item">
-                    <span className="info-icon">🔑</span>
-                    <div className="info-content">
-                      <span className="info-label">Accessible To</span>
-                      <span className="info-value">
-                        {event.allowedRoles.map(capitalize).join(", ")}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {event.status && (
-                  <div className="info-item">
-                    <span className="info-icon">ℹ️</span>
-                    <div className="info-content">
-                      <span className="info-label">Status</span>
-                      <span className="info-value">
-                        {capitalize(event.status)}
-                      </span>
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
           </div>
@@ -705,6 +695,22 @@ const EventDetailPage = () => {
             user={user}
           />
         </RegistrationModal>
+      )}
+
+      {isShareModalOpen && (
+        <ShareEventModal
+          isOpen={isShareModalOpen}
+          onClose={() => setIsShareModalOpen(false)}
+          event={event}
+        />
+      )}
+      {isEditModalOpen && (
+        <EditEventModal
+          event={event}
+          isOpen={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+          onSave={handleUpdateEvent}
+        />
       )}
 
       <ConfirmModal
