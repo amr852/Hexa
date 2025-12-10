@@ -360,10 +360,17 @@
   color: #e74c3c;
   border-color: rgba(231, 76, 60, 0.3);
 }
-
-.edit-btn:hover, .delete-btn:hover, .share-btn:hover {
-  background: #64ffda;
-  color: #0a192f;
+.share-btn:hover{
+  background : #64ffda;
+  color: #ffffff;
+}
+.edit-btn:hover  {
+  background: rgb(0, 153, 255);
+  color: #ffffff;
+}
+.delete-btn:hover{
+  background: rgb(180, 0, 0);
+  color: #ffffff;
 }
 
 /* === VENDOR LIST === */
