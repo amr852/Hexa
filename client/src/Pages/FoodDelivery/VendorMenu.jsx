@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import axios from "axios";
 import { Clock, Phone, MapPin, ArrowLeft, Plus, Minus, ShoppingCart, Trash, X } from "phosphor-react";
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import "./FoodDelivery.css";
 
 const VendorMenu = () => {
@@ -9,13 +11,35 @@ const VendorMenu = () => {
   const [vendorApp, setVendorApp] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [cart, setCart] = useState([]);
+  const [cart, setCart] = useState(null); // Changed to null initially to distinguish "not loaded" vs "empty"
   const [searchTerm, setSearchTerm] = useState("");
+  // Modal State
+  const [modal, setModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    onConfirm: null,
+  });
 
+  const openModal = (title, message, onConfirm) => {
+    setModal({ isOpen: true, title, message, onConfirm });
+  };
+
+  const closeModal = () => {
+    setModal({ ...modal, isOpen: false });
+  };
+
+  const handleConfirm = () => {
+    if (modal.onConfirm) modal.onConfirm();
+    closeModal();
+  };
+
+  const token = localStorage.getItem("token");
+
+  // Fetch Vendor Details
   useEffect(() => {
     const fetchVendorDetails = async () => {
       try {
-        const token = localStorage.getItem("token");
         const response = await axios.get(`http://localhost:3000/api/food-delivery/approved/${id}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -28,42 +52,129 @@ const VendorMenu = () => {
       }
     };
 
-    fetchVendorDetails();
-  }, [id]);
+    if (token) fetchVendorDetails();
+  }, [id, token]);
 
-  // Cart functions
-  const addToCart = (item) => {
-    setCart((prev) => {
-      const existing = prev.find((i) => i.name === item.name);
-      if (existing) {
-        return prev.map((i) =>
-          i.name === item.name ? { ...i, quantity: i.quantity + 1 } : i
-        );
+  // Fetch Persistent Cart
+  useEffect(() => {
+    const fetchCart = async () => {
+      try {
+        const response = await axios.get("http://localhost:3000/api/cart", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setCart(response.data); // Can be null or an object with items
+      } catch (err) {
+        console.error("Error fetching cart:", err);
       }
-      return [...prev, { ...item, quantity: 1 }];
-    });
+    };
+
+    if (token) fetchCart();
+  }, [token]);
+
+  // --- Cart Actions ---
+
+  const addToCart = async (item) => {
+    try {
+      const response = await axios.post(
+        "http://localhost:3000/api/cart/add",
+        { vendorId: vendorApp._id, item },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setCart(response.data);
+      // toast.success("Added to cart!");
+    } catch (err) {
+      if (err.response && err.response.status === 409) {
+        // Conflict detected (different vendor)
+        // Conflict detected (different vendor)
+        openModal(
+          "Different Restaurant",
+          "Your cart contains items from another restaurant. Clear it to add this item?",
+          async () => {
+             // Clear then Add
+             await clearCart(true); 
+             // Simple duplicate logic for now:
+             try {
+               const resp = await axios.post(
+                  "http://localhost:3000/api/cart/add",
+                  { vendorId: vendorApp._id, item },
+                  { headers: { Authorization: `Bearer ${token}` } }
+                );
+                setCart(resp.data);
+                // toast.success("Cart cleared and item added!");
+             } catch (e) {
+               toast.error("Failed to add item after clearing.");
+             }
+          }
+        );
+      } else {
+        console.error(err);
+        toast.error("Failed to add item.");
+      }
+    }
   };
 
-  const removeFromCart = (itemName) => {
-    setCart((prev) => {
-      const existing = prev.find((i) => i.name === itemName);
-      if (existing && existing.quantity > 1) {
-        return prev.map((i) =>
-          i.name === itemName ? { ...i, quantity: i.quantity - 1 } : i
-        );
+  const updateQuantity = async (itemName, quantity) => {
+    try {
+      if (quantity <= 0) {
+        await removeCartItem(itemName);
+        return;
       }
-      return prev.filter((i) => i.name !== itemName);
-    });
+      const response = await axios.put(
+        "http://localhost:3000/api/cart/update",
+        { itemName, quantity },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setCart(response.data);
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to update cart.");
+    }
   };
 
-  const clearCart = () => setCart([]);
+  const removeCartItem = async (itemName) => {
+    try {
+      const response = await axios.delete(
+        `http://localhost:3000/api/cart/item/${encodeURIComponent(itemName)}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setCart(response.data); // API returns null if empty
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to remove item.");
+    }
+  };
+
+  const clearCart = async (skipConfirm = false) => {
+    if (!skipConfirm) {
+      openModal(
+        "Clear Cart", 
+        "Are you sure you want to clear your cart?", 
+        () => clearCart(true) // recursive call with skipConfirm
+      );
+      return;
+    }
+    
+    try {
+      await axios.delete("http://localhost:3000/api/cart", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setCart(null);
+      toast.info("Cart cleared.");
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to clear cart.");
+    }
+  };
+
+  // Helper to safely get items
+  const cartItems = cart?.items || [];
 
   const getCartTotal = () => {
-    return cart.reduce((sum, item) => sum + (item.price || 0) * item.quantity, 0);
+    return cart?.totalPrice || cartItems.reduce((sum, item) => sum + (item.price || 0) * item.quantity, 0);
   };
 
   const getItemQuantity = (itemName) => {
-    const item = cart.find((i) => i.name === itemName);
+    const item = cartItems.find((i) => i.name === itemName);
     return item ? item.quantity : 0;
   };
 
@@ -102,6 +213,8 @@ const VendorMenu = () => {
 
   return (
     <div className="fd-page-container vm-page">
+      <ToastContainer position="top-right" autoClose={2000} theme="dark" />
+      
       {/* Vendor Header */}
       <div className="vm-top-header">
         <div className="vm-top-header-inner">
@@ -165,7 +278,7 @@ const VendorMenu = () => {
                       </span>
                       {qty > 0 ? (
                         <div className="vm-qty-controls">
-                          <button onClick={() => removeFromCart(item.name)}>
+                          <button onClick={() => updateQuantity(item.name, qty - 1)}>
                             <Minus size={14} weight="bold" />
                           </button>
                           <span>{qty}</span>
@@ -195,15 +308,15 @@ const VendorMenu = () => {
           <div className="vm-cart-header">
             <ShoppingCart size={20} weight="fill" />
             <span>Your Cart</span>
-            {cart.length > 0 && (
-              <button className="vm-clear-cart" onClick={clearCart} title="Clear cart">
+            {cartItems.length > 0 && (
+              <button className="vm-clear-cart" onClick={() => clearCart()} title="Clear cart">
                 <Trash size={16} />
               </button>
             )}
           </div>
           
           <div className="vm-cart-body">
-            {cart.length === 0 ? (
+            {cartItems.length === 0 ? (
               <div className="vm-cart-empty">
                 <ShoppingCart size={48} weight="thin" />
                 <p>There are no items in your cart</p>
@@ -211,7 +324,7 @@ const VendorMenu = () => {
             ) : (
               <>
                 <div className="vm-cart-items">
-                  {cart.map((item, idx) => (
+                  {cartItems.map((item, idx) => (
                     <div key={idx} className="vm-cart-item">
                       <div className="vm-cart-item-info">
                         <span className="vm-cart-item-qty">{item.quantity}x</span>
@@ -221,7 +334,7 @@ const VendorMenu = () => {
                         <span className="vm-cart-item-price">
                           EGP {(item.price * item.quantity).toFixed(2)}
                         </span>
-                        <button onClick={() => removeFromCart(item.name)}>
+                        <button onClick={() => removeCartItem(item.name)}>
                           <X size={14} />
                         </button>
                       </div>
@@ -242,6 +355,21 @@ const VendorMenu = () => {
           </div>
         </div>
       </div>
+
+      
+      {/* Custom Confirmation Modal */}
+      {modal.isOpen && (
+        <div className="fd-modal-overlay">
+          <div className="fd-modal-content">
+            <h3>{modal.title}</h3>
+            <p>{modal.message}</p>
+            <div className="fd-modal-actions">
+              <button className="fd-modal-cancel" onClick={closeModal}>Cancel</button>
+              <button className="fd-modal-confirm" onClick={handleConfirm}>Confirm</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
