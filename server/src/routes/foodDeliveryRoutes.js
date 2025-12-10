@@ -6,6 +6,8 @@ import {
   getAllApplications,
   updateApplicationStatus,
   payForFoodDelivery,
+  getApprovedApplications,
+  getApplicationById,
 } from "../controllers/foodDeliveryController.js";
 import { authMiddleware, isVendor, isEventsOffice } from "../middleware/auth.js";
 
@@ -41,5 +43,9 @@ router.patch(
   isEventsOffice,
   updateApplicationStatus
 );
+
+// --- Public / Member Routes ---
+router.get("/approved", authMiddleware, getApprovedApplications);
+router.get("/approved/:id", authMiddleware, getApplicationById);
 
 export default router;

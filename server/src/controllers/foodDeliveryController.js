@@ -290,3 +290,36 @@ export const payForFoodDelivery = async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 };
+
+export const getApprovedApplications = async (req, res) => {
+  try {
+    const applications = await FoodDeliveryApplication.find({
+      status: "approved",
+    })
+    .populate("vendor", "name firstName lastName vendorProfile email")
+    .populate("booth", "location");
+
+    res.status(200).json(applications);
+  } catch (error) {
+    console.error("Error in getApprovedApplications:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const getApplicationById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const application = await FoodDeliveryApplication.findById(id)
+      .populate("vendor", "name firstName lastName vendorProfile email")
+      .populate("booth", "location");
+
+    if (!application) {
+      return res.status(404).json({ message: "Vendor not found" });
+    }
+
+    res.status(200).json(application);
+  } catch (error) {
+    console.error("Error in getApplicationById:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};

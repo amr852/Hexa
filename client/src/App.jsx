@@ -67,6 +67,10 @@ import SalesReport from "./Pages/SalesReport.jsx";
 
 import VendorsList from "./Pages/Event/VendorsList.jsx";
 
+// Food Delivery
+import FoodDeliveryList from "./Pages/FoodDelivery/FoodDeliveryList.jsx";
+import VendorMenu from "./Pages/FoodDelivery/VendorMenu.jsx";
+
 // Gym Pages
 import GymSession from "./Pages/GymSession/GymSession.jsx";
 import GymSessionView from "./Pages/GymSession/GymSessionView.jsx";
@@ -212,6 +216,10 @@ function App() {
             <VendorsList />
           </EventsOfficeOnlyRoute>
         } />
+
+        {/* Food Delivery Routes */}
+        <Route path="/food-delivery" element={<GucMemberRoute><Header/><FoodDeliveryList /></GucMemberRoute>} />
+        <Route path="/food-delivery/vendor/:id" element={<GucMemberRoute><Header/><VendorMenu /></GucMemberRoute>} />
 
       </Routes>
     </>

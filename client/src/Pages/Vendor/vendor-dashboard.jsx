@@ -690,6 +690,7 @@ function VendorDashboard() {
       const menuItemsData = foodDeliveryForm.menuItems.map(item => ({
         name: item.name,
         description: item.description,
+        price: Number(item.price),
         hasImage: !!item.imageFile // Flag to tell backend if an image is coming
       }));
       formData.append("menuItems", JSON.stringify(menuItemsData));
@@ -774,7 +775,7 @@ function VendorDashboard() {
   const addMenuItem = () => {
     setFoodDeliveryForm({
       ...foodDeliveryForm,
-      menuItems: [...foodDeliveryForm.menuItems, { name: "", description: "", imageFile: null }]
+      menuItems: [...foodDeliveryForm.menuItems, { name: "", description: "", price: "", imageFile: null }]
     });
   };
 
@@ -2181,6 +2182,15 @@ function VendorDashboard() {
                                       value={item.description}
                                       onChange={(e) => handleMenuItemChange(index, 'description', e.target.value)}
                                       required
+                                      style={{ width: '100%', padding: '8px', background: 'rgba(0,0,0,0.2)', border: '1px solid #334155', borderRadius: '4px', color: '#fff', marginBottom: '8px' }}
+                                    />
+                                    <input
+                                      type="number"
+                                      placeholder="Price (EGP)"
+                                      value={item.price || ''}
+                                      onChange={(e) => handleMenuItemChange(index, 'price', e.target.value)}
+                                      required
+                                      min="0"
                                       style={{ width: '100%', padding: '8px', background: 'rgba(0,0,0,0.2)', border: '1px solid #334155', borderRadius: '4px', color: '#fff', marginBottom: '8px' }}
                                     />
                                     <div className="file-input-wrapper">
