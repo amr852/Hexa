@@ -1,15 +1,29 @@
 import FoodDeliveryApplication from "../models/FoodDeliveryApplication.js";
 import VendorApplication from "../models/vendorApplication.js";
+import cloudinary from "../config/cloudinary.js";
+import Wallet from "../models/Wallet.js";
+import Transaction from "../models/Transaction.js";
 
 export const applyForFoodDelivery = async (req, res) => {
   try {
     const vendorId = req.user._id;
+    const { deliveryHours, contactNumber, boothId } = req.body;
+    let menuItems = req.body.menuItems;
 
+    // Parse menuItems if it's a string
+    if (typeof menuItems === 'string') {
+        try {
+            menuItems = JSON.parse(menuItems);
+        } catch (e) {
+            return res.status(400).json({ message: "Invalid menu items format" });
+        }
+    }
 
+    if (!menuItems || !Array.isArray(menuItems) || menuItems.length === 0) {
+      return res.status(400).json({ message: "At least one menu item is required." });
+    }
 
-    const { menuUrl, deliveryHours, contactNumber, boothId } = req.body;
-
-    if (!menuUrl || !deliveryHours || !contactNumber || !boothId) {
+    if (!deliveryHours || !contactNumber || !boothId) {
       return res
         .status(400)
         .json({ message: "Please provide all required fields, including a valid booth." });
@@ -41,15 +55,67 @@ export const applyForFoodDelivery = async (req, res) => {
       });
     }
 
+    // Validate images count matches items marked with hasImage
+    const itemsWithImages = menuItems.filter(item => item.hasImage);
+    if (!req.files || req.files.length !== itemsWithImages.length) {
+        return res.status(400).json({ message: "Mismatch between menu items marked with images and uploaded files." });
+    }
+
+    // Upload images to Cloudinary
+    const uploadPromises = req.files.map(file => {
+        const b64 = `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
+        return cloudinary.uploader.upload(b64, { folder: "menu-items" });
+    });
+
+    const uploadResults = await Promise.all(uploadPromises);
+
+    // Assign image URLs to menu items
+    let fileIndex = 0;
+    const DEFAULT_FOOD_IMAGE = "https://placehold.co/600x400?text=No+Image"; // Standard empty image
+
+    menuItems.forEach((item, index) => {
+        if (item.hasImage) {
+            if (uploadResults[fileIndex]) {
+                item.image = uploadResults[fileIndex].secure_url;
+                fileIndex++;
+            }
+        } else {
+            item.image = DEFAULT_FOOD_IMAGE;
+        }
+    });
+
+    // Populate boothEvent in case it's linked to an event
+    await boothApp.populate('boothEvent');
+
     const weeks = parseInt(boothApp.duration) || 1;
-    const days = weeks * 7;
-    const APPLICATION_FEE = days * 150;
+    
+    // Determine Start Date
+    // If it's an event booth, use event start date. Otherwise (standalone), use application date.
+    const startDate = boothApp.boothEvent ? new Date(boothApp.boothEvent.startDate) : new Date(boothApp.appliedAt);
+
+    // Determine End Date
+    let endDate;
+    if (boothApp.boothEvent && boothApp.boothEvent.endDate) {
+      endDate = new Date(boothApp.boothEvent.endDate);
+    } else {
+      endDate = new Date(startDate);
+      endDate.setDate(startDate.getDate() + (weeks * 7));
+    }
+
+    // Calculate Remaining Days
+    const now = new Date();
+    const diffTime = endDate - now;
+    const remainingDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    // Ensure non-negative fee
+    const effectiveDays = remainingDays > 0 ? remainingDays : 0;
+    const APPLICATION_FEE = effectiveDays * 150;
 
     const newApplication = new FoodDeliveryApplication({
       vendor: vendorId,
       booth: boothId,
       status: "pending",
-      menuUrl,
+      menuItems,
       deliveryHours,
       contactNumber,
       payment: {
@@ -165,6 +231,62 @@ export const updateApplicationStatus = async (req, res) => {
     res.status(200).json(application);
   } catch (error) {
     console.error("Error in updateApplicationStatus:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const payForFoodDelivery = async (req, res) => {
+  try {
+    const vendorId = req.user._id;
+    const { applicationId } = req.body;
+
+    const application = await FoodDeliveryApplication.findById(applicationId);
+    if (!application) {
+      return res.status(404).json({ message: "Application not found." });
+    }
+
+    if (application.vendor.toString() !== vendorId.toString()) {
+      return res.status(403).json({ message: "Unauthorized." });
+    }
+
+    if (application.payment.status === 'paid') {
+      return res.status(400).json({ message: "Application is already paid." });
+    }
+
+    const wallet = await Wallet.findOne({ user: vendorId });
+    if (!wallet) {
+      return res.status(404).json({ message: "Wallet not found." });
+    }
+
+    const fee = application.payment.fee;
+    if (wallet.balance < fee) {
+      return res.status(400).json({ message: "Insufficient funds." });
+    }
+
+    // Deduct funds
+    wallet.balance -= fee;
+    await wallet.save();
+
+    // Create transaction
+    const transaction = new Transaction({
+      wallet: wallet._id,
+      amount: fee,
+      type: 'payment',
+      status: 'completed',
+      description: 'Payment for Food Delivery Service',
+      reference: application._id,
+      referenceModel: 'FoodDeliveryApplication' 
+    });
+    await transaction.save();
+
+    // Update application
+    application.payment.status = 'paid';
+    application.payment.paidAt = new Date();
+    await application.save();
+
+    res.status(200).json({ message: "Payment successful!", application });
+  } catch (error) {
+    console.error("Error in payForFoodDelivery:", error);
     res.status(500).json({ message: "Server error" });
   }
 };

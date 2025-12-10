@@ -123,11 +123,44 @@ const ManageFoodDeliveryRequests = () => {
       {!!selectedApp && !!actionType && (
         <div className="mva-modal-overlay" onClick={closeModal}>
           <div className="mva-modal" onClick={(e) => e.stopPropagation()}>
-            <h3>{actionType === 'approved' ? 'Approve Request' : 'Reject Request'}</h3>
+            <h3>{actionType === 'approved' ? 'Approve Request' : actionType === 'view_menu' ? 'Menu Items' : 'Reject Request'}</h3>
             <p>For vendor: <strong>{selectedApp.vendor?.vendorProfile?.companyName || selectedApp.vendor?.firstName || 'Unknown'}</strong></p>
             
             {actionType === 'approved' ? (
               <p>Are you sure you want to approve this food delivery service request?</p>
+            ) : actionType === 'view_menu' ? (
+              <div className="mva-menu-list" style={{ maxHeight: '60vh', overflowY: 'auto', paddingRight: '10px' }}>
+                 {selectedApp.menuItems?.map((item, idx) => (
+                    <div key={idx} style={{ 
+                        display: 'flex', 
+                        gap: '20px', 
+                        marginBottom: '15px', 
+                        background: 'rgba(255, 255, 255, 0.03)', 
+                        padding: '15px', 
+                        borderRadius: '8px', 
+                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        alignItems: 'flex-start'
+                    }}>
+                       <div style={{ flexShrink: 0, width: '140px' }}>
+                           {item.image ? (
+                             <img 
+                                src={item.image} 
+                                alt={item.name} 
+                                style={{ width: '100%', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)' }} 
+                              />
+                           ) : (
+                             <div style={{ width: '100%', height: '100px', background: 'rgba(255,255,255,0.05)', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+                               No Image
+                             </div>
+                           )}
+                       </div>
+                       <div style={{ flex: 1 }}>
+                         <h4 style={{ margin: '0 0 8px 0', color: '#e2e8f0', fontSize: '1.1rem' }}>{item.name}</h4>
+                         <p style={{ margin: 0, fontSize: '0.9rem', color: '#cbd5e1', lineHeight: '1.5', whiteSpace: 'pre-wrap' }}>{item.description}</p>
+                       </div>
+                    </div>
+                 ))}
+              </div>
             ) : (
               <>
                 <label>Rejection Reason</label>
@@ -143,14 +176,20 @@ const ManageFoodDeliveryRequests = () => {
             )}
             
             <div className="mva-modal-actions">
-              <button className="mva-modal-btn cancel" onClick={closeModal}>Cancel</button>
-              <button 
-                className="mva-modal-btn confirm" 
-                onClick={handleModalSubmit}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? 'Processing...' : 'Confirm'}
-              </button>
+              {actionType === 'view_menu' ? (
+                 <button className="mva-modal-btn cancel" onClick={closeModal} style={{ width: '100%' }}>Close</button>
+              ) : (
+                <>
+                  <button className="mva-modal-btn cancel" onClick={closeModal}>Cancel</button>
+                  <button 
+                    className="mva-modal-btn confirm" 
+                    onClick={handleModalSubmit}
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? 'Processing...' : 'Confirm'}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -199,9 +238,13 @@ const ManageFoodDeliveryRequests = () => {
                       </div>
                     </td>
                     <td>
-                      <a href={app.menuUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#64ffda' }}>
-                        <LinkIcon size={14} /> View Menu
-                      </a>
+                      <button 
+                         className="view-menu-btn" 
+                         onClick={() => openModal("view_menu", app)}
+                         style={{ background: 'none', border: 'none', color: '#64ffda', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}
+                      >
+                         <LinkIcon size={14} /> View Items ({app.menuItems?.length || 0})
+                      </button>
                     </td>
                     <td>
                       <span className={`badge ${app.status.toLowerCase()}`}>

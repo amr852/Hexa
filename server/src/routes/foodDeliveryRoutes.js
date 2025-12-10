@@ -5,19 +5,24 @@ import {
   cancelFoodDelivery,
   getAllApplications,
   updateApplicationStatus,
+  payForFoodDelivery,
 } from "../controllers/foodDeliveryController.js";
 import { authMiddleware, isVendor, isEventsOffice } from "../middleware/auth.js";
 
 const router = Router();
 
 // Apply for food delivery service
-router.post("/apply", authMiddleware, isVendor, applyForFoodDelivery);
+import upload from '../middleware/upload.js';
+router.post("/apply", authMiddleware, isVendor, upload.array('menuItemImages'), applyForFoodDelivery);
 
 // Get application status
 router.get("/status", authMiddleware, isVendor, getFoodDeliveryStatus);
 
 // Cancel application
 router.delete("/cancel", authMiddleware, isVendor, cancelFoodDelivery);
+
+// Pay for application
+router.post("/pay", authMiddleware, isVendor, payForFoodDelivery);
 
 // --- Management Routes (Events Office & Admin) ---
 

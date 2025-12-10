@@ -18,10 +18,13 @@ const foodDeliveryApplicationSchema = new Schema(
       enum: ["pending", "approved", "rejected", "cancelled"],
       default: "pending",
     },
-    menuUrl: {
-      type: String,
-      required: [true, "A menu URL is required."],
-    },
+    menuItems: [
+      {
+        name: { type: String, required: true },
+        description: { type: String, required: true },
+        image: { type: String, required: true }, // Cloudinary URL
+      }
+    ],
     deliveryHours: {
       type: String,
       required: [true, "Delivery hours are required."],
