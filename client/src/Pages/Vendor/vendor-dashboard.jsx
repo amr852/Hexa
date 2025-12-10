@@ -157,9 +157,15 @@ function VendorDashboard() {
     { label: "My Requests", icon: ListChecks, viewId: "viewRequests" },
     { label: "Loyalty Program", icon: Handshake, viewId: "loyaltyProgram" },
     { label: "Food Delivery", icon: ForkKnife, viewId: "foodDelivery" },
+    { label: "Orders", icon: CookingPot, viewId: "liveOrders" },
   ];
 
   const handleViewChange = (viewId) => {
+    if (viewId === "liveOrders") {
+        navigate("/vendor/orders");
+        return;
+    }
+
     // Set the new view and close the sidebar
     setActiveView(viewId);
     setShowSidebar(false);
@@ -1977,15 +1983,7 @@ function VendorDashboard() {
               Apply to offer food delivery services on campus. Link your service to one of your confirmed booths.
             </p>
             
-            <div style={{ marginBottom: '20px' }}>
-              <button 
-                className="primary-btn" 
-                onClick={() => navigate('/vendor/orders')}
-                style={{ background: '#64ffda', color: '#0a192f', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'bold' }}
-              >
-                <CookingPot size={20} /> View Live Orders
-              </button>
-            </div>
+
             
             {/* List of Applications */}
             {foodDeliveryApps.length > 0 && (

@@ -1324,96 +1324,137 @@
 .my-orders-list {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-  max-width: 800px;
+  gap: 1.5rem;
+  max-width: 700px;
   margin: 0 auto;
 }
 
 .my-order-card {
-  background: var(--fd-card-bg);
-  border-radius: var(--fd-border-radius);
-  border: 1px solid var(--fd-card-border);
-  padding: 1.25rem;
-  transition: all 0.3s ease;
+  background: #112240; /* Dark blue card background */
+  border-radius: 12px;
+  border: 1px solid rgba(100, 255, 218, 0.08); /* Subtle border */
+  padding: 0; /* Reset padding for internal layout */
+  overflow: hidden;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
 }
 
 .my-order-card:hover {
-  border-color: rgba(100, 255, 218, 0.25);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  border-color: rgba(100, 255, 218, 0.2);
 }
 
 .my-order-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08); /* Separator */
+  margin-bottom: 0;
+}
+
+.my-order-vendor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .my-order-vendor h3 {
-  margin: 0 0 0.35rem 0;
-  font-size: 1.15rem;
+  margin: 0;
+  font-size: 1.1rem;
   font-weight: 700;
-  color: var(--fd-text-primary);
+  color: #fff; /* White vendor name */
+  letter-spacing: 0.5px;
 }
 
 .my-order-date {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
   font-size: 0.85rem;
-  color: var(--fd-text-secondary);
+  color: #94a3b8; /* Slate gray for date */
+  font-weight: 500;
 }
 
 .my-order-status {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.75rem;
-  border-radius: 8px;
-  font-size: 0.75rem;
-  font-weight: 700;
+  justify-content: center;
+  padding: 0.4rem 1rem;
+  border-radius: 50px; /* Pill shape */
+  font-size: 0.7rem;
+  font-weight: 800;
   text-transform: uppercase;
+  letter-spacing: 0.5px;
+  min-width: 100px;
+}
+
+/* Status Colors - text color is dark for contrast on bright pills, or white on dark pills */
+.my-order-status.status-order-placed {
+  background: #f59e0b; /* Orange */
+  color: #000;
+}
+.my-order-status.status-preparing {
+  background: #3b82f6; /* Blue */
+  color: #fff;
+}
+.my-order-status.status-out-for-delivery {
+  background: #64ffda; /* Teal */
   color: #0a192f;
+}
+.my-order-status.status-delivered {
+  background: transparent;
+  color: #22c55e; /* Green text only for delivered? Or pill? Let's use pill for consistency or clean text */
+  /* User image has 'ORDER PLACED' pill. Consistency suggests pills for active states. */
+  border: 1px solid #22c55e; 
+}
+.my-order-status.status-cancelled {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.2);
 }
 
 .my-order-items {
+  padding: 1rem 1.5rem;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  gap: 0.75rem;
 }
 
 .my-order-item {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0;
+  justify-content: space-between;
+  padding: 0;
   font-size: 0.95rem;
+  border: none;
 }
 
 .my-order-item-qty {
-  color: var(--fd-accent);
+  color: var(--fd-accent); /* Teal quantity */
   font-weight: 700;
-  min-width: 32px;
+  margin-right: 1rem;
+  min-width: 24px;
 }
 
 .my-order-item-name {
   flex: 1;
-  color: var(--fd-text-primary);
+  color: #e2e8f0; /* Light gray text */
+  font-weight: 500;
 }
 
 .my-order-item-price {
-  color: var(--fd-text-secondary);
-  font-size: 0.9rem;
+  color: #cbd5e1;
+  font-weight: 500;
 }
 
 .my-order-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 1rem;
+  padding: 1rem 1.5rem;
+  background: rgba(0, 0, 0, 0.15); /* Slightly darker footer bg */
   border-top: 1px solid rgba(255, 255, 255, 0.05);
 }
 
@@ -1421,7 +1462,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: var(--fd-text-secondary);
+  color: #94a3b8;
   font-size: 0.9rem;
 }
 
@@ -1431,11 +1472,15 @@
 
 .my-order-total {
   font-size: 1rem;
-  color: var(--fd-text-secondary);
+  color: #fff;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
 }
 
 .my-order-total strong {
-  color: var(--fd-accent);
+  color: var(--fd-accent); /* Teal total */
+  font-size: 1.1rem;
   font-weight: 700;
 }
 
@@ -1456,3 +1501,20 @@
   }
 }
 
+
+/* My Orders Sections */
+.my-orders-section {
+  margin-bottom: 3rem;
+}
+
+.my-orders-section-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--fd-text-primary);
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(100, 255, 218, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

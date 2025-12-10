@@ -42,8 +42,8 @@ const OrderSchema = new Schema(
     },
     status: {
       type: String,
-      enum: ["pending", "preparing", "ready", "completed", "cancelled"],
-      default: "pending",
+      enum: ["Order Placed", "Preparing", "Out For Delivery", "Delivered", "Cancelled"],
+      default: "Order Placed",
     },
   },
   { timestamps: true }

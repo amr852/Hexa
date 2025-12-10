@@ -130,7 +130,7 @@ const Checkout = () => {
   };
 
   const handleConfirmOrder = async () => {
-    setIsConfirmationModalOpen(false); // Close modal immediately or keep open until success? unexpected loading state if closed. better keep open or show loading in modal.
+    // Keep modal open to show processing state
     // Actually let's assume standard behavior: Keep modal open or show global loading? 
     // The existing 'placingOrder' state handles loading on the button. 
     // Let's close modal and let the global loading take over or keep modal open with loading state.
@@ -193,14 +193,14 @@ const Checkout = () => {
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      toast.success("Order placed successfully!");
+      toast.success("Order Placed");
       // Clear local storage
       localStorage.removeItem("checkoutFormData");
       localStorage.removeItem("checkoutPaymentMethod");
       
       // Small delay to ensure toast is visible before navigation
       setTimeout(() => {
-        navigate("/food-delivery");
+        window.location.href = "/my-orders";
       }, 1500);
       
     } catch (err) {
@@ -210,9 +210,8 @@ const Checkout = () => {
       } else {
         toast.error("Failed to place order. Please try again.");
       }
-    } finally {
-        setIsConfirmationModalOpen(false);
-        setPlacingOrder(false);
+      setIsConfirmationModalOpen(false);
+      setPlacingOrder(false);
     }
   };
 
@@ -447,7 +446,7 @@ const Checkout = () => {
                 disabled={placingOrder}
                 style={{ minWidth: '120px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
               >
-                {placingOrder ? <div className="fd-spinner-small"></div> : "Yes, Pay Now"}
+                {placingOrder ? "Processing..." : "Yes, Pay Now"}
               </button>
             </div>
           </div>

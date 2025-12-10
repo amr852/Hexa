@@ -28,29 +28,18 @@ export const createOrder = async (req, res) => {
         return res.status(400).json({ error: "Order total must be greater than zero." });
     }
 
-    if (paymentMethod === "wallet") {
-      let wallet = await Wallet.findOne({ user: userId });
-      if (!wallet) {
-          wallet = new Wallet({ user: userId, balance: 0 });
-          await wallet.save();
-      }
+    // Get or create wallet for transaction logging
+    let wallet = await Wallet.findOne({ user: userId });
+    if (!wallet) {
+      wallet = new Wallet({ user: userId, balance: 0 });
+      await wallet.save();
+    }
 
+    // Validate payment method before creating order
+    if (paymentMethod === "wallet") {
       if (wallet.balance < totalAmount) {
         return res.status(400).json({ error: "Insufficient wallet balance to complete this order." });
       }
-
-      wallet.balance -= totalAmount;
-      await wallet.save();
-
-      const transaction = new Transaction({
-        wallet: wallet._id, 
-        amount: totalAmount,
-        type: "payment", 
-        description: `Order from ${cart.vendorId}`,
-        status: "completed",
-      });
-      await transaction.save();
-      
     } else if (paymentMethod === "card") {
       if (!paymentIntentId) {
         return res.status(400).json({ error: "Payment Intent ID is required for card payments" });
@@ -73,6 +62,7 @@ export const createOrder = async (req, res) => {
       }
     }
 
+    // Create the order first (payment verified or wallet has sufficient balance)
     const newOrder = new Order({
       user: userId,
       vendor: cart.vendorId, 
@@ -85,12 +75,51 @@ export const createOrder = async (req, res) => {
       totalAmount,
       deliveryDetails,
       paymentMethod,
-      paymentStatus: paymentMethod === "wallet" ? "paid" : "pending", 
-      status: "pending",
+      paymentStatus: "paid", // Payment is verified at this point
+      status: "Order Placed",
     });
 
     await newOrder.save();
-    
+
+    // Process payment and create transaction with Order reference (User Payment)
+    if (paymentMethod === "wallet") {
+      wallet.balance -= totalAmount;
+      await wallet.save();
+    }
+
+    // Create transaction record for user payment
+    await Transaction.create({
+      wallet: wallet._id, 
+      amount: totalAmount,
+      type: "payment", 
+      status: "completed",
+      description: `Food delivery order payment`,
+      reference: newOrder._id,
+      referenceModel: "Order",
+    });
+
+    // --- INSTANT VENDOR PAYOUT ---
+    // Fetch the FoodDeliveryApplication to find the vendor user
+    const foodApp = await FoodDeliveryApplication.findById(cart.vendorId);
+    if (foodApp) {
+        let vendorWallet = await Wallet.findOne({ user: foodApp.vendor });
+        if (!vendorWallet) {
+            vendorWallet = new Wallet({ user: foodApp.vendor, balance: 0 });
+        }
+        vendorWallet.balance += totalAmount;
+        await vendorWallet.save();
+
+        await Transaction.create({
+            wallet: vendorWallet._id,
+            amount: totalAmount,
+            type: "deposit",
+            status: "completed",
+            description: `Revenue from Order #${newOrder._id.toString().slice(-6)}`,
+            reference: newOrder._id,
+            referenceModel: "Order",
+        });
+    }
+
     // Clear Cart
     await Cart.findOneAndDelete({ user: userId });
 
@@ -137,16 +166,79 @@ export const updateOrderStatus = async (req, res) => {
     const stores = await FoodDeliveryApplication.find({ vendor: userId });
     const storeIds = stores.map(store => store._id);
     
-    if (storeIds.length === 0) return res.status(404).json({ error: "Stores not found" });
+    console.log(`[DEBUG] UpdateStatus - User: ${userId}, Order: ${orderId}`);
+    console.log(`[DEBUG] UpdateStatus - User Stores:`, storeIds);
 
-    // Ensure order belongs to one of the vendor's stores
-    const order = await Order.findOne({ _id: orderId, vendor: { $in: storeIds } });
-    if (!order) {
-      return res.status(404).json({ error: "Order not found or unauthorized" });
+    if (storeIds.length === 0) {
+        console.log('[DEBUG] No stores found for user');
+        return res.status(404).json({ error: "Stores not found" });
     }
 
-    if (!["pending", "preparing", "ready", "completed", "cancelled"].includes(status)) {
+    // Refactored for debugging and safer type check
+    const order = await Order.findById(orderId);
+    
+    if (!order) {
+        console.log(`[DEBUG] Order not found by ID: ${orderId}`);
+        return res.status(404).json({ error: "Order not found" });
+    }
+
+    const isOwned = storeIds.some(id => id.toString() === order.vendor.toString());
+    
+    if (!isOwned) {
+        console.log(`[DEBUG] Authorization Failed. Order Vendor: ${order.vendor}, User Stores: ${storeIds}`);
+        return res.status(404).json({ error: "Unauthorized access to order" });
+    }
+
+    if (!["Order Placed", "Preparing", "Out For Delivery", "Delivered", "Cancelled"].includes(status)) {
         return res.status(400).json({ error: "Invalid status" });
+    }
+
+    // Handle Cancellation Refunds (Reverse the payment flow)
+    if (status === "Cancelled" && order.status !== "Cancelled") {
+        // 1. Deduct from Vendor (req.user is the vendor here)
+        let vendorWallet = await Wallet.findOne({ user: userId });
+        if (vendorWallet) {
+            if (vendorWallet.balance >= order.totalAmount) {
+                vendorWallet.balance -= order.totalAmount;
+                await vendorWallet.save();
+                
+                await Transaction.create({
+                    wallet: vendorWallet._id,
+                    amount: order.totalAmount,
+                    type: "payment", // Treating refund deduction as a payment
+                    status: "completed",
+                    description: `Refund validation for Order #${order._id.toString().slice(-6)}`,
+                    reference: order._id,
+                    referenceModel: "Order",
+                });
+            } else {
+                 // Optional: Prevent cancellation if insufficient funds? 
+                 // For now, allow it and let balance go negative or just log it.
+                 // Ideally we prevent it:
+                 // return res.status(400).json({ error: "Insufficient funds to process refund." });
+                 // But let's assume debt is okay or logic overrides.
+                 vendorWallet.balance -= order.totalAmount;
+                 await vendorWallet.save();
+            }
+        }
+
+        // 2. Refund to User (regardless of payment method)
+        let userWallet = await Wallet.findOne({ user: order.user });
+        if (!userWallet) {
+            userWallet = new Wallet({ user: order.user, balance: 0 });
+        }
+        userWallet.balance += order.totalAmount;
+        await userWallet.save();
+
+        await Transaction.create({
+            wallet: userWallet._id,
+            amount: order.totalAmount,
+            type: "deposit", // Refund is a deposit
+            status: "completed",
+            description: `Refund for Order #${order._id.toString().slice(-6)}`,
+            reference: order._id,
+            referenceModel: "Order",
+        });
     }
 
     order.status = status;
