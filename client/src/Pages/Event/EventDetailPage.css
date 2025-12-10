@@ -76,8 +76,10 @@
 
 .event-detail-header-content {
   display: flex;
-  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
   gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .event-detail-title {
@@ -86,6 +88,12 @@
   font-weight: 700;
   margin: 0;
   line-height: 1.3;
+  flex-grow: 1;
+}
+
+.event-detail-header-main {
+  display: flex;
+  flex-direction: column;
 }
 
 .event-detail-tags {
@@ -234,6 +242,104 @@
   box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
 }
 
+/* === ACTION BUTTONS === */
+.event-detail-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: 1px solid transparent;
+  font-family: "Poppins", sans-serif;
+}
+
+.action-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.register-btn {
+  background: #64ffda;
+  color: #0a192f;
+  border-color: #64ffda;
+}
+
+.register-btn:hover:not(:disabled) {
+  box-shadow: 0 4px 15px rgba(100, 255, 218, 0.3);
+}
+
+.unregister-btn {
+  background: rgba(231, 76, 60, 0.2);
+  color: #e74c3c;
+  border-color: rgba(231, 76, 60, 0.3);
+}
+
+.unregister-btn:hover {
+  background: #e74c3c;
+  color: #fff;
+}
+
+.archive-btn {
+  background: rgba(168, 178, 209, 0.15);
+  color: #a8b2d1;
+  border-color: rgba(168, 178, 209, 0.25);
+}
+
+.archive-btn:hover {
+  background: #a8b2d1;
+  color: #0a192f;
+}
+
+.export-btn {
+  background: rgba(241, 196, 15, 0.15);
+  color: #f1c40f;
+  border-color: rgba(241, 196, 15, 0.25);
+}
+
+.export-btn:hover {
+  background: #f1c40f;
+  color: #0a192f;
+}
+
+.register-btn:disabled {
+  background: #4a5568;
+  color: #a0aec0;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.share-btn {
+  background: rgba(100, 255, 218, 0.1);
+  color: #64ffda;
+  border-color: rgba(100, 255, 218, 0.2);
+}
+
+.edit-btn {
+  background: rgba(52, 152, 219, 0.2);
+  color: #3498db;
+  border-color: rgba(52, 152, 219, 0.3);
+}
+
+.delete-btn {
+  background: rgba(231, 76, 60, 0.2);
+  color: #e74c3c;
+  border-color: rgba(231, 76, 60, 0.3);
+}
+
+.edit-btn:hover, .delete-btn:hover, .share-btn:hover {
+  background: #64ffda;
+  color: #0a192f;
+}
+
 /* === VENDOR LIST === */
 .vendor-list {
   display: grid;
@@ -283,6 +389,12 @@
     padding: 0.75rem 1rem;
   }
 
+  .event-detail-header-content {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
   .event-detail-title {
     font-size: 1.35rem;
   }
@@ -320,6 +432,11 @@
     font-size: 1.15rem;
   }
 
+  .event-detail-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .event-detail-tags {
     flex-direction: column;
     align-items: flex-start;
@@ -330,4 +447,28 @@
     font-size: 0.7rem;
     padding: 0.3rem 0.75rem;
   }
+}
+
+/* === FAVORITE BUTTON === */
+.event-favorite-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 24px;
+  margin-left: 10px;
+  color: #bbb;
+  transition: color 0.25s ease, transform 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.event-favorite-btn:hover {
+  color: #f1c40f;
+  transform: scale(1.15);
+}
+
+.event-favorite-btn.favorited {
+  color: #f1c40f;
 }

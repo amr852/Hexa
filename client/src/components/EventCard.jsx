@@ -304,6 +304,7 @@ const EventCard = ({
   // -------------------------------------------------------------------
   const handleRegisterSubmit = async (formData) => {
     const token = localStorage.getItem("token");
+    
     try {
       let paymentIntentId = null;
 
@@ -540,7 +541,7 @@ const EventCard = ({
 
               
 
-              {["student", "staff", "ta", "professor"].includes(userRole) && (
+              {["student", "staff", "ta", "professor","events_office","admin"].includes(userRole) && (
                 <button
                   className="btn-share"
                   onClick={(e) =>
