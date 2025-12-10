@@ -294,13 +294,14 @@
 }
 
 .register-btn {
-  background: #64ffda;
-  color: #0a192f;
-  border-color: #64ffda;
+  background: #2ecc71;
+  color: #ffffff;
+  border-color: #2ecc71;
 }
 
 .register-btn:hover:not(:disabled) {
-  box-shadow: 0 4px 15px rgba(100, 255, 218, 0.3);
+  background: #27ae60;
+  box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4);
 }
 
 .unregister-btn {

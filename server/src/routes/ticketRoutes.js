@@ -1,5 +1,5 @@
 import express from 'express';
-import { getMyTickets, getAllTickets, addTicketMessage, getTicketDetails, updateTicketStatus, assignTicketToSelf, getTicketCountForStaff } from '../controllers/ticketController.js';
+import { getMyTickets, getAllTickets, createTicket, addTicketMessage, getTicketDetails, updateTicketStatus, assignTicketToSelf, getTicketCountForStaff } from '../controllers/ticketController.js';
 import { authMiddleware, isEventsOffice } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -9,6 +9,10 @@ router.get('/all', authMiddleware, isEventsOffice, getAllTickets);
 
 // ✅ NEW: Route to get the ticket count for staff
 router.get('/count', authMiddleware, isEventsOffice, getTicketCountForStaff);
+
+// ✅ NEW: Create a ticket
+router.post('/', authMiddleware, createTicket);
+
 // ✅ NEW ROUTES
 router.get('/:ticketId', authMiddleware, getTicketDetails); // Get chat history
 router.post('/:ticketId/message', authMiddleware, addTicketMessage); // Send a message

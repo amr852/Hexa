@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { ChatCircleDots, Users, ArrowLeft, Ticket, Robot } from "phosphor-react"; 
+import { ChatCircleDots, Users, ArrowLeft, Ticket, Robot, Plus, X } from "phosphor-react"; 
 import Header from "../components/Header";
 import "./ConversationsPage.css";
 import { useSocket } from "../SocketContext";
@@ -32,6 +32,10 @@ const ConversationsPage = () => {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
+
+  // ✅ NEW: State for creating a ticket
+  const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
+  const [newTicketData, setNewTicketData] = useState({ subject: "", description: "", priority: "medium" });
 
   // --- Fetch Conversations ---
   const fetchConversations = useCallback(async () => {
@@ -185,6 +189,26 @@ const ConversationsPage = () => {
     navigate(-1);
   };
 
+  // ✅ NEW: Handle Ticket Creation
+  const handleCreateTicket = async (e) => {
+    e.preventDefault();
+    if (!newTicketData.description.trim()) {
+      return toast.error("Please describe your issue.");
+    }
+
+    try {
+      await axios.post("http://localhost:3000/api/tickets", newTicketData, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success("Ticket created successfully!");
+      setIsTicketModalOpen(false);
+      setNewTicketData({ subject: "", description: "", priority: "medium" });
+      fetchTickets(); // Refresh list
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to create ticket.");
+    }
+  };
+
   if (!currentUser) return null; // Prevent rendering if user isn't loaded
 
   return (
@@ -197,6 +221,14 @@ const ConversationsPage = () => {
             <ArrowLeft size={18} weight="bold" />
             <span>Back</span>
           </button>
+
+          {/* ✅ NEW: Create Ticket Button (Only visible in Tickets tab) */}
+          {activeTab === 'tickets' && (
+            <button className="create-ticket-btn" onClick={() => setIsTicketModalOpen(true)}>
+              <Plus size={18} weight="bold" />
+              <span>New Ticket</span>
+            </button>
+          )}
           
           {/* --- TABS --- */}
           <div className="convo-tabs">
@@ -362,6 +394,56 @@ const ConversationsPage = () => {
           )}
         </div>
       </div>
+
+      {/* ✅ NEW: Create Ticket Modal */}
+      {isTicketModalOpen && (
+        <div className="ticket-modal-overlay" onClick={() => setIsTicketModalOpen(false)}>
+          <div className="ticket-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="ticket-modal-header">
+              <h3>Create Support Ticket</h3>
+              <button className="ticket-modal-close" onClick={() => setIsTicketModalOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
+            <form onSubmit={handleCreateTicket} className="ticket-modal-form">
+              <div className="ticket-form-group">
+                <label>Subject</label>
+                <input 
+                  type="text" 
+                  placeholder="Brief summary of issue..." 
+                  value={newTicketData.subject}
+                  onChange={(e) => setNewTicketData({...newTicketData, subject: e.target.value})}
+                />
+              </div>
+              <div className="ticket-form-group">
+                <label>Priority</label>
+                <select 
+                  value={newTicketData.priority}
+                  onChange={(e) => setNewTicketData({...newTicketData, priority: e.target.value})}
+                >
+                  <option value="low">Low - General Question</option>
+                  <option value="medium">Medium - Issue needing attention</option>
+                  <option value="high">High - Urgent problem</option>
+                </select>
+              </div>
+              <div className="ticket-form-group">
+                <label>Description</label>
+                <textarea 
+                  placeholder="Please describe your issue in detail..." 
+                  value={newTicketData.description}
+                  onChange={(e) => setNewTicketData({...newTicketData, description: e.target.value})}
+                  required
+                  rows={5}
+                />
+              </div>
+              <div className="ticket-modal-footer">
+                <button type="button" className="ticket-cancel-btn" onClick={() => setIsTicketModalOpen(false)}>Cancel</button>
+                <button type="submit" className="ticket-submit-btn">Submit Ticket</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 };

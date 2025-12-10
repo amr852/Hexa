@@ -277,8 +277,19 @@
 /* --- REACTIONS --- */
 .reaction-button-container {
   position: absolute;
-  bottom: -20px;
-  z-index: 5;
+  /* changed from -20px to -45px to move it lower */
+  bottom: -45px; 
+  
+  /* Increased z-index so it floats OVER the message below it */
+  z-index: 100; 
+  
+  /* explicit width to prevent squashing */
+  min-width: 150px; 
+
+  /* ✅ IMPORTANT: Adds an invisible "bridge" so the menu doesn't 
+     disappear when you move your mouse across the gap */
+  padding-top: 15px; 
+
   opacity: 0;
   transition: opacity 0.2s ease, transform 0.2s ease;
   pointer-events: none;
@@ -325,6 +336,7 @@
   left: 10px;
   display: flex;
   gap: 4px;
+  z-index: 10;
 }
 
 .reaction-badge {
@@ -497,6 +509,8 @@
   padding: 12px;
   border-top: 1px solid rgba(100, 255, 218, 0.1);
   background-color: #233554;
+  align-items: center;
+  gap: 10px;
 }
 
 /* --- Uploading State --- */
@@ -558,7 +572,6 @@
   border-radius: 20px;
   padding: 10px 16px;
   font-size: 1rem;
-  margin-right: 10px;
   outline: none;
   transition: border-color 0.2s;
 }

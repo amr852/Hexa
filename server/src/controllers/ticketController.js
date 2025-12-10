@@ -33,6 +33,36 @@ export const getAllTickets = async (req, res) => {
   }
 };
 
+// ✅ NEW: Create a Ticket
+export const createTicket = async (req, res) => {
+  try {
+    const { subject, description, priority } = req.body;
+    const userId = req.user._id;
+
+    if (!description) {
+      return res.status(400).json({ message: "Description is required" });
+    }
+
+    const newTicket = await Ticket.create({
+      user: userId,
+      subject: subject || "Support Request",
+      description,
+      priority: priority || 'medium',
+      status: 'open',
+      messages: []
+    });
+
+    // Notify staff via socket (optional but good for real-time admin dashboards)
+    const io = getIo();
+    io.emit('ticket-list-updated'); 
+
+    res.status(201).json(newTicket);
+  } catch (error) {
+    console.error("Error creating ticket:", error);
+    res.status(500).json({ message: "Failed to create ticket" });
+  }
+};
+
 // ✅ ADD MESSAGE (With Fixed Socket Logic)
 export const addTicketMessage = async (req, res) => {
   try {

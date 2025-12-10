@@ -462,6 +462,14 @@ const ChatPage = () => {
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
+      const isImage = file.type.startsWith('image/');
+      const isPdf = file.type === 'application/pdf';
+
+      if (!isImage && !isPdf) {
+        toast.error("Only images and PDF files are allowed.");
+        return;
+      }
+
       if (file.size > 10 * 1024 * 1024) {
         toast.error("File is too large. Maximum size is 10MB.");
         return;
@@ -877,6 +885,7 @@ const ChatPage = () => {
                       id="file-upload"
                       disabled={isUploading}
                       type="file"
+                      accept="image/*,application/pdf"
                       onChange={handleFileChange}
                     />
                 </>

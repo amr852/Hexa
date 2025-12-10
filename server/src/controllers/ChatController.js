@@ -86,6 +86,12 @@ export const sendMessage = asyncHandler(async (req, res, next) => {
   if (req.file) {
     // Check if the uploaded file is an image
     const isImage = req.file.mimetype.startsWith('image/');
+    const isPdf = req.file.mimetype === 'application/pdf';
+
+    if (!isImage && !isPdf) {
+      res.status(400);
+      throw new Error("Only images and PDF files are allowed.");
+    }
 
     const fileBase64 = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
     
