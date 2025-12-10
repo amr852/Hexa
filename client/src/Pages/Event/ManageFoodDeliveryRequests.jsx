@@ -8,7 +8,8 @@ import {
   ForkKnife, 
   Clock,
   Phone, 
-  Link as LinkIcon
+  Link as LinkIcon,
+  X
 } from "phosphor-react";
 import "./ManageVendorApplications.css"; // Reusing the same CSS
 import Sidebar from "../../components/Sidebar";
@@ -123,7 +124,15 @@ const ManageFoodDeliveryRequests = () => {
       {!!selectedApp && !!actionType && (
         <div className="mva-modal-overlay" onClick={closeModal}>
           <div className="mva-modal" onClick={(e) => e.stopPropagation()}>
-            <h3>{actionType === 'approved' ? 'Approve Request' : actionType === 'view_menu' ? 'Menu Items' : 'Reject Request'}</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <h3 style={{ margin: 0 }}>{actionType === 'approved' ? 'Approve Request' : actionType === 'view_menu' ? 'Menu Items' : 'Reject Request'}</h3>
+              <button 
+                onClick={closeModal}
+                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <X size={24} />
+              </button>
+            </div>
             <p>For vendor: <strong>{selectedApp.vendor?.vendorProfile?.companyName || selectedApp.vendor?.firstName || 'Unknown'}</strong></p>
             
             {actionType === 'approved' ? (
@@ -175,22 +184,18 @@ const ManageFoodDeliveryRequests = () => {
               </>
             )}
             
-            <div className="mva-modal-actions">
-              {actionType === 'view_menu' ? (
-                 <button className="mva-modal-btn cancel" onClick={closeModal} style={{ width: '100%' }}>Close</button>
-              ) : (
-                <>
-                  <button className="mva-modal-btn cancel" onClick={closeModal}>Cancel</button>
-                  <button 
-                    className="mva-modal-btn confirm" 
-                    onClick={handleModalSubmit}
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? 'Processing...' : 'Confirm'}
-                  </button>
-                </>
-              )}
-            </div>
+            {actionType !== 'view_menu' && (
+              <div className="mva-modal-actions">
+                <button className="mva-modal-btn cancel" onClick={closeModal}>Cancel</button>
+                <button 
+                  className="mva-modal-btn confirm" 
+                  onClick={handleModalSubmit}
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? 'Processing...' : 'Confirm'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

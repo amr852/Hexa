@@ -132,6 +132,7 @@ function VendorDashboard() {
   };
   const [appForIdViewer, setAppForIdViewer] = useState(null);
   const [currentResubmittingId, setCurrentResubmittingId] = useState(null);
+  const [viewMenuApp, setViewMenuApp] = useState(null); // State for viewing menu items
 
   // --- Refs for click-away handlers ---
   const profileMenuRef = useRef(null);
@@ -623,7 +624,15 @@ function VendorDashboard() {
       }
     };
 
-    openConfirmModal('Confirm Payment', `Confirm payment of ${fee} EGP from your wallet?`, doPay, 'warning', 'Pay', 'Cancel');
+    const message = (
+      <>
+        Confirm payment of {fee} EGP from your wallet?
+        <br /><br />
+        <span style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '0.9rem' }}>Please note this action is non-refundable.</span>
+      </>
+    );
+
+    openConfirmModal('Confirm Payment', message, doPay, 'warning', 'Pay', 'Cancel');
   };
 
   const handleFoodDeliveryPayment = async (applicationId, fee) => {
@@ -652,7 +661,15 @@ function VendorDashboard() {
       }
     };
 
-    openConfirmModal('Confirm Payment', `Confirm payment of ${fee} EGP for food delivery service?`, doPay, 'warning', 'Pay', 'Cancel');
+    const message = (
+      <>
+        Confirm payment of {fee} EGP for food delivery service?
+        <br /><br />
+        <span style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '0.9rem' }}>Please note this action is non-refundable.</span>
+      </>
+    );
+
+    openConfirmModal('Confirm Payment', message, doPay, 'warning', 'Pay', 'Cancel');
   };
 
   const handleFoodDeliverySubmit = async (e) => {
@@ -666,6 +683,14 @@ function VendorDashboard() {
 
     if (foodDeliveryForm.menuItems.length === 0) {
       toast.warn("Please add at least one menu item.");
+      return;
+    }
+
+    // Check for duplicate menu item names
+    const itemNames = foodDeliveryForm.menuItems.map(item => item.name.trim().toLowerCase());
+    const uniqueNames = new Set(itemNames);
+    if (uniqueNames.size !== itemNames.length) {
+      toast.error("Menu items cannot have duplicate names. Please ensure each item has a unique name.");
       return;
     }
     
@@ -743,7 +768,15 @@ function VendorDashboard() {
       }
     };
 
-    openConfirmModal('Cancel Application', 'Are you sure you want to cancel your food delivery application?', doCancel, 'danger', 'Cancel Application', 'Back');
+    const message = (
+      <>
+        Are you sure you want to cancel your food delivery application?
+        <br /><br />
+        <span style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '0.9rem' }}>Please note this action is non-refundable.</span>
+      </>
+    );
+
+    openConfirmModal('Cancel Application', message, doCancel, 'danger', 'Cancel Application', 'Back');
   };
 
   const handleDeleteFoodDelivery = async (appId) => {
@@ -1962,7 +1995,9 @@ function VendorDashboard() {
                     </div>
                     
                     <div className="app-details-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '0.9rem' }}>
-                        <div><strong>Menu:</strong> {app.menuItems?.length || 0} Items</div>
+                        <div>
+                          <strong>Menu:</strong> {app.menuItems?.length || 0} Items 
+                        </div>
                         <div><strong>Hours:</strong> {app.deliveryHours}</div>
                         <div><strong>Contact:</strong> {app.contactNumber}</div>
                         <div><strong>Requested:</strong> {new Date(app.appliedAt).toLocaleDateString()}</div>
@@ -1984,13 +2019,24 @@ function VendorDashboard() {
 
 
                      {(app.status === "pending" || app.status === "approved") && (
-                          <button
-                            className="cancel-btn"
-                            onClick={() => handleCancelFoodDelivery(app._id)}
-                            style={{ padding: '5px 10px', fontSize: '0.8rem' }}
-                          >
-                            {app.status === 'pending' ? 'Cancel' : 'Disable Service'}
-                          </button>
+                          <>
+                           {app.menuItems?.length > 0 && (
+                              <button
+                                className="small-btn"
+                                onClick={() => setViewMenuApp(app)}
+                                style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                              >
+                                View Menu
+                              </button>
+                            )}
+                            <button
+                              className="cancel-btn"
+                              onClick={() => handleCancelFoodDelivery(app._id)}
+                              style={{ padding: '5px 10px', fontSize: '0.8rem' }}
+                            >
+                              {app.status === 'pending' ? 'Cancel' : 'Disable Service'}
+                            </button>
+                          </>
                       )}
                       
                      {app.status === "rejected" && (
@@ -2041,9 +2087,7 @@ function VendorDashboard() {
 
             {/* Eligible Booths Section */}
             <h4>Available Booths for Food Delivery Service</h4>
-            <p className="section-subtitle" style={{ marginBottom: '1.5rem' }}>
-              Add a menu to one of your confirmed booths to enable food delivery.
-            </p>
+
             
             <div className="available-booths-list">
               {accepted
@@ -2071,7 +2115,7 @@ function VendorDashboard() {
                                setActiveView("applyFoodDelivery");
                              }}
                            >
-                             Enable Service
+                             Apply for Service
                            </button>
                         </div>
                       </div>
@@ -2091,12 +2135,12 @@ function VendorDashboard() {
                 &larr; Back to Food Delivery
               </button>
               
-              <h3 style={{ marginBottom: '1rem', color: '#64ffda' }}>Enable Food Delivery</h3>
+              <h3 style={{ marginBottom: '1rem', color: '#64ffda' }}>Food Delivery Service Application</h3>
               <p style={{ color: '#94a3b8', marginBottom: '1.5rem' }}>
                 Configure delivery details for your booth.
               </p>
 
-              <form onSubmit={(e) => {
+              <form className="food-delivery-form" onSubmit={(e) => {
                           e.preventDefault();
                           // Time Validation
                           const [start, end] = (foodDeliveryForm.deliveryHours || "").split(" - ");
@@ -2112,151 +2156,179 @@ function VendorDashboard() {
                           }
                           handleFoodDeliverySubmit(e);
                       }}>
-                          {/* Cost Estimate Alert */}
-                          {foodDeliveryForm.boothId && (() => {
-                            const selectedBooth = accepted.find(b => b.id === foodDeliveryForm.boothId);
-                            if (!selectedBooth) return null;
-
-                            const weeks = parseInt(selectedBooth.duration || 1);
-                            
-                            // Determine End Date
-                            let endDate;
-                            if (selectedBooth.endDate) {
-                                endDate = new Date(selectedBooth.endDate);
-                            } else {
-                                const startDate = new Date(selectedBooth.date);
-                                endDate = new Date(startDate);
-                                endDate.setDate(startDate.getDate() + (weeks * 7));
-                            }
-
-                            // Calculate Remaining Days
-                            const now = new Date();
-                            const diffTime = endDate - now;
-                            const remainingDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                            const effectiveDays = remainingDays > 0 ? remainingDays : 0;
-                            const cost = effectiveDays * 150;
-
-                            return (
-                              <div style={{ background: 'rgba(100, 255, 218, 0.1)', border: '1px solid #64ffda', borderRadius: '8px', padding: '1rem', marginBottom: '1.5rem' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                  <span style={{ color: '#e2e8f0', fontSize: '0.9rem' }}>Estimated Cost ({effectiveDays} remaining days):</span>
-                                  <strong style={{ color: '#64ffda', fontSize: '1.1rem' }}>{cost} EGP</strong>
-                                </div>
-                                <small style={{ display: 'block', marginTop: '0.5rem', color: '#94a3b8' }}>
-                                  Fee is payable upon approval (150 EGP/day for remaining duration).
-                                </small>
+                          {/* Contact Fields Grid - NOW AT TOP */}
+                          <div className="contact-fields-grid">
+                            <div className="form-field">
+                              <label>Delivery Hours (7 AM - 6 PM)</label>
+                              <div className="time-inputs-row">
+                                <input
+                                  type="time"
+                                  min="07:00"
+                                  max="18:00"
+                                  className="form-input"
+                                  onChange={(e) => {
+                                      const currentEnd = foodDeliveryForm.deliveryHours ? foodDeliveryForm.deliveryHours.split(" - ")[1] : "";
+                                      setFoodDeliveryForm({ ...foodDeliveryForm, deliveryHours: `${e.target.value} - ${currentEnd}` });
+                                  }}
+                                  required
+                                />
+                                <span>to</span>
+                                <input
+                                  type="time"
+                                  min="07:00"
+                                  max="18:00"
+                                  className="form-input"
+                                    onChange={(e) => {
+                                      const currentStart = foodDeliveryForm.deliveryHours ? foodDeliveryForm.deliveryHours.split(" - ")[0] : "";
+                                      setFoodDeliveryForm({ ...foodDeliveryForm, deliveryHours: `${currentStart} - ${e.target.value}` });
+                                  }}
+                                  required
+                                />
                               </div>
-                            );
-                          })()}
-
-                          <div className="form-field">
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                              <label style={{ margin: 0 }}>Menu Items</label>
-                              <button type="button" className="small-btn" onClick={addMenuItem}>+ Add Item</button>
                             </div>
                             
-                            {foodDeliveryForm.menuItems.length === 0 && (
-                              <p style={{ color: '#aaa', fontSize: '0.9rem', fontStyle: 'italic' }}>No items added yet.</p>
-                            )}
+                            <div className="form-field">
+                              <label>Contact Number</label>
+                              <div className="time-inputs-row">
+                                <input
+                                  type="tel"
+                                  className="form-input"
+                                  placeholder="Phone Number"
+                                  value={foodDeliveryForm.contactNumber}
+                                  onChange={(e) => setFoodDeliveryForm({ ...foodDeliveryForm, contactNumber: e.target.value })}
+                                  required
+                                />
+                              </div>
+                            </div>
+                          </div>
 
-                            <div className="menu-items-list" style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                              {foodDeliveryForm.menuItems.map((item, index) => (
-                                <div key={index} style={{ background: 'rgba(255, 255, 255, 0.05)', padding: '15px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
-                                    <span style={{ color: '#fff', fontWeight: 'bold' }}>Item #{index + 1}</span>
-                                    <button type="button" className="remove-btn" style={{ padding: '2px 8px', fontSize: '0.8rem' }} onClick={() => removeMenuItem(index)}>Remove</button>
-                                  </div>
-                                  
-                                  <div style={{ marginBottom: '10px' }}>
-                                    <input
-                                      type="text"
-                                      placeholder="Item Name (e.g., Cheese Burger)"
-                                      value={item.name}
-                                      onChange={(e) => handleMenuItemChange(index, 'name', e.target.value)}
-                                      required
-                                      style={{ width: '100%', padding: '8px', background: 'rgba(0,0,0,0.2)', border: '1px solid #334155', borderRadius: '4px', color: '#fff', marginBottom: '8px' }}
-                                    />
-                                    <input
-                                      type="text"
-                                      placeholder="Description (e.g., Beef patty with cheddar cheese)"
-                                      value={item.description}
-                                      onChange={(e) => handleMenuItemChange(index, 'description', e.target.value)}
-                                      required
-                                      style={{ width: '100%', padding: '8px', background: 'rgba(0,0,0,0.2)', border: '1px solid #334155', borderRadius: '4px', color: '#fff', marginBottom: '8px' }}
-                                    />
-                                    <input
-                                      type="number"
-                                      placeholder="Price (EGP)"
-                                      value={item.price || ''}
-                                      onChange={(e) => handleMenuItemChange(index, 'price', e.target.value)}
-                                      required
-                                      min="0"
-                                      style={{ width: '100%', padding: '8px', background: 'rgba(0,0,0,0.2)', border: '1px solid #334155', borderRadius: '4px', color: '#fff', marginBottom: '8px' }}
-                                    />
-                                    <div className="file-input-wrapper">
-                                      <input
-                                        type="file"
-                                        id={`menu-item-img-${index}`}
-                                        className="file-input"
-                                        accept="image/png, image/jpeg, image/jpg"
-                                        onChange={(e) => handleMenuItemChange(index, 'imageFile', e.target.files[0])}
-                                      />
-                                      <label htmlFor={`menu-item-img-${index}`} className="file-input-label" style={{ width: '100%', textAlign: 'center' }}>
-                                        {item.imageFile ? '✔️ ' + item.imageFile.name : 'Upload Image'}
-                                      </label>
+                          {/* Menu Items Section */}
+                          <div className="menu-items-section">
+                            <div className="form-field">
+                              <div className="menu-items-header">
+                                <label>Menu Items</label>
+                                <button type="button" className="small-btn" onClick={addMenuItem}>+ Add Item</button>
+                              </div>
+                              
+                              {foodDeliveryForm.menuItems.length === 0 && (
+                                <p className="menu-items-empty">No items added yet. Click "+ Add Item" to add your first menu item.</p>
+                              )}
+
+                              <div className="menu-items-list">
+                                {foodDeliveryForm.menuItems.map((item, index) => (
+                                  <div key={index} className="menu-item-card">
+                                    <div className="menu-item-card-header">
+                                      <span>Item #{index + 1}</span>
+                                      <button type="button" className="remove-btn" onClick={() => removeMenuItem(index)}>Remove</button>
+                                    </div>
+                                    
+                                    <div className="menu-item-grid">
+                                      {/* Left Col: Image Preview & Upload */}
+                                      <div className="menu-item-image-col">
+                                        <div className="menu-item-preview">
+                                          {item.imageFile ? (
+                                            <img src={URL.createObjectURL(item.imageFile)} alt="Preview" />
+                                          ) : (
+                                            <div className="preview-placeholder">
+                                              <span>No Image</span>
+                                            </div>
+                                          )}
+                                        </div>
+                                        <div className="file-input-wrapper compact">
+                                          <input
+                                            type="file"
+                                            id={`menu-item-img-${index}`}
+                                            className="file-input"
+                                            accept="image/png, image/jpeg, image/jpg"
+                                            onChange={(e) => handleMenuItemChange(index, 'imageFile', e.target.files[0])}
+                                          />
+                                          <label htmlFor={`menu-item-img-${index}`} className="file-input-label">
+                                            {item.imageFile ? 'Change' : 'Upload'}
+                                          </label>
+                                        </div>
+                                      </div>
+
+                                      {/* Right Col: Inputs */}
+                                      <div className="menu-item-inputs-col">
+                                        <input
+                                          type="text"
+                                          className="form-input"
+                                          placeholder="Item Name"
+                                          value={item.name}
+                                          onChange={(e) => handleMenuItemChange(index, 'name', e.target.value)}
+                                          required
+                                        />
+                                        <input
+                                          type="text"
+                                          className="form-input"
+                                          placeholder="Description"
+                                          value={item.description}
+                                          onChange={(e) => handleMenuItemChange(index, 'description', e.target.value)}
+                                          required
+                                        />
+                                        <input
+                                          type="number"
+                                          className="form-input"
+                                          placeholder="Price (EGP)"
+                                          value={item.price || ''}
+                                          onChange={(e) => handleMenuItemChange(index, 'price', e.target.value)}
+                                          required
+                                          min="0"
+                                        />
+                                      </div>
                                     </div>
                                   </div>
-                                </div>
-                              ))}
+                                ))}
+                              </div>
                             </div>
                           </div>
 
-                        <div className="form-field">
-                          <label>Delivery Hours (7 AM - 6 PM)</label>
-                          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                            <input
-                              type="time"
-                              min="07:00"
-                              max="18:00"
-                              className="form-input"
-                              onChange={(e) => {
-                                  const currentEnd = foodDeliveryForm.deliveryHours ? foodDeliveryForm.deliveryHours.split(" - ")[1] : "";
-                                  setFoodDeliveryForm({ ...foodDeliveryForm, deliveryHours: `${e.target.value} - ${currentEnd}` });
-                              }}
-                              required
-                            />
-                            <span style={{ color: '#fff' }}>to</span>
-                            <input
-                              type="time"
-                              min="07:00"
-                              max="18:00"
-                              className="form-input"
-                                onChange={(e) => {
-                                  const currentStart = foodDeliveryForm.deliveryHours ? foodDeliveryForm.deliveryHours.split(" - ")[0] : "";
-                                  setFoodDeliveryForm({ ...foodDeliveryForm, deliveryHours: `${currentStart} - ${e.target.value}` });
-                              }}
-                              required
-                            />
-                          </div>
-                        </div>
-                        
-                        <div className="form-field">
-                          <label>Contact Number (Egyptian)</label>
-                          <input
-                            type="tel"
-                            placeholder="01xxxxxxxxx"
-                            value={foodDeliveryForm.contactNumber}
-                            onChange={(e) => setFoodDeliveryForm({ ...foodDeliveryForm, contactNumber: e.target.value })}
-                            required
-                          />
-                        </div>
+                          {/* Bottom Section: Cost Estimate + Submit Button side-by-side */}
+                          <div className="bottom-section-flex">
+                            {/* Cost Estimate Alert */}
+                            {foodDeliveryForm.boothId && (() => {
+                              const selectedBooth = accepted.find(b => b.id === foodDeliveryForm.boothId);
+                              if (!selectedBooth) return null;
 
-                        <div className="form-actions" style={{ marginTop: '2rem' }}>
-                          <button type="submit" className="primary-btn" disabled={isSubmitting} style={{ width: '100%' }}>
-                            {isSubmitting ? "Submitting..." : "Confirm & Enable Service"}
-                          </button>
-                        </div>
-              </form>
+                              const weeks = parseInt(selectedBooth.duration || 1);
+                              
+                              // Determine End Date
+                              let endDate;
+                              if (selectedBooth.endDate) {
+                                  endDate = new Date(selectedBooth.endDate);
+                              } else {
+                                  const startDate = new Date(selectedBooth.date);
+                                  endDate = new Date(startDate);
+                                  endDate.setDate(startDate.getDate() + (weeks * 7));
+                              }
+
+                              // Calculate Remaining Days
+                              const now = new Date();
+                              const diffTime = endDate - now;
+                              const remainingDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                              const effectiveDays = remainingDays > 0 ? remainingDays : 0;
+                              const cost = effectiveDays * 150;
+
+                              return (
+                                <div className="cost-estimate-alert">
+                                  <div className="cost-estimate-row">
+                                    <span className="cost-estimate-label">Estimated Cost ({effectiveDays} remaining days):</span>
+                                    <strong className="cost-estimate-value">{cost} EGP</strong>
+                                  </div>
+                                  <small className="cost-estimate-note">
+                                    Fee is payable upon approval (150 EGP/day for remaining duration).
+                                  </small>
+                                </div>
+                              );
+                            })()}
+                            
+                            <div className="form-actions">
+                              <button type="submit" className="primary-btn" disabled={isSubmitting}>
+                                {isSubmitting ? "Submitting..." : "Submit Application"}
+                              </button>
+                            </div>
+                          </div>
+                </form>
           </div>
         )}
         </main>
@@ -2390,6 +2462,54 @@ function VendorDashboard() {
             </div>
             <div className="terms-modal-body">
               <p>{termsModalContent.content}</p>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+      
+      {/* View Menu Modal */}
+      {viewMenuApp && createPortal(
+        <div className="modal-overlay" onClick={() => setViewMenuApp(null)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px', width: '90%', maxHeight: '80vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <h3 style={{ margin: 0 }}>Menu for {viewMenuApp.booth?.location || "Booth"}</h3>
+              <button 
+                onClick={() => setViewMenuApp(null)} 
+                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <X size={24} />
+              </button>
+            </div>
+            <div className="menu-items-review-list">
+              {viewMenuApp.menuItems?.map((item, idx) => (
+                <div key={idx} style={{ 
+                    display: 'flex', 
+                    gap: '20px', 
+                    marginBottom: '15px', 
+                    background: 'rgba(255, 255, 255, 0.03)', 
+                    padding: '15px', 
+                    borderRadius: '8px', 
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    alignItems: 'flex-start'
+                }}>
+                   <div style={{ flexShrink: 0, width: '140px' }}>
+                     <img 
+                       src={item.image} 
+                       alt={item.name} 
+                       style={{ width: '100%', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)', aspectRatio: '1/1', objectFit: 'cover' }}
+                       onError={(e) => e.target.src = "https://via.placeholder.com/140?text=No+Img"}
+                     />
+                   </div>
+                   <div style={{ flex: 1 }}>
+                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                       <h4 style={{ margin: '0 0 8px 0', color: '#e2e8f0', fontSize: '1.1rem' }}>{item.name}</h4>
+                       <span style={{ color: '#64ffda', fontWeight: 'bold', whiteSpace: 'nowrap', marginLeft: '10px' }}>{item.price} EGP</span>
+                     </div>
+                     <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.9rem', lineHeight: '1.5' }}>{item.description}</p>
+                   </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>,

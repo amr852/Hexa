@@ -3,6 +3,7 @@ import VendorApplication from "../models/vendorApplication.js";
 import cloudinary from "../config/cloudinary.js";
 import Wallet from "../models/Wallet.js";
 import Transaction from "../models/Transaction.js";
+import Cart from "../models/Cart.js";
 
 export const applyForFoodDelivery = async (req, res) => {
   try {
@@ -178,6 +179,10 @@ export const cancelFoodDelivery = async (req, res) => {
     }
 
     await FoodDeliveryApplication.findByIdAndDelete(application._id);
+    
+    // Also remove any active carts associated with this vendor application/booth
+    // The cart schema connects via 'vendorId' which refers to the FoodDeliveryApplication (based on Cart.js line 14)
+    await Cart.deleteMany({ vendorId: application._id });
 
     res.status(200).json({ message: "Application removed successfully." });
   } catch (error) {

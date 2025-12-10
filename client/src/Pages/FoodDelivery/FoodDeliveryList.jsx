@@ -66,7 +66,7 @@ const FoodDeliveryList = () => {
           <MagnifyingGlass size={20} className="fd-search-icon" />
           <input
             type="text"
-            placeholder="Search for restaurants..."
+            placeholder="Search for booths..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="fd-search-input"

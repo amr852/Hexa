@@ -5,7 +5,14 @@ import FoodDeliveryApplication from "../models/FoodDeliveryApplication.js";
 export const getCart = async (req, res) => {
   try {
     const userId = req.user.id;
-    let cart = await Cart.findOne({ user: userId });
+    const cart = await Cart.findOne({ user: userId }).populate({
+      path: 'vendorId',
+      select: 'vendor booth',
+      populate: [
+        { path: 'vendor', select: 'vendorProfile firstName lastName' },
+        { path: 'booth', select: 'location' }
+      ]
+    });
     
     if (!cart) {
       return res.status(200).json(null); // No cart is valid state
@@ -63,6 +70,17 @@ export const addToCart = async (req, res) => {
     cart.totalPrice = cart.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
     
     await cart.save();
+
+    // Populate for response
+    await cart.populate({
+      path: 'vendorId',
+      select: 'vendor booth',
+      populate: [
+        { path: 'vendor', select: 'vendorProfile firstName lastName' },
+        { path: 'booth', select: 'location' }
+      ]
+    });
+
     res.status(200).json(cart);
 
   } catch (error) {
@@ -103,6 +121,16 @@ export const updateCartItem = async (req, res) => {
     }
 
     await cart.save();
+
+    await cart.populate({
+      path: 'vendorId',
+      select: 'vendor booth',
+      populate: [
+        { path: 'vendor', select: 'vendorProfile firstName lastName' },
+        { path: 'booth', select: 'location' }
+      ]
+    });
+
     res.status(200).json(cart);
 
   } catch (error) {
@@ -132,6 +160,16 @@ export const removeCartItem = async (req, res) => {
     }
 
     await cart.save();
+
+    await cart.populate({
+      path: 'vendorId',
+      select: 'vendor booth',
+      populate: [
+        { path: 'vendor', select: 'vendorProfile firstName lastName' },
+        { path: 'booth', select: 'location' }
+      ]
+    });
+
     res.status(200).json(cart);
 
   } catch (error) {

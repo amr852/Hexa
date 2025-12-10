@@ -75,6 +75,36 @@ const VendorMenu = () => {
 
   const addToCart = async (item) => {
     try {
+      // Frontend Vendor Mismatch Check
+      // Handle both populated object and string ID string cases
+      const cartVendorId = cart?.vendorId?._id || cart?.vendorId;
+      const currentVendorId = cartVendorId?.toString();
+      const targetVendorId = vendorApp?._id?.toString();
+
+      if (currentVendorId && targetVendorId && currentVendorId !== targetVendorId) {
+          console.log("Vendor Mismatch Detected:", currentVendorId, "vs", targetVendorId);
+          openModal(
+          "Different Booth",
+          "Your cart contains items from another booth. Clear it to add this item?",
+          async () => {
+             // Clear then Add
+             await clearCart(true); 
+             try {
+               const resp = await axios.post(
+                  "http://localhost:3000/api/cart/add",
+                  { vendorId: vendorApp._id, item },
+                  { headers: { Authorization: `Bearer ${token}` } }
+                );
+                setCart(resp.data);
+                // toast.success("Item added!");
+             } catch (e) {
+               toast.error("Failed to add item after clearing.");
+             }
+          }
+        );
+        return; // Stop here, wait for modal
+      }
+
       const response = await axios.post(
         "http://localhost:3000/api/cart/add",
         { vendorId: vendorApp._id, item },
@@ -194,7 +224,7 @@ const VendorMenu = () => {
             <h3>Vendor not found</h3>
             <p>The vendor you're looking for doesn't exist or there was an error loading the data.</p>
             <Link to="/food-delivery" className="fd-error-btn">
-              ← Back to Restaurants
+              ← Back to Booths
             </Link>
           </div>
         </div>
@@ -307,7 +337,7 @@ const VendorMenu = () => {
         <div className="vm-cart-sidebar">
           <div className="vm-cart-header">
             <ShoppingCart size={20} weight="fill" />
-            <span>Your Cart</span>
+            <span>Your Cart {cart?.vendorId?.vendor ? `(${cart.vendorId.vendor.vendorProfile?.companyName || cart.vendorId.vendor.firstName || 'Vendor'})` : ''}</span>
             {cartItems.length > 0 && (
               <button className="vm-clear-cart" onClick={() => clearCart()} title="Clear cart">
                 <Trash size={16} />
