@@ -1,7 +1,6 @@
 
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
-import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 // Route Guards (from Main)
@@ -26,6 +25,7 @@ import StudentDashboard from "./Pages/Student/StudentDashboard.jsx";
 import TADashboard from "./Pages/TA/TA-Dashboard.jsx";
 import StaffDashboard from "./Pages/Staff/Staff-Dashboard.jsx";
 import VendorDashboard from "./Pages/Vendor/vendor-dashboard";
+import VendorOrders from "./Pages/Vendor/VendorOrders";
 import EventsOfficeDashboard from "./Pages/Event/EventsOfficeDashboard.jsx";
 
 // --- NEW PROFESSOR IMPORTS (FROM YOUR BRANCH) ---
@@ -70,6 +70,8 @@ import VendorsList from "./Pages/Event/VendorsList.jsx";
 // Food Delivery
 import FoodDeliveryList from "./Pages/FoodDelivery/FoodDeliveryList.jsx";
 import VendorMenu from "./Pages/FoodDelivery/VendorMenu.jsx";
+import Checkout from "./Pages/FoodDelivery/Checkout.jsx";
+import MyOrders from "./Pages/FoodDelivery/MyOrders.jsx";
 
 // Gym Pages
 import GymSession from "./Pages/GymSession/GymSession.jsx";
@@ -106,7 +108,7 @@ const LoyaltyPartnersRoute = ({ children }) =>
 function App() {
   return (
     <>
-      <ToastContainer position="top-right" autoClose={3000} theme="colored" />
+
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<Navigate to="/login" />} />
@@ -148,6 +150,7 @@ function App() {
 
         {/* Vendor Routes */}
         <Route path="/vendor-dashboard" element={<VendorRoute><VendorDashboard /></VendorRoute>} />
+        <Route path="/vendor/orders" element={<VendorRoute><VendorOrders /></VendorRoute>} />
 
         {/* TA Routes */}
         <Route path="/ta-dashboard" element={<TARoute><Header></Header><TADashboard /></TARoute>} />
@@ -220,6 +223,8 @@ function App() {
         {/* Food Delivery Routes */}
         <Route path="/food-delivery" element={<GucMemberRoute><Header/><FoodDeliveryList /></GucMemberRoute>} />
         <Route path="/food-delivery/vendor/:id" element={<GucMemberRoute><Header/><VendorMenu /></GucMemberRoute>} />
+        <Route path="/food-delivery/checkout" element={<GucMemberRoute><Header/><Checkout /></GucMemberRoute>} />
+        <Route path="/my-orders" element={<GucMemberRoute><Header/><MyOrders /></GucMemberRoute>} />
 
       </Routes>
     </>

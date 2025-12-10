@@ -39,12 +39,17 @@ export const addToCart = async (req, res) => {
 
     if (cart) {
       // Check if vendor matches
-      if (cart.vendorId.toString() !== vendorId) {
+      if (cart.vendorId && cart.vendorId.toString() !== vendorId) {
         return res.status(409).json({
           message: "Cart contains items from a different vendor",
           currentVendorId: cart.vendorId,
           conflict: true
         });
+      }
+
+      // If cart exists but has no vendor (cleared state), set it
+      if (!cart.vendorId) {
+        cart.vendorId = vendorId;
       }
 
       // Check if item exists

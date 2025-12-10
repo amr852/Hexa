@@ -23,6 +23,8 @@ import pollRoutes from "./PollRoutes.js";
 import foodDeliveryRoutes from "./foodDeliveryRoutes.js";
 import cartRoutes from "./cartRoutes.js";
 
+import orderRoutes from "./orderRoutes.js";
+
 const router = Router();
 
 // API health check
@@ -54,5 +56,6 @@ router.use("/reports", EventsReportRoutes);
 router.use("/polls", pollRoutes);
 router.use("/food-delivery", foodDeliveryRoutes);
 router.use("/cart", cartRoutes);
+router.use("/orders", orderRoutes);
 
 export default router;

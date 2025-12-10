@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Clock, Phone, MapPin, ArrowLeft, Plus, Minus, ShoppingCart, Trash, X } from "phosphor-react";
 import { toast, ToastContainer } from "react-toastify";
@@ -8,6 +8,7 @@ import "./FoodDelivery.css";
 
 const VendorMenu = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [vendorApp, setVendorApp] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -376,7 +377,7 @@ const VendorMenu = () => {
                     <span>Total</span>
                     <strong>EGP {getCartTotal().toFixed(2)}</strong>
                   </div>
-                  <button className="vm-checkout-btn">
+                  <button className="vm-checkout-btn" onClick={() => navigate("/food-delivery/checkout")}>
                     Checkout
                   </button>
                 </div>

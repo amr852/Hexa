@@ -52,7 +52,6 @@ const FoodDeliveryList = () => {
 
   return (
     <div className="fd-page-container">
-      {/* Hero Section - matches project style */}
       <div className="fd-container">
         <div className="fd-simple-header">
           <h1>Order Food</h1>

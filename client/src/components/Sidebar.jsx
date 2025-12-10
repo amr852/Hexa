@@ -11,6 +11,7 @@ import {
   DownloadSimple,
   Info,
   ForkKnife,
+  Receipt,
 } from "phosphor-react";
 import "./Sidebar.css";
 
@@ -83,6 +84,7 @@ const DEFAULT_MENU_CONFIGS = {
     { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
     { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
     { label: "Order Food", icon: ForkKnife, path: "/food-delivery" },
+    { label: "My Orders", icon: Receipt, path: "/my-orders" },
     { type: "divider" },
     { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
     { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
@@ -95,6 +97,7 @@ const DEFAULT_MENU_CONFIGS = {
     { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
     { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
     { label: "Order Food", icon: ForkKnife, path: "/food-delivery" },
+    { label: "My Orders", icon: Receipt, path: "/my-orders" },
     { type: "divider" },
     { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
     { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
@@ -107,6 +110,7 @@ const DEFAULT_MENU_CONFIGS = {
     { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
     { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
     { label: "Order Food", icon: ForkKnife, path: "/food-delivery" },
+    { label: "My Orders", icon: Receipt, path: "/my-orders" },
     { label: "Courts", icon: Activity, path: "/student/courts", muted: true },
     { type: "divider" },
     { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
@@ -121,6 +125,7 @@ const DEFAULT_MENU_CONFIGS = {
     { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
     { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
     { label: "Order Food", icon: ForkKnife, path: "/food-delivery" },
+    { label: "My Orders", icon: Receipt, path: "/my-orders" },
     { type: "divider" },
     { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
     { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },

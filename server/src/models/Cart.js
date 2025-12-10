@@ -12,7 +12,6 @@ const CartSchema = new Schema(
     vendorId: {
       type: Schema.Types.ObjectId,
       ref: "FoodDeliveryApplication",
-      required: true,
     },
     items: [
       {

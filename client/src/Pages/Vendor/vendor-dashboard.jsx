@@ -20,6 +20,7 @@ import {
   X,
   Sparkle,
   ForkKnife,
+  CookingPot,
   Clock,
 } from "phosphor-react";
 import logo from "../../assets/logo.png";
@@ -1975,6 +1976,16 @@ function VendorDashboard() {
             <p className="section-subtitle">
               Apply to offer food delivery services on campus. Link your service to one of your confirmed booths.
             </p>
+            
+            <div style={{ marginBottom: '20px' }}>
+              <button 
+                className="primary-btn" 
+                onClick={() => navigate('/vendor/orders')}
+                style={{ background: '#64ffda', color: '#0a192f', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'bold' }}
+              >
+                <CookingPot size={20} /> View Live Orders
+              </button>
+            </div>
             
             {/* List of Applications */}
             {foodDeliveryApps.length > 0 && (
