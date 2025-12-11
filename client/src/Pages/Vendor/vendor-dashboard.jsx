@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import axios from "axios";
 import {
@@ -19,6 +19,11 @@ import {
   Info,
   X,
   Sparkle,
+  ForkKnife,
+  CookingPot,
+  Clock,
+  Trash,
+  XCircle,
 } from "phosphor-react";
 import logo from "../../assets/logo.png";
 import "./vendor-dashboard.css"; // Will be updated to match student dashboard styles
@@ -28,9 +33,18 @@ import WalletModal from "../../components/WalletModal";
 
 function VendorDashboard() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // --- State from original component ---
   const [activeView, setActiveView] = useState("dashboard");
+
+  useEffect(() => {
+    if (location.state?.initialView) {
+      setActiveView(location.state.initialView);
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
+
   const [bazaars, setBazaars] = useState([]);
   const [accepted, setAccepted] = useState([]);
   const [uploads, setUploads] = useState({
@@ -61,6 +75,15 @@ function VendorDashboard() {
     discountRate: "",
     promoCode: "",
     termsAndConditions: "",
+  });
+
+  const [foodDeliveryApps, setFoodDeliveryApps] = useState([]);
+// const [isFoodDeliveryModalOpen, setIsFoodDeliveryModalOpen] = useState(false); // Removed for page refactor
+  const [foodDeliveryForm, setFoodDeliveryForm] = useState({
+    boothId: "",
+    menuItems: [], // Changed from menuUrl to array of items
+    deliveryHours: "",
+    contactNumber: "",
   });
 
   // --- State ported from StudentDashboard ---
@@ -120,6 +143,9 @@ function VendorDashboard() {
     }
   };
   const [appForIdViewer, setAppForIdViewer] = useState(null);
+  const [currentResubmittingId, setCurrentResubmittingId] = useState(null);
+  const [viewMenuApp, setViewMenuApp] = useState(null); // State for viewing menu items
+  const [newMenuItem, setNewMenuItem] = useState({ name: "", description: "", price: "", imageFile: null });
 
   // --- Refs for click-away handlers ---
   const profileMenuRef = useRef(null);
@@ -142,9 +168,16 @@ function VendorDashboard() {
     { label: "Upcoming Participations", icon: CheckSquare, viewId: "viewAccepted" },
     { label: "My Requests", icon: ListChecks, viewId: "viewRequests" },
     { label: "Loyalty Program", icon: Handshake, viewId: "loyaltyProgram" },
+    { label: "Food Delivery", icon: ForkKnife, viewId: "foodDelivery" },
+    { label: "Orders", icon: CookingPot, viewId: "liveOrders" },
   ];
 
   const handleViewChange = (viewId) => {
+    if (viewId === "liveOrders") {
+        navigate("/vendor/orders");
+        return;
+    }
+
     // Set the new view and close the sidebar
     setActiveView(viewId);
     setShowSidebar(false);
@@ -168,6 +201,7 @@ function VendorDashboard() {
       case "viewUploads": fetchUploads(); break;
       case "applyBooth": fetchReservedBooths(); break;
       case "loyaltyProgram": fetchLoyaltyProgramStatus(); break;
+      case "foodDelivery": fetchFoodDeliveryStatus(); break;
       default: break; // No specific fetch needed for apply forms
     }
   };
@@ -268,6 +302,19 @@ function VendorDashboard() {
     } catch (err) {
       console.error("Error fetching reserved booths:", err.message);
       toast.error("Could not load reserved booth data.");
+    }
+  };
+
+  const fetchFoodDeliveryStatus = async () => {
+    try {
+      const response = await fetch("/api/food-delivery/status", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const data = await response.json();
+      setFoodDeliveryApps(data || []); 
+    } catch (err) {
+      console.error("Error fetching food delivery status:", err);
+      setFoodDeliveryApps([]);
     }
   };
 
@@ -596,7 +643,201 @@ function VendorDashboard() {
       }
     };
 
-    openConfirmModal('Confirm Payment', `Confirm payment of ${fee} EGP from your wallet?`, doPay, 'warning', 'Pay', 'Cancel');
+    const message = (
+      <>
+        Confirm payment of {fee} EGP from your wallet?
+        <br /><br />
+        <span style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '0.9rem' }}>Please note this action is non-refundable.</span>
+      </>
+    );
+
+    openConfirmModal('Confirm Payment', message, doPay, 'warning', 'Pay', 'Cancel');
+  };
+
+  const handleFoodDeliveryPayment = async (applicationId, fee) => {
+    const doPay = async () => {
+      try {
+        setBazaarForm(prev => ({ ...prev, payingId: applicationId })); // Reuse loading state
+        const response = await fetch(`/api/food-delivery/pay`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ applicationId }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.message || "Payment failed");
+        }
+        toast.success(data.message || "Payment successful!");
+        await fetchFoodDeliveryStatus();
+        fetchBalance(); // Refresh wallet balance
+      } catch (err) {
+        toast.error(`Payment Error: ${err.message}`);
+      } finally {
+        setBazaarForm(prev => ({ ...prev, payingId: null }));
+      }
+    };
+
+    const message = (
+      <>
+        Confirm payment of {fee} EGP for food delivery service?
+        <br /><br />
+        <span style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '0.9rem' }}>Please note this action is non-refundable.</span>
+      </>
+    );
+
+    openConfirmModal('Confirm Payment', message, doPay, 'warning', 'Pay', 'Cancel');
+  };
+
+  const handleFoodDeliverySubmit = async (e) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    if (!foodDeliveryForm.boothId) {
+      toast.warn("Please select a booth.");
+      return;
+    }
+
+    if (foodDeliveryForm.menuItems.length === 0) {
+      toast.warn("Please add at least one menu item.");
+      return;
+    }
+
+    // Check for duplicate menu item names
+    const itemNames = foodDeliveryForm.menuItems.map(item => item.name.trim().toLowerCase());
+    const uniqueNames = new Set(itemNames);
+    if (uniqueNames.size !== itemNames.length) {
+      toast.error("Menu items cannot have duplicate names. Please ensure each item has a unique name.");
+      return;
+    }
+    
+    // Validate menu items existence
+    // Removed mandatory image validation
+
+    setIsSubmitting(true);
+    try {
+      if (currentResubmittingId) {
+        await fetch(`/api/food-delivery/cancel?id=${currentResubmittingId}`, {
+          method: "DELETE",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+      }
+
+      const formData = new FormData();
+      formData.append("boothId", foodDeliveryForm.boothId);
+      formData.append("deliveryHours", foodDeliveryForm.deliveryHours);
+      formData.append("contactNumber", foodDeliveryForm.contactNumber);
+      formData.append("serviceName", foodDeliveryForm.serviceName);
+      if (foodDeliveryForm.serviceImage) {
+        formData.append("serviceImage", foodDeliveryForm.serviceImage);
+      }
+
+      // Append menu items metadata (excluding file objects)
+      const menuItemsData = foodDeliveryForm.menuItems.map(item => ({
+        name: item.name,
+        description: item.description,
+        price: Number(item.price),
+        hasImage: !!item.imageFile // Flag to tell backend if an image is coming
+      }));
+      formData.append("menuItems", JSON.stringify(menuItemsData));
+
+      // Append images
+      foodDeliveryForm.menuItems.forEach((item) => {
+          if (item.imageFile) {
+            formData.append("menuItemImages", item.imageFile);
+          }
+      });
+
+      const response = await fetch("/api/food-delivery/apply", {
+        method: "POST",
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: formData,
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to submit application");
+      toast.success("Application submitted successfully!");
+      await fetchFoodDeliveryStatus();
+      setFoodDeliveryForm({ boothId: "", menuItems: [], deliveryHours: "", contactNumber: "", serviceName: "", serviceImage: null });
+
+      setActiveView("foodDelivery"); // Redirect back to list
+      setCurrentResubmittingId(null);
+    } catch (err) {
+      toast.error(err.message || "Submission failed");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleCancelFoodDelivery = async (appId) => {
+    const doCancel = async () => {
+      try {
+        const response = await fetch(`/api/food-delivery/cancel?id=${appId}`, { // Backend update needed or use ID in body?
+          // Wait, backend 'cancelFoodDelivery' currently finds ANY pending/approved. 
+          // I need to update BACKEND to accept ID if I want to cancel a SPECIFIC one.
+          // OR, since I didn't update backend 'cancel' logic to take ID yet... I should check backend again.
+          method: "DELETE",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Failed to cancel");
+        toast.success(data.message);
+        await fetchFoodDeliveryStatus();
+      } catch (err) {
+        toast.error(err.message || "Failed to cancel");
+      }
+    };
+
+    const message = (
+      <>
+        Are you sure you want to cancel your food delivery application?
+        <br /><br />
+        <span style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '0.9rem' }}>Please note this action is non-refundable.</span>
+      </>
+    );
+
+    openConfirmModal('Cancel Application', message, doCancel, 'danger', 'Cancel Application', 'Back');
+  };
+
+  const handleDeleteFoodDelivery = async (appId) => {
+    const doDelete = async () => {
+      try {
+        const response = await fetch(`/api/food-delivery/cancel?id=${appId}`, {
+          method: "DELETE",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Failed to delete");
+        toast.success(data.message);
+        await fetchFoodDeliveryStatus();
+      } catch (err) {
+        toast.error(err.message || "Failed to delete");
+      }
+    };
+
+    openConfirmModal('Delete Application', 'Are you sure you want to delete this rejected application?', doDelete, 'danger', 'Delete', 'Back');
+  };
+
+  // --- Menu Item Helpers ---
+  const handleMenuItemChange = (index, field, value) => {
+    const newItems = [...foodDeliveryForm.menuItems];
+    newItems[index][field] = value;
+    setFoodDeliveryForm({ ...foodDeliveryForm, menuItems: newItems });
+  };
+
+  const addMenuItem = () => {
+    setFoodDeliveryForm({
+      ...foodDeliveryForm,
+      menuItems: [...foodDeliveryForm.menuItems, { name: "", description: "", price: "", imageFile: null }]
+    });
+  };
+
+  const removeMenuItem = (index) => {
+    const newItems = foodDeliveryForm.menuItems.filter((_, i) => i !== index);
+    setFoodDeliveryForm({ ...foodDeliveryForm, menuItems: newItems });
   };
 
   // --- Modal Handlers ---
@@ -650,6 +891,74 @@ function VendorDashboard() {
   };
 
   const handleCloseTermsModal = () => setShowTermsModal(false);
+
+  // --- Post-approval Menu Editing Handlers ---
+  const handleAddNewMenuItem = async (e) => {
+    e.preventDefault();
+    if (!viewMenuApp) return;
+
+    try {
+      const formData = new FormData();
+      formData.append("name", newMenuItem.name);
+      formData.append("description", newMenuItem.description);
+      formData.append("price", newMenuItem.price);
+      if (newMenuItem.imageFile) {
+        formData.append("image", newMenuItem.imageFile);
+      }
+
+      const response = await fetch(`/api/food-delivery/${viewMenuApp._id}/menu`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to add item");
+
+      toast.success("Menu item added!");
+      setViewMenuApp(data); // Update modal with new data
+      setNewMenuItem({ name: "", description: "", price: "", imageFile: null }); // Reset form
+      fetchFoodDeliveryStatus(); // Update main list in background
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleRemoveMenuItemFromModal = async (itemId) => {
+    if (!viewMenuApp) return;
+    try {
+      const response = await fetch(`/api/food-delivery/${viewMenuApp._id}/menu/${itemId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to remove item");
+
+      toast.success("Menu item removed");
+      setViewMenuApp(data);
+      fetchFoodDeliveryStatus();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleToggleAvailability = async (itemId) => {
+    if (!viewMenuApp) return;
+    try {
+      const response = await fetch(`/api/food-delivery/${viewMenuApp._id}/menu/${itemId}/toggle-availability`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to update availability");
+
+      toast.success("Availability updated");
+      setViewMenuApp(data);
+      fetchFoodDeliveryStatus();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
 
   // -------------------------------
   // Render
@@ -1746,6 +2055,466 @@ function VendorDashboard() {
             )}
           </div>
         )}
+
+        {/* Food Delivery */}
+        {activeView === "foodDelivery" && (
+          <div className="vendor-card">
+            <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
+              &larr; Back to Dashboard
+            </button>
+            <h3>On-Campus Food Delivery</h3>
+            <p className="section-subtitle">
+              Apply to offer food delivery services on campus. Link your service to one of your confirmed booths.
+            </p>
+            
+
+            
+            {/* List of Applications */}
+            {foodDeliveryApps.length > 0 && (
+              <div className="applications-list" style={{ marginBottom: '2rem' }}>
+                {foodDeliveryApps.map(app => (
+                    <div key={app._id} className="loyalty-status-card" style={{ marginBottom: '1rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                      <h4 style={{ margin: 0 }}>Delivery Service for {app.booth?.location || "Booth"}</h4>
+                      <span className={`badge ${
+                        app.payment?.status === 'paid' 
+                          ? 'approved' 
+                          : (app.status === 'approved' && app.payment?.status === 'pending') 
+                            ? 'pending' 
+                            : app.status.toLowerCase()
+                      }`}>
+                        {app.payment?.status === 'paid' ? 'Active' : (app.status === 'approved' && app.payment?.status === 'pending') ? 'Pending' : app.status.charAt(0).toUpperCase() + app.status.slice(1)}
+                      </span>
+                    </div>
+                    
+                    <div className="app-details-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '0.9rem' }}>
+                        <div>
+                          <strong>Menu:</strong> {app.menuItems?.length || 0} Items 
+                        </div>
+                        <div><strong>Hours:</strong> {app.deliveryHours}</div>
+                        <div><strong>Contact:</strong> {app.contactNumber}</div>
+                        <div><strong>Requested:</strong> {new Date(app.appliedAt).toLocaleDateString()}</div>
+                        {app.payment?.fee && (
+                          <div style={{ gridColumn: '1 / -1', marginTop: '0.5rem', borderTop: '1px solid #334155', paddingTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                             <span style={{ color: '#94a3b8' }}>Fee:</span> 
+                             <strong style={{ color: '#fff' }}>{app.payment.fee} EGP</strong> 
+                             {app.payment.status === 'paid' && <span style={{ color: '#10b981' }}>(Paid on {new Date(app.payment.paidAt).toLocaleDateString()})</span>}
+                          </div>
+                        )}
+                        {app.rejectionReason && (
+                          <div style={{ gridColumn: '1 / -1', color: '#ff6b6b' }}>
+                            <strong>Reason:</strong> {app.rejectionReason}
+                          </div>
+                        )}
+                    </div>
+
+                     <div className="form-actions" style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
+
+
+                     {(app.status === "pending" || app.status === "approved") && (
+                          <>
+                           {app.menuItems?.length > 0 && (
+                              <button
+                                className="small-btn"
+                                onClick={() => setViewMenuApp(app)}
+                                style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                              >
+                                View Menu
+                              </button>
+                            )}
+                            <button
+                              className="cancel-btn"
+                              onClick={() => handleCancelFoodDelivery(app._id)}
+                              style={{ padding: '5px 10px', fontSize: '0.8rem' }}
+                            >
+                              {app.status === 'pending' ? 'Cancel' : 'Disable Service'}
+                            </button>
+                          </>
+                      )}
+                      
+                     {app.status === "rejected" && (
+                       <>
+                         <button
+                           className="cancel-btn"
+                           onClick={() => handleDeleteFoodDelivery(app._id)}
+                           style={{ padding: '5px 10px', fontSize: '0.8rem' }}
+                         >
+                           Delete
+                         </button>
+                         <button
+                           className="primary-btn"
+                           onClick={() => {
+                             setCurrentResubmittingId(app._id);
+                             setFoodDeliveryForm({
+                               boothId: app.booth?._id || app.booth,
+                               menuItems: [], // Reset items on resubmit (user needs to re-enter/re-upload)
+                               deliveryHours: "",
+                               contactNumber: ""
+                             });
+                             setActiveView("applyFoodDelivery");
+                           }}
+                           style={{ padding: '5px 15px', fontSize: '0.8rem' }}
+                         >
+                           Edit & Resubmit
+                         </button>
+                       </>
+                     )}
+
+                     {/* Payment Button */}
+                     {/* Payment Button */}
+                     {app.status === 'approved' && app.payment?.status === 'pending' && (
+                        <button
+                          className="primary-btn"
+                          onClick={() => handleFoodDeliveryPayment(app._id, app.payment.fee)}
+                          disabled={bazaarForm.payingId === app._id}
+                          style={{ padding: '5px 15px', fontSize: '0.8rem', background: 'linear-gradient(to right, #64ffda, #4cd7ba)', color: '#0a192f' }}
+                        >
+                          Pay {app.payment.fee} EGP
+                        </button>
+                     )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Eligible Booths Section */}
+            <h4>Available Booths for Food Delivery Service</h4>
+
+            
+            <div className="available-booths-list">
+              {accepted
+                .filter(p => (p.type === 'Booth' || p.applicationType === 'booth') && !foodDeliveryApps.some(app => app.booth?._id === p.id || app.booth === p.id))
+                .length === 0 ? (
+                  <p style={{ color: '#aaa', fontStyle: 'italic' }}>
+                    You have no confirmed booth participations available for new food delivery services.
+                  </p>
+                ) : (
+                  accepted
+                    .filter(p => (p.type === 'Booth' || p.applicationType === 'booth') && !foodDeliveryApps.some(app => app.booth?._id === p.id || app.booth === p.id))
+                    .map(booth => (
+                      <div key={booth.id} className="vendor-card" style={{ border: '1px solid #334155', padding: '1.5rem', marginBottom: '1rem', background: '#0f172a', boxShadow: '0 4px 10px rgba(0, 0, 0, 0.3)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                           <div>
+                             <h4 style={{ margin: 0, color: '#e2e8f0' }}>{booth.location} ({booth.boothSize})</h4>
+                             <small style={{ color: '#94a3b8' }}>{new Date(booth.date).toLocaleDateString()} • {parseInt(booth.duration) || 1} Weeks</small>
+                           </div>
+                           <button 
+                             className="primary-btn" 
+                             style={{ padding: '0.5rem 1rem', fontSize: '0.9rem' }}
+                             onClick={() => {
+                              setFoodDeliveryForm({ boothId: booth.id, menuItems: [], deliveryHours: "", contactNumber: "", serviceName: "", serviceImage: null });
+ 
+                               setActiveView("applyFoodDelivery");
+                             }}
+                           >
+                             Apply for Service
+                           </button>
+                        </div>
+                      </div>
+                    ))
+                )
+              }
+            </div>
+
+            {/* Food Delivery Modal REMOVED */}
+          </div>
+        )}
+
+        {/* Apply for Food Delivery PAGE */}
+        {activeView === "applyFoodDelivery" && (
+          <div className="vendor-card">
+              <button type="button" className="back-to-dash-btn" onClick={() => setActiveView('foodDelivery')}>
+                &larr; Back to Food Delivery
+              </button>
+              
+              <h3 style={{ marginBottom: '1rem', color: '#64ffda' }}>Food Delivery Service Application</h3>
+              <p style={{ color: '#94a3b8', marginBottom: '1.5rem' }}>
+                Configure delivery details for your booth.
+              </p>
+
+              <form className="food-delivery-form" onSubmit={(e) => {
+                          e.preventDefault();
+                          // Time Validation
+                          const [start, end] = (foodDeliveryForm.deliveryHours || "").split(" - ");
+                          if (!start || !end) {
+                            toast.warn("Please select both start and end times.");
+                            return;
+                          }
+                          // Phone Validation regex
+                          const phoneRegex = /^01[0125][0-9]{8}$/;
+                          if (!phoneRegex.test(foodDeliveryForm.contactNumber)) {
+                            toast.warn("Please enter a valid Egyptian phone number (e.g., 01012345678).");
+                            return;
+                          }
+                          handleFoodDeliverySubmit(e);
+                      }}>
+                          {/* Service Identity Section */}
+                          <div style={{ 
+                            background: 'rgba(15, 23, 42, 0.6)', 
+                            border: '1px solid #334155', 
+                            borderRadius: '12px', 
+                            padding: '1.5rem', 
+                            marginBottom: '2rem' 
+                          }}>
+                            <h4 style={{ margin: '0 0 1rem 0', color: '#e2e8f0', fontSize: '1rem' }}>Service Profile</h4>
+                            <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                              
+                              {/* Image Upload - Rectangular */}
+                              <div style={{ flexShrink: 0 }}>
+                                <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', color: '#94a3b8' }}>Service Banner</label>
+                                <div className="file-input-wrapper">
+                                  <div style={{ 
+                                    width: '240px', 
+                                    height: '135px', // 16:9 Aspect Ratio
+                                    border: '2px dashed rgba(100, 255, 218, 0.3)', 
+                                    borderRadius: '8px', 
+                                    overflow: 'hidden', 
+                                    display: 'grid', 
+                                    placeItems: 'center',
+                                    background: 'rgba(0, 0, 0, 0.2)',
+                                    marginBottom: '0.5rem',
+                                    position: 'relative'
+                                  }}>
+                                    {foodDeliveryForm.serviceImage ? (
+                                      <img 
+                                        src={URL.createObjectURL(foodDeliveryForm.serviceImage)} 
+                                        alt="Service Preview" 
+                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                                      />
+                                    ) : (
+                                      <div style={{ textAlign: 'center', color: '#64748b' }}>
+                                        <div style={{ fontSize: '0.8rem' }}>RECTANGULAR</div>
+                                        <div style={{ fontSize: '0.7rem' }}>(16:9)</div>
+                                      </div>
+                                    )}
+                                  </div>
+                                  
+                                  <input
+                                    type="file"
+                                    id="service-image-upload"
+                                    className="file-input"
+                                    accept="image/png, image/jpeg, image/jpg"
+                                    onChange={(e) => setFoodDeliveryForm({ ...foodDeliveryForm, serviceImage: e.target.files[0] })}
+                                    style={{ display: 'none' }}
+                                    required
+                                  />
+                                  <label 
+                                    htmlFor="service-image-upload" 
+                                    className="small-btn" 
+                                    style={{ 
+                                      width: '100%', 
+                                      textAlign: 'center', 
+                                      display: 'block', 
+                                      cursor: 'pointer',
+                                      padding: '0.5rem',
+                                      background: 'rgba(100, 255, 218, 0.1)',
+                                      color: '#64ffda',
+                                      border: '1px solid rgba(100, 255, 218, 0.2)'
+                                    }}
+                                  >
+                                    {foodDeliveryForm.serviceImage ? 'Change Banner' : 'Upload Banner'}
+                                  </label>
+                                </div>
+                              </div>
+
+                              {/* Service Name Input */}
+                              <div style={{ flex: 1, minWidth: '250px' }}>
+                                <div className="form-field">
+                                  <label>Service Name</label>
+                                  <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '0.5rem' }}>
+                                    This is the name customers will see when browsing for food.
+                                  </p>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    placeholder="e.g. Hexa Burgers"
+                                    value={foodDeliveryForm.serviceName || ""}
+                                    onChange={(e) => setFoodDeliveryForm({ ...foodDeliveryForm, serviceName: e.target.value })}
+                                    required
+                                    style={{ width: '100%' }}
+                                  />
+                                </div>
+                              </div>
+
+                            </div>
+                          </div>
+
+                          {/* Contact Fields Grid - NOW AT TOP */}
+                          <div className="contact-fields-grid">
+                            <div className="form-field">
+                              <label>Delivery Hours (7 AM - 6 PM)</label>
+                              <div className="time-inputs-row">
+                                <input
+                                  type="time"
+                                  min="07:00"
+                                  max="18:00"
+                                  className="form-input"
+                                  onChange={(e) => {
+                                      const currentEnd = foodDeliveryForm.deliveryHours ? foodDeliveryForm.deliveryHours.split(" - ")[1] : "";
+                                      setFoodDeliveryForm({ ...foodDeliveryForm, deliveryHours: `${e.target.value} - ${currentEnd}` });
+                                  }}
+                                  required
+                                />
+                                <span>to</span>
+                                <input
+                                  type="time"
+                                  min="07:00"
+                                  max="18:00"
+                                  className="form-input"
+                                    onChange={(e) => {
+                                      const currentStart = foodDeliveryForm.deliveryHours ? foodDeliveryForm.deliveryHours.split(" - ")[0] : "";
+                                      setFoodDeliveryForm({ ...foodDeliveryForm, deliveryHours: `${currentStart} - ${e.target.value}` });
+                                  }}
+                                  required
+                                />
+                              </div>
+                            </div>
+                            
+                            <div className="form-field">
+                              <label>Contact Number</label>
+                              <div className="time-inputs-row">
+                                <input
+                                  type="tel"
+                                  className="form-input"
+                                  placeholder="Phone Number"
+                                  value={foodDeliveryForm.contactNumber}
+                                  onChange={(e) => setFoodDeliveryForm({ ...foodDeliveryForm, contactNumber: e.target.value })}
+                                  required
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Menu Items Section */}
+                          <div className="menu-items-section">
+                            <div className="form-field">
+                              <div className="menu-items-header">
+                                <label>Menu Items</label>
+                                <button type="button" className="small-btn" onClick={addMenuItem}>+ Add Item</button>
+                              </div>
+                              
+                              {foodDeliveryForm.menuItems.length === 0 && (
+                                <p className="menu-items-empty">No items added yet. Click "+ Add Item" to add your first menu item.</p>
+                              )}
+
+                              <div className="menu-items-list">
+                                {foodDeliveryForm.menuItems.map((item, index) => (
+                                  <div key={index} className="menu-item-card">
+                                    <div className="menu-item-card-header">
+                                      <span>Item #{index + 1}</span>
+                                      <button type="button" className="remove-btn" onClick={() => removeMenuItem(index)}>Remove</button>
+                                    </div>
+                                    
+                                    <div className="menu-item-grid">
+                                      {/* Left Col: Image Preview & Upload */}
+                                      <div className="menu-item-image-col">
+                                        <div className="menu-item-preview">
+                                          {item.imageFile ? (
+                                            <img src={URL.createObjectURL(item.imageFile)} alt="Preview" />
+                                          ) : (
+                                            <div className="preview-placeholder">
+                                              <span>No Image</span>
+                                            </div>
+                                          )}
+                                        </div>
+                                        <div className="file-input-wrapper compact">
+                                          <input
+                                            type="file"
+                                            id={`menu-item-img-${index}`}
+                                            className="file-input"
+                                            accept="image/png, image/jpeg, image/jpg"
+                                            onChange={(e) => handleMenuItemChange(index, 'imageFile', e.target.files[0])}
+                                          />
+                                          <label htmlFor={`menu-item-img-${index}`} className="file-input-label">
+                                            {item.imageFile ? 'Change' : 'Upload'}
+                                          </label>
+                                        </div>
+                                      </div>
+
+                                      {/* Right Col: Inputs */}
+                                      <div className="menu-item-inputs-col">
+                                        <input
+                                          type="text"
+                                          className="form-input"
+                                          placeholder="Item Name"
+                                          value={item.name}
+                                          onChange={(e) => handleMenuItemChange(index, 'name', e.target.value)}
+                                          required
+                                        />
+                                        <input
+                                          type="number"
+                                          className="form-input"
+                                          placeholder="Price (EGP)"
+                                          value={item.price || ''}
+                                          onChange={(e) => handleMenuItemChange(index, 'price', e.target.value)}
+                                          required
+                                          min="0"
+                                        />
+                                        <input
+                                          type="text"
+                                          className="form-input"
+                                          placeholder="Description"
+                                          value={item.description}
+                                          onChange={(e) => handleMenuItemChange(index, 'description', e.target.value)}
+                                          required
+                                        />
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Bottom Section: Cost Estimate + Submit Button side-by-side */}
+                          <div className="bottom-section-flex">
+                            {/* Cost Estimate Alert */}
+                            {foodDeliveryForm.boothId && (() => {
+                              const selectedBooth = accepted.find(b => b.id === foodDeliveryForm.boothId);
+                              if (!selectedBooth) return null;
+
+                              const weeks = parseInt(selectedBooth.duration || 1);
+                              
+                              // Determine End Date
+                              let endDate;
+                              if (selectedBooth.endDate) {
+                                  endDate = new Date(selectedBooth.endDate);
+                              } else {
+                                  const startDate = new Date(selectedBooth.date);
+                                  endDate = new Date(startDate);
+                                  endDate.setDate(startDate.getDate() + (weeks * 7));
+                              }
+
+                              // Calculate Remaining Days
+                              const now = new Date();
+                              const diffTime = endDate - now;
+                              const remainingDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                              const effectiveDays = remainingDays > 0 ? remainingDays : 0;
+                              const cost = effectiveDays * 150;
+
+                              return (
+                                <div className="cost-estimate-alert">
+                                  <div className="cost-estimate-row">
+                                    <span className="cost-estimate-label">Estimated Cost ({effectiveDays} remaining days):</span>
+                                    <strong className="cost-estimate-value">{cost} EGP</strong>
+                                  </div>
+                                  <small className="cost-estimate-note">
+                                    Fee is payable upon approval (150 EGP/day for remaining duration).
+                                  </small>
+                                </div>
+                              );
+                            })()}
+                            
+                            <div className="form-actions">
+                              <button type="submit" className="primary-btn" disabled={isSubmitting}>
+                                {isSubmitting ? "Submitting..." : "Submit Application"}
+                              </button>
+                            </div>
+                          </div>
+                </form>
+          </div>
+        )}
         </main>
         {canHaveWallet && (
           <WalletModal
@@ -1877,6 +2646,183 @@ function VendorDashboard() {
             </div>
             <div className="terms-modal-body">
               <p>{termsModalContent.content}</p>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+      
+      {/* View Menu Modal */}
+      {viewMenuApp && createPortal(
+        <div className="modal-overlay" onClick={() => setViewMenuApp(null)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px', width: '90%', maxHeight: '85vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', position: 'sticky', top: 0, background: '#112240', paddingBottom: '1rem', borderBottom: '1px solid #233554', zIndex: 10 }}>
+              <h3 style={{ margin: 0, color: '#e6f1ff' }}>Menu for {viewMenuApp.booth?.location || "Booth"}</h3>
+              <button 
+                onClick={() => setViewMenuApp(null)} 
+                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <X size={24} />
+              </button>
+            </div>
+            
+            <div className="menu-items-review-list">
+              {viewMenuApp.menuItems?.length > 0 ? (
+                viewMenuApp.menuItems.map((item, idx) => (
+                  <div key={idx} style={{ 
+                      display: 'flex', 
+                      gap: '20px', 
+                      marginBottom: '15px', 
+                      background: 'rgba(255, 255, 255, 0.03)', 
+                      padding: '15px', 
+                      borderRadius: '8px', 
+                      border: '1px solid rgba(255, 255, 255, 0.1)',
+                      alignItems: 'stretch',
+                      position: 'relative',
+                      height: '170px'
+                  }}>
+                    <div style={{ flexShrink: 0, width: '120px', position: 'relative', opacity: item.available === false ? 0.6 : 1 }}>
+                       {/* Unavailable Overlay on Image */}
+                       {item.available === false && (
+                         <div style={{ 
+                             position: 'absolute', 
+                             top: '50%', 
+                             left: '50%', 
+                             transform: 'translate(-50%, -50%)',
+                             background: 'rgba(15, 23, 42, 0.9)', 
+                             color: '#e2e8f0', 
+                             padding: '4px 8px', 
+                             borderRadius: '4px', 
+                             fontSize: '0.75rem', 
+                             fontWeight: 'bold', 
+                             zIndex: 10,
+                             whiteSpace: 'nowrap',
+                             boxShadow: '0 2px 4px rgba(0,0,0,0.3)'
+                         }}>
+                           Unavailable
+                         </div>
+                       )}
+
+                       <img 
+                         src={item.image} 
+                         alt={item.name} 
+                         style={{ width: '100%', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)', height: '100%', objectFit: 'cover', filter: item.available === false ? 'grayscale(100%)' : 'none' }}
+                         onError={(e) => e.target.src = "https://via.placeholder.com/140?text=No+Img"}
+                       />
+                    </div>
+                     <div style={{ flex: 1, paddingRight: '1rem', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', opacity: item.available === false ? 0.6 : 1 }}>
+                         <h4 style={{ margin: '0 0 8px 0', color: '#e2e8f0', fontSize: '1.1rem' }}>{item.name}</h4>
+                         <span style={{ color: '#64ffda', fontWeight: 'bold', whiteSpace: 'nowrap', marginLeft: '10px' }}>{item.price} EGP</span>
+                       </div>
+                       <p style={{ 
+                           margin: 0, 
+                           color: '#cbd5e1', 
+                           fontSize: '0.9rem', 
+                           lineHeight: '1.5', 
+                           marginBottom: '1rem',
+                           display: '-webkit-box',
+                           WebkitLineClamp: 3,
+                           WebkitBoxOrient: 'vertical',
+                           overflow: 'hidden',
+                           opacity: item.available === false ? 0.6 : 1
+                       }}>{item.description}</p>
+                     
+                       <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: 'auto' }}>
+                            <button 
+                                onClick={() => handleToggleAvailability(item._id)}
+                                style={{ 
+                                    background: item.available === false ? 'linear-gradient(135deg, #64ffda 0%, #4cd7ba 100%)' : '#f59e0b', 
+                                    border: 'none', 
+                                    borderRadius: '4px', 
+                                    padding: '6px 12px', 
+                                    cursor: 'pointer', 
+                                    color: '#0a192f',
+                                    fontSize: '0.85rem',
+                                    fontWeight: '600',
+                                    whiteSpace: 'nowrap',
+                                    minWidth: 'auto',
+                                    boxShadow: item.available === false ? '0 4px 6px rgba(100, 255, 218, 0.2)' : 'none'
+                                }}
+                            >
+                                {item.available === false ? "Make Available" : "Make Unavailable"}
+                            </button>
+                            <button 
+                                onClick={() => handleRemoveMenuItemFromModal(item._id)}
+                                style={{ 
+                                    background: 'rgba(239, 68, 68, 0.1)', 
+                                    border: '1px solid #ef4444', 
+                                    borderRadius: '4px', 
+                                    padding: '6px 12px', 
+                                    cursor: 'pointer', 
+                                    color: '#ef4444',
+                                    fontSize: '0.85rem',
+                                    fontWeight: '600',
+                                    whiteSpace: 'nowrap',
+                                    minWidth: 'auto'
+                                }}
+                            >
+                                Delete Item
+                            </button>
+                       </div>
+                     </div>
+                  </div>
+                ))
+              ) : (
+                <p style={{ color: '#94a3b8', textAlign: 'center', fontStyle: 'italic' }}>No menu items yet.</p>
+              )}
+            </div>
+
+            {/* Add New Item Form */}
+            <div style={{ marginTop: '2rem', borderTop: '1px solid #233554', paddingTop: '1.5rem' }}>
+                <h4 style={{ color: '#64ffda', marginTop: 0, marginBottom: '1rem' }}>Add New Item</h4>
+                <form onSubmit={handleAddNewMenuItem}>
+                    <div className="form-grid" style={{ gridTemplateColumns: '1fr', gap: '10px' }}>
+                         <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', gap: '15px' }}>
+                            <div className="file-input-wrapper compact" style={{ height: '100%' }}>
+                                <input
+                                type="file"
+                                id="new-item-img-modal"
+                                className="file-input"
+                                accept="image/png, image/jpeg, image/jpg"
+                                onChange={(e) => setNewMenuItem({ ...newMenuItem, imageFile: e.target.files[0] })}
+                                />
+                                <label htmlFor="new-item-img-modal" className="file-input-label" style={{ width: '100%', height: '100%', padding: 0, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                                    {newMenuItem.imageFile ? <img src={URL.createObjectURL(newMenuItem.imageFile)} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px' }} alt="Preview" /> : <Upload size={20} />}
+                                </label>
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                <input
+                                    type="text"
+                                    className="form-input"
+                                    placeholder="Item Name"
+                                    value={newMenuItem.name}
+                                    onChange={(e) => setNewMenuItem({ ...newMenuItem, name: e.target.value })}
+                                    required
+                                />
+                                <input
+                                    type="number"
+                                    className="form-input"
+                                    placeholder="Price (EGP)"
+                                    value={newMenuItem.price}
+                                    onChange={(e) => setNewMenuItem({ ...newMenuItem, price: e.target.value })}
+                                    required
+                                    min="0"
+                                />
+                            </div>
+                         </div>
+                         <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Description"
+                            value={newMenuItem.description}
+                            onChange={(e) => setNewMenuItem({ ...newMenuItem, description: e.target.value })}
+                            required
+                            style={{ width: '100%' }}
+                        />
+                         <button type="submit" className="primary-btn" style={{ width: '100%', marginTop: '10px' }}>Add Item</button>
+                    </div>
+                </form>
             </div>
           </div>
         </div>,

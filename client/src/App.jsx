@@ -79,6 +79,13 @@ import ChatPage from "./ChatPage.jsx";
 import ConversationsPage from "./Pages/ConversationsPage.jsx";
 import HukshaButton from "./components/HukshaButton.jsx"; // ✅ Import the new button
 
+// Food Delivery
+import FoodDeliveryList from "./Pages/FoodDelivery/FoodDeliveryList.jsx";
+import VendorMenu from "./Pages/FoodDelivery/VendorMenu.jsx";
+import Checkout from "./Pages/FoodDelivery/Checkout.jsx";
+import MyOrders from "./Pages/FoodDelivery/MyOrders.jsx";
+import VendorOrders from "./Pages/Vendor/VendorOrders.jsx";
+
 // Components
 import Header from "./components/Header.jsx";
 import { SocketProvider } from "./SocketContext.jsx";
@@ -223,6 +230,13 @@ function App() {
         <Route path="/chat/:userId" element={<GucMemberRoute><Header/><ChatPage /></GucMemberRoute>} />
         <Route path="/conversations" element={<GucMemberRoute><Header/><ConversationsPage /></GucMemberRoute>} />
         <Route path="/ticket-chat/:ticketId" element={<ChatPage />} />
+
+        {/* Food Delivery Routes */}
+        <Route path="/food-delivery" element={<GucMemberRoute><Header/><FoodDeliveryList /></GucMemberRoute>} />
+        <Route path="/food-delivery/vendor/:id" element={<GucMemberRoute><Header/><VendorMenu /></GucMemberRoute>} />
+        <Route path="/food-delivery/checkout" element={<GucMemberRoute><Header/><Checkout /></GucMemberRoute>} />
+        <Route path="/my-orders" element={<GucMemberRoute><Header/><MyOrders /></GucMemberRoute>} />
+        <Route path="/vendor/orders" element={<VendorRoute><Header/><VendorOrders /></VendorRoute>} />
 
       </Routes>
       </SocketProvider>

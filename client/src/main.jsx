@@ -61,6 +61,7 @@ const customToastStyles = (
         width: 'auto',
         maxWidth: '500px',
         minWidth: '320px',
+        zIndex: '99999 !important',
       },
       '.Toastify__toast-container--top-center': {
         top: '2rem',

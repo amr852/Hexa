@@ -15,6 +15,7 @@ import {
   ArchiveBox,
   Clock,
   Users as UsersIcon,
+  ForkKnife,
 } from "phosphor-react";
 
 // Import styles
@@ -46,6 +47,8 @@ function EventsOfficeDashboard() {
   const [loadingWorkshops, setLoadingWorkshops] = useState(true);
   const [pendingVendorApps, setPendingVendorApps] = useState([]);
   const [loadingVendorApps, setLoadingVendorApps] = useState(true);
+  const [pendingFoodDeliveryApps, setPendingFoodDeliveryApps] = useState([]);
+  const [loadingFoodDeliveryApps, setLoadingFoodDeliveryApps] = useState(true);
 
   const token = localStorage.getItem("token");
 
@@ -143,6 +146,26 @@ function EventsOfficeDashboard() {
     }
   }, [token]);
 
+  // --- NEW: Fetch pending food delivery apps ---
+  const fetchPendingFoodDeliveryApps = useCallback(async () => {
+    setLoadingFoodDeliveryApps(true);
+    try {
+      const res = await axios.get(
+        "http://localhost:3000/api/food-delivery/manage/applications",
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      // Filter only pending
+      const pending = (res.data || [])
+        .filter((app) => app.status === "pending")
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      setPendingFoodDeliveryApps(pending);
+    } catch (err) {
+      console.error("fetchPendingFoodDeliveryApps:", err);
+    } finally {
+      setLoadingFoodDeliveryApps(false);
+    }
+  }, [token]);
+
   // Initial data fetch
   useEffect(() => {
     if (!token) {
@@ -152,7 +175,8 @@ function EventsOfficeDashboard() {
     fetchAllEvents();
     fetchPendingWorkshops();
     fetchPendingVendorApps();
-  }, [fetchAllEvents, fetchPendingWorkshops, fetchPendingVendorApps, token, navigate]);
+    fetchPendingFoodDeliveryApps();
+  }, [fetchAllEvents, fetchPendingWorkshops, fetchPendingVendorApps, fetchPendingFoodDeliveryApps, token, navigate]);
 
   // Modal scroll lock
   useEffect(() => {
@@ -443,6 +467,62 @@ function EventsOfficeDashboard() {
 
                   <div className="eo-event-card-footer">
                     <button className="eo-event-learn-btn">Review Application</button>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+        </section>
+        {/* --- NEW: Pending Food Delivery Requests Section --- */}
+        <section className="eo-events-section">
+          <div className="eo-section-header-modern">
+            <h2>
+              <ForkKnife size={28} weight="duotone" />
+              Pending Food Delivery Requests
+            </h2>
+            <button
+              className="eo-view-all-btn"
+              onClick={() => navigate("/events-office/food-delivery-requests")}
+            >
+              Manage All →
+            </button>
+          </div>
+
+          <div className="eo-cards-grid">
+            {loadingFoodDeliveryApps ? (
+              <div className="eo-loading-state">Loading requests...</div>
+            ) : pendingFoodDeliveryApps.length === 0 ? (
+              <div className="eo-empty-state">No pending food delivery requests.</div>
+            ) : (
+              pendingFoodDeliveryApps.slice(0, 4).map((app) => (
+                <article
+                  className="eo-event-card-modern"
+                  key={app._id}
+                  onClick={() => navigate("/events-office/food-delivery-requests")}
+                >
+                  <div className="eo-event-type-badge status-pending">
+                    <Clock size={12} weight="bold" />
+                    <span>Pending</span>
+                  </div>
+
+                  <h3 className="eo-event-card-title">
+                    {app.vendor?.vendorProfile?.companyName || app.vendor?.firstName || "Vendor"}
+                  </h3>
+
+                  <div className="eo-event-subtitle">
+                    <Storefront size={16} weight="duotone" />
+                    <span>
+                      {app.booth ? `Booth: ${app.booth.location}` : "Booth Info"}
+                    </span>
+                  </div>
+
+                  <div className="eo-event-date">
+                    <Calendar size={16} weight="duotone" />
+                    <span>Requested: {formatDate(app.createdAt)}</span>
+                  </div>
+
+                  <div className="eo-event-card-footer">
+                    <button className="eo-event-learn-btn">Review Request</button>
                   </div>
                 </article>
               ))
