@@ -1,5 +1,6 @@
 import OfficeTicket from "../models/OfficeTicket.js";
 import Office from "../models/Office.js";
+import Notification from "../models/Notification.js";
 
 /**
  * @desc    Get all tickets for a specific office
@@ -164,6 +165,19 @@ export const callNext = async (req, res, next) => {
     office.currentServingNumber = nextTicket.ticketNumber;
     await office.save();
 
+    // Notify the student
+    if (nextTicket.student) {
+      try {
+        await Notification.createTicketNotification(
+          nextTicket.student._id,
+          office.name,
+          nextTicket.ticketNumber
+        );
+      } catch (error) {
+        console.error("Error sending ticket notification:", error);
+      }
+    }
+
     // Get remaining waiting tickets count
     const remainingCount = await OfficeTicket.countDocuments({
       officeType: officeType,
@@ -262,18 +276,11 @@ export const resetQueue = async (req, res, next) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    // Mark all 'serving' tickets as 'served'
-    await OfficeTicket.updateMany(
-      {
-        officeType: officeType,
-        status: 'serving',
-        createdAt: { $gte: today }
-      },
-      {
-        status: 'served',
-        servedAt: new Date()
-      }
-    );
+    // Delete all tickets for this office for today to restart queue from #1
+    await OfficeTicket.deleteMany({
+      officeType: officeType,
+      createdAt: { $gte: today }
+    });
 
     // Reset serving number
     office.currentServingNumber = 0;

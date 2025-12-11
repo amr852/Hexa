@@ -24,4 +24,14 @@ const NotificationSchema = new Schema({
 
 });
 
+NotificationSchema.statics.createTicketNotification = async function(userId, officeName, ticketNumber) {
+  return this.create({
+    user: userId,
+    type: 'ticket_turn',
+    title: 'Your Turn is Up!',
+    message: `Please proceed to ${officeName}. Your ticket #${ticketNumber} is being served.`,
+    data: { officeName, ticketNumber }
+  });
+};
+
 export default mongoose.model('Notification', NotificationSchema)

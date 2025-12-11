@@ -4,6 +4,7 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import STickets from './Pages/Tickets/S-Tickets';
 import AdminTickets from './Pages/Tickets/A-Tickets'; // ← FIXED: Correct filename
+import TicketDisplay from './Pages/Tickets/TicketDisplay';
 
 // Route Guards (from Main)
 import AdminRoute from "./components/AdminRoute.jsx";
@@ -130,6 +131,9 @@ function App() {
         <Route path="/admin/loyalty-program" element={<AdminRoute><AdminLoyaltyProgramApplications /></AdminRoute>} />
         {/* FIXED: Admin Tickets Route - Now points to AdminTickets component */}
         <Route path="/admin/tickets" element={<AdminRoute><Header /><AdminTickets /></AdminRoute>} />
+
+        {/* Public Ticket Display Route */}
+        <Route path="/tickets/display" element={<TicketDisplay />} />
         
         {/* === PROFESSOR ROUTES === */}
         <Route path="/professor" element={<ProfessorRoute><Navigate to="/professor/dashboard" replace /></ProfessorRoute>} />

@@ -13,7 +13,8 @@ import {
   PlayCircle,
   Power,
   ArrowClockwise,
-  ChartBar
+  ChartBar,
+  MonitorPlay
 } from 'phosphor-react';
 import './A-Tickets.css';
 
@@ -155,7 +156,7 @@ function AdminTickets() {
   };
 
   const resetQueue = async (officeType) => {
-    if (!window.confirm('Are you sure you want to reset the queue? This will mark all serving tickets as served.')) return;
+    if (!window.confirm('Are you sure you want to reset the queue? This will remove all tickets and start from #1.')) return;
     
     setActionLoading('reset');
     try {
@@ -202,11 +203,17 @@ function AdminTickets() {
   return (
     <div className="tickets-root">
       {/* Header */}
-      <header className="tickets-header">
-        <button className="back-btn" onClick={() => navigate('/admin')}>
-          <ArrowLeft size={24} weight="bold" />
-          <span>Back to Dashboard</span>
-        </button>
+      <header className="tickets-header-container">
+        <div className="tickets-header-nav">
+          <button className="back-btn" onClick={() => navigate('/admin')}>
+            <ArrowLeft size={20} weight="bold" />
+            <span>Dashboard</span>
+          </button>
+          <a href="/tickets/display" target="_blank" rel="noopener noreferrer" className="back-btn secondary-action">
+            <MonitorPlay size={20} weight="bold" />
+            <span>Live Display</span>
+          </a>
+        </div>
         <h1 className="tickets-title">
           <Ticket size={32} weight="duotone" />
           Office Tickets Management

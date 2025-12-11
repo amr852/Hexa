@@ -157,3 +157,20 @@ export const markAllAsRead = async (req, res, next) => {
     next(error);
   }
 };
+
+/**
+ * @desc    Internal helper to send a notification
+ */
+export const sendNotification = async (userId, title, message, type, data = {}) => {
+  try {
+    await Notification.create({
+      user: userId,
+      title,
+      message,
+      type,
+      data
+    });
+  } catch (error) {
+    console.error('Error sending notification:', error);
+  }
+};
