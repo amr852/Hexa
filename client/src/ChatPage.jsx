@@ -494,6 +494,11 @@ const ChatPage = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
       toast.success("Message deleted.");
+      if (isTicketMode) {
+        fetchOtherUserDetails();
+      } else {
+        fetchMessages();
+      }
     } catch (err) {
       console.error("Failed to delete message", err);
       toast.error(err.response?.data?.message || "Failed to delete message.");
@@ -517,6 +522,11 @@ const ChatPage = () => {
       // to avoid duplication for the sender.
       // toast.success("Message updated.");
       setEditingMessage(null);
+      if (isTicketMode) {
+        fetchOtherUserDetails();
+      } else {
+        fetchMessages();
+      }
     } catch (err) {
       console.error("Failed to edit message", err);
       toast.error(err.response?.data?.message || "Failed to edit message.");
