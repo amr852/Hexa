@@ -29,6 +29,8 @@ function AdminTickets() {
   const [loadingOffices, setLoadingOffices] = useState(true);
   const [message, setMessage] = useState({ type: '', text: '' });
   const [actionLoading, setActionLoading] = useState(null);
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [officeToReset, setOfficeToReset] = useState(null);
 
   const token = localStorage.getItem('token');
   const API_BASE = 'http://localhost:3000/api/admin/tickets';
@@ -155,23 +157,31 @@ function AdminTickets() {
     }
   };
 
-  const resetQueue = async (officeType) => {
-    if (!window.confirm('Are you sure you want to reset the queue? This will remove all tickets and start from #1.')) return;
+  const handleResetClick = (officeType) => {
+    setOfficeToReset(officeType);
+    setShowResetModal(true);
+  };
+
+  const confirmResetQueue = async () => {
+    if (!officeToReset) return;
     
     setActionLoading('reset');
+    setShowResetModal(false);
+    
     try {
       const response = await axios.post(
-        `${API_BASE}/reset-queue/${officeType}`,
+        `${API_BASE}/reset-queue/${officeToReset}`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
       showMessage('success', response.data.message);
-      await fetchOfficeTickets(officeType);
+      await fetchOfficeTickets(officeToReset);
       await fetchOverview();
     } catch (error) {
       showMessage('error', error.response?.data?.message || 'Failed to reset queue');
     } finally {
       setActionLoading(null);
+      setOfficeToReset(null);
     }
   };
 
@@ -343,7 +353,7 @@ function AdminTickets() {
                 
                 <button
                   className="control-btn danger"
-                  onClick={() => resetQueue(selectedOffice)}
+                  onClick={() => handleResetClick(selectedOffice)}
                   disabled={actionLoading === 'reset' || loading}
                 >
                   <ArrowClockwise size={20} weight="fill" />
@@ -428,6 +438,28 @@ function AdminTickets() {
           </div>
         )}
       </div>
+
+      {/* Custom Reset Confirmation Modal */}
+      {showResetModal && (
+        <div className="modal-overlay" onClick={() => setShowResetModal(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <WarningCircle size={32} color="#ef4444" weight="fill" />
+              <h3>Reset Queue?</h3>
+            </div>
+            <div className="modal-body">
+              <p>
+                Are you sure you want to reset the queue for <strong>{OFFICE_NAMES[officeToReset]}</strong>?
+              </p>
+              <p>This will <strong>permanently remove all tickets</strong> for today and restart the counter from #1. This action cannot be undone.</p>
+            </div>
+            <div className="modal-actions">
+              <button className="modal-btn cancel" onClick={() => setShowResetModal(false)}>Cancel</button>
+              <button className="modal-btn confirm" onClick={confirmResetQueue}>Yes, Reset Queue</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

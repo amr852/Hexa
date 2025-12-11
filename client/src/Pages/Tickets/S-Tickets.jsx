@@ -24,6 +24,8 @@ function STickets() {
   const [loadingOffices, setLoadingOffices] = useState(true);
   const [message, setMessage] = useState({ type: '', text: '' });
   const [refreshKey, setRefreshKey] = useState(0);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [ticketToCancel, setTicketToCancel] = useState(null);
 
   const token = localStorage.getItem('token');
   const API_BASE = 'http://localhost:3000/api/student/tickets';
@@ -121,11 +123,17 @@ function STickets() {
     }
   };
 
-  const cancelTicket = async (ticketId) => {
-    if (!window.confirm('Are you sure you want to cancel this ticket?')) return;
+  const handleCancelClick = (ticketId) => {
+    setTicketToCancel(ticketId);
+    setShowCancelModal(true);
+  };
 
+  const confirmCancelTicket = async () => {
+    if (!ticketToCancel) return;
+    setShowCancelModal(false);
+    
     try {
-      await axios.delete(`${API_BASE}/cancel/${ticketId}`, {
+      await axios.delete(`${API_BASE}/cancel/${ticketToCancel}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setMessage({ type: 'success', text: 'Ticket cancelled successfully' });
@@ -135,6 +143,8 @@ function STickets() {
         type: 'error',
         text: error.response?.data?.message || 'Failed to cancel ticket'
       });
+    } finally {
+      setTicketToCancel(null);
     }
   };
 
@@ -305,7 +315,7 @@ function STickets() {
                       {ticket.status === 'waiting' && (
                         <button
                           className="cancel-ticket-btn"
-                          onClick={() => cancelTicket(ticket.ticketId)}
+                          onClick={() => handleCancelClick(ticket.ticketId)}
                         >
                           Cancel Ticket
                         </button>
@@ -347,6 +357,26 @@ function STickets() {
           </div>
         )}
       </div>
+
+      {/* Custom Cancel Confirmation Modal */}
+      {showCancelModal && (
+        <div className="modal-overlay" onClick={() => setShowCancelModal(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <WarningCircle size={32} color="#ef4444" weight="fill" />
+              <h3>Cancel Ticket?</h3>
+            </div>
+            <div className="modal-body">
+              <p>Are you sure you want to cancel this ticket?</p>
+              <p>You will lose your spot in the queue and will need to register again if you change your mind.</p>
+            </div>
+            <div className="modal-actions">
+              <button className="modal-btn cancel" onClick={() => setShowCancelModal(false)}>Keep Ticket</button>
+              <button className="modal-btn confirm" onClick={confirmCancelTicket}>Yes, Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
