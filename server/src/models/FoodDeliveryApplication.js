@@ -8,6 +8,14 @@ const foodDeliveryApplicationSchema = new Schema(
       ref: "User",
       required: true,
     },
+    serviceName: {
+      type: String,
+      required: [true, "Service Name is required"],
+    },
+    serviceImage: {
+      type: String, // Cloudinary URL
+      required: [true, "Service Image is required"],
+    },
     booth: {
       type: Schema.Types.ObjectId,
       ref: "VendorApplication",

@@ -23,6 +23,7 @@ const ManageFoodDeliveryRequests = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
+  const [previewImage, setPreviewImage] = useState(null);
 
   // --- State for Header & Sidebar ---
   const [showSidebar, setShowSidebar] = useState(false);
@@ -200,6 +201,36 @@ const ManageFoodDeliveryRequests = () => {
         </div>
       )}
 
+      {/* Image Preview Modal */}
+      {!!previewImage && (
+        <div className="mva-modal-overlay" onClick={() => setPreviewImage(null)} style={{ zIndex: 10000 }}>
+          <div className="mva-modal" onClick={(e) => e.stopPropagation()} style={{ width: 'auto', maxWidth: '90vw', maxHeight: '90vh', padding: '10px', background: 'transparent', boxShadow: 'none', border: 'none' }}>
+             <button 
+                onClick={() => setPreviewImage(null)}
+                style={{ 
+                  position: 'absolute', 
+                  top: '20px', 
+                  right: '20px', 
+                  background: 'rgba(0,0,0,0.5)', 
+                  border: 'none', 
+                  color: 'white', 
+                  borderRadius: '50%', 
+                  width: '40px', 
+                  height: '40px', 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  zIndex: 10001
+                }}
+              >
+                <X size={24} />
+              </button>
+             <img src={previewImage} alt="Full Preview" style={{ maxWidth: '100%', maxHeight: '85vh', borderRadius: '8px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)' }} />
+          </div>
+        </div>
+      )}
+
       <main className="pd-main">
         <div className="mva-content-wrapper">
           <button className="mva-back-btn" onClick={handleBackToDashboard}>
@@ -216,6 +247,7 @@ const ManageFoodDeliveryRequests = () => {
               <thead>
                 <tr>
                   <th>Vendor</th>
+                  <th>Service Profile</th>
                   <th>Booth Location</th>
                   <th>Details</th>
                   <th>Menu</th>
@@ -228,6 +260,29 @@ const ManageFoodDeliveryRequests = () => {
                   <tr key={app._id}>
                     <td className="mva-text-highlight">
                       {app.vendor?.vendorProfile?.companyName || `${app.vendor?.firstName} ${app.vendor?.lastName}`}
+                    </td>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div 
+                          style={{ 
+                            width: '40px', 
+                            height: '40px', 
+                            borderRadius: '4px', 
+                            overflow: 'hidden', 
+                            background: '#1e293b', 
+                            border: '1px solid #334155',
+                            cursor: app.serviceImage ? 'pointer' : 'default'
+                          }}
+                          onClick={() => app.serviceImage && setPreviewImage(app.serviceImage)}
+                        >
+                          {app.serviceImage ? (
+                            <img src={app.serviceImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          ) : (
+                            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', color: '#64748b' }}>N/A</div>
+                          )}
+                        </div>
+                        <span style={{ fontWeight: '500', color: '#e2e8f0' }}>{app.serviceName || 'N/A'}</span>
+                      </div>
                     </td>
                     <td>
                       {app.booth ? `${app.booth.location} (${app.booth.boothSize})` : "N/A"}
@@ -272,7 +327,7 @@ const ManageFoodDeliveryRequests = () => {
                 ))}
                 {applications.length === 0 && (
                   <tr>
-                    <td colSpan="6" style={{ textAlign: 'center', padding: '2rem' }}>No requests found.</td>
+                    <td colSpan="7" style={{ textAlign: 'center', padding: '2rem' }}>No requests found.</td>
                   </tr>
                 )}
               </tbody>

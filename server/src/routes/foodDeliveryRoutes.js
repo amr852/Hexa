@@ -18,7 +18,7 @@ const router = Router();
 
 // Apply for food delivery service
 import upload from '../middleware/upload.js';
-router.post("/apply", authMiddleware, isVendor, upload.array('menuItemImages'), applyForFoodDelivery);
+router.post("/apply", authMiddleware, isVendor, upload.fields([{ name: 'serviceImage', maxCount: 1 }, { name: 'menuItemImages' }]), applyForFoodDelivery);
 
 // Get application status
 router.get("/status", authMiddleware, isVendor, getFoodDeliveryStatus);

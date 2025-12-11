@@ -5,10 +5,29 @@ import { Clock, MapPin, MagnifyingGlass, Storefront, Sparkle } from "phosphor-re
 import "./FoodDelivery.css";
 
 const FoodDeliveryList = () => {
+
   const [vendors, setVendors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  
+  // Get user for role-based back navigation
+  // const user = JSON.parse(localStorage.getItem("user")) || {};
+
+  // const handleBackNavigation = () => {
+  //   const role = user.role;
+  //   switch (role) {
+  //     case 'student': navigate('/student-dashboard'); break;
+  //     case 'professor': navigate('/professor/dashboard'); break;
+  //     case 'ta': navigate('/ta-dashboard'); break;
+  //     case 'staff': navigate('/staff-dashboard'); break;
+  //     case 'vendor': navigate('/vendor-dashboard'); break;
+  //     case 'admin': navigate('/admindashboard'); break;
+  //     case 'events_office': navigate('/eventsofficedashboard'); break;
+  //     default: navigate(-1);
+  //   }
+  // };
+  // REMOVING ENTIRE BLOCK
 
   useEffect(() => {
     const fetchVendors = async () => {
@@ -43,11 +62,11 @@ const FoodDeliveryList = () => {
   }
 
   const getVendorImage = (v) => {
-    return v.vendor?.vendorProfile?.logo || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&auto=format&fit=crop";
+    return v.serviceImage || v.vendor?.vendorProfile?.logo || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&auto=format&fit=crop";
   };
 
   const getVendorName = (v) => {
-    return v.vendor?.vendorProfile?.companyName || `${v.vendor?.firstName || ''} ${v.vendor?.lastName || ''}`.trim() || 'Vendor';
+    return v.serviceName || v.vendor?.vendorProfile?.companyName || `${v.vendor?.firstName || ''} ${v.vendor?.lastName || ''}`.trim() || 'Vendor';
   };
 
   const formatTime = (timeStr) => {
@@ -77,6 +96,7 @@ const FoodDeliveryList = () => {
   return (
     <div className="fd-page-container">
       <div className="fd-container">
+
         <div className="fd-simple-header">
           <h1>Order Food</h1>
           <p>Delicious food from your favorite campus vendors, delivered to you.</p>

@@ -729,6 +729,10 @@ function VendorDashboard() {
       formData.append("boothId", foodDeliveryForm.boothId);
       formData.append("deliveryHours", foodDeliveryForm.deliveryHours);
       formData.append("contactNumber", foodDeliveryForm.contactNumber);
+      formData.append("serviceName", foodDeliveryForm.serviceName);
+      if (foodDeliveryForm.serviceImage) {
+        formData.append("serviceImage", foodDeliveryForm.serviceImage);
+      }
 
       // Append menu items metadata (excluding file objects)
       const menuItemsData = foodDeliveryForm.menuItems.map(item => ({
@@ -757,7 +761,7 @@ function VendorDashboard() {
       if (!response.ok) throw new Error(data.message || "Failed to submit application");
       toast.success("Application submitted successfully!");
       await fetchFoodDeliveryStatus();
-      setFoodDeliveryForm({ boothId: "", menuItems: [], deliveryHours: "", contactNumber: "" });
+      setFoodDeliveryForm({ boothId: "", menuItems: [], deliveryHours: "", contactNumber: "", serviceName: "", serviceImage: null });
 
       setActiveView("foodDelivery"); // Redirect back to list
       setCurrentResubmittingId(null);
@@ -2199,7 +2203,7 @@ function VendorDashboard() {
                              className="primary-btn" 
                              style={{ padding: '0.5rem 1rem', fontSize: '0.9rem' }}
                              onClick={() => {
-                               setFoodDeliveryForm({ boothId: booth.id, menuItems: [], deliveryHours: "", contactNumber: "" });
+                              setFoodDeliveryForm({ boothId: booth.id, menuItems: [], deliveryHours: "", contactNumber: "", serviceName: "", serviceImage: null });
  
                                setActiveView("applyFoodDelivery");
                              }}
@@ -2245,6 +2249,97 @@ function VendorDashboard() {
                           }
                           handleFoodDeliverySubmit(e);
                       }}>
+                          {/* Service Identity Section */}
+                          <div style={{ 
+                            background: 'rgba(15, 23, 42, 0.6)', 
+                            border: '1px solid #334155', 
+                            borderRadius: '12px', 
+                            padding: '1.5rem', 
+                            marginBottom: '2rem' 
+                          }}>
+                            <h4 style={{ margin: '0 0 1rem 0', color: '#e2e8f0', fontSize: '1rem' }}>Service Profile</h4>
+                            <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                              
+                              {/* Image Upload - Rectangular */}
+                              <div style={{ flexShrink: 0 }}>
+                                <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', color: '#94a3b8' }}>Service Banner</label>
+                                <div className="file-input-wrapper">
+                                  <div style={{ 
+                                    width: '240px', 
+                                    height: '135px', // 16:9 Aspect Ratio
+                                    border: '2px dashed rgba(100, 255, 218, 0.3)', 
+                                    borderRadius: '8px', 
+                                    overflow: 'hidden', 
+                                    display: 'grid', 
+                                    placeItems: 'center',
+                                    background: 'rgba(0, 0, 0, 0.2)',
+                                    marginBottom: '0.5rem',
+                                    position: 'relative'
+                                  }}>
+                                    {foodDeliveryForm.serviceImage ? (
+                                      <img 
+                                        src={URL.createObjectURL(foodDeliveryForm.serviceImage)} 
+                                        alt="Service Preview" 
+                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                                      />
+                                    ) : (
+                                      <div style={{ textAlign: 'center', color: '#64748b' }}>
+                                        <div style={{ fontSize: '0.8rem' }}>RECTANGULAR</div>
+                                        <div style={{ fontSize: '0.7rem' }}>(16:9)</div>
+                                      </div>
+                                    )}
+                                  </div>
+                                  
+                                  <input
+                                    type="file"
+                                    id="service-image-upload"
+                                    className="file-input"
+                                    accept="image/png, image/jpeg, image/jpg"
+                                    onChange={(e) => setFoodDeliveryForm({ ...foodDeliveryForm, serviceImage: e.target.files[0] })}
+                                    style={{ display: 'none' }}
+                                    required
+                                  />
+                                  <label 
+                                    htmlFor="service-image-upload" 
+                                    className="small-btn" 
+                                    style={{ 
+                                      width: '100%', 
+                                      textAlign: 'center', 
+                                      display: 'block', 
+                                      cursor: 'pointer',
+                                      padding: '0.5rem',
+                                      background: 'rgba(100, 255, 218, 0.1)',
+                                      color: '#64ffda',
+                                      border: '1px solid rgba(100, 255, 218, 0.2)'
+                                    }}
+                                  >
+                                    {foodDeliveryForm.serviceImage ? 'Change Banner' : 'Upload Banner'}
+                                  </label>
+                                </div>
+                              </div>
+
+                              {/* Service Name Input */}
+                              <div style={{ flex: 1, minWidth: '250px' }}>
+                                <div className="form-field">
+                                  <label>Service Name</label>
+                                  <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '0.5rem' }}>
+                                    This is the name customers will see when browsing for food.
+                                  </p>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    placeholder="e.g. Hexa Burgers"
+                                    value={foodDeliveryForm.serviceName || ""}
+                                    onChange={(e) => setFoodDeliveryForm({ ...foodDeliveryForm, serviceName: e.target.value })}
+                                    required
+                                    style={{ width: '100%' }}
+                                  />
+                                </div>
+                              </div>
+
+                            </div>
+                          </div>
+
                           {/* Contact Fields Grid - NOW AT TOP */}
                           <div className="contact-fields-grid">
                             <div className="form-field">

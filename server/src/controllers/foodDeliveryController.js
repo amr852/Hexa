@@ -8,7 +8,7 @@ import Cart from "../models/Cart.js";
 export const applyForFoodDelivery = async (req, res) => {
   try {
     const vendorId = req.user._id;
-    const { deliveryHours, contactNumber, boothId } = req.body;
+    const { deliveryHours, contactNumber, boothId, serviceName } = req.body;
     let menuItems = req.body.menuItems;
 
     // Parse menuItems if it's a string
@@ -24,10 +24,10 @@ export const applyForFoodDelivery = async (req, res) => {
       return res.status(400).json({ message: "At least one menu item is required." });
     }
 
-    if (!deliveryHours || !contactNumber || !boothId) {
+    if (!deliveryHours || !contactNumber || !boothId || !serviceName) {
       return res
         .status(400)
-        .json({ message: "Please provide all required fields, including a valid booth." });
+        .json({ message: "Please provide all required fields (Service Name, Booth, etc)." });
     }
 
     // Verify booth existence and ownership
@@ -56,14 +56,26 @@ export const applyForFoodDelivery = async (req, res) => {
       });
     }
 
-    // Validate images count matches items marked with hasImage
+    // --- HANDLE IMAGES ---
+    // 1. Service Image (Required)
+    if (!req.files || !req.files['serviceImage'] || req.files['serviceImage'].length === 0) {
+        return res.status(400).json({ message: "Service Image is required." });
+    }
+    const serviceImageFile = req.files['serviceImage'][0];
+    const b64Service = `data:${serviceImageFile.mimetype};base64,${serviceImageFile.buffer.toString('base64')}`;
+    const serviceUploadResult = await cloudinary.uploader.upload(b64Service, { folder: "food-delivery-service" });
+    const serviceImageUrl = serviceUploadResult.secure_url;
+
+    // 2. Menu Item Images
+    const menuItemFiles = req.files['menuItemImages'] || [];
     const itemsWithImages = menuItems.filter(item => item.hasImage);
-    if (!req.files || req.files.length !== itemsWithImages.length) {
+    
+    if (menuItemFiles.length !== itemsWithImages.length) {
         return res.status(400).json({ message: "Mismatch between menu items marked with images and uploaded files." });
     }
 
-    // Upload images to Cloudinary
-    const uploadPromises = req.files.map(file => {
+    // Upload menu images to Cloudinary
+    const uploadPromises = menuItemFiles.map(file => {
         const b64 = `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
         return cloudinary.uploader.upload(b64, { folder: "menu-items" });
     });
@@ -115,6 +127,8 @@ export const applyForFoodDelivery = async (req, res) => {
     const newApplication = new FoodDeliveryApplication({
       vendor: vendorId,
       booth: boothId,
+      serviceName,
+      serviceImage: serviceImageUrl,
       status: "pending",
       menuItems,
       deliveryHours,

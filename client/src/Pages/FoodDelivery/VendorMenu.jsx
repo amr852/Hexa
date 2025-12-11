@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Clock, Phone, MapPin, ArrowLeft, Plus, Minus, ShoppingCart, Trash, X } from "phosphor-react";
+import { Clock, Phone, MapPin, ArrowLeft, Plus, Minus, ShoppingCart, Trash, X, House } from "phosphor-react";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "./FoodDelivery.css";
@@ -14,6 +14,19 @@ const VendorMenu = () => {
   const [error, setError] = useState(null);
   const [cart, setCart] = useState(null); // Changed to null initially to distinguish "not loaded" vs "empty"
   const [searchTerm, setSearchTerm] = useState("");
+  
+  // Get User Role for Dashboard Link
+  const user = JSON.parse(localStorage.getItem("user"));
+  const role = user?.role;
+  let dashboardLink = "/";
+  if (role === "student") dashboardLink = "/student-dashboard";
+  else if (role === "professor") dashboardLink = "/professor/dashboard";
+  else if (role === "ta") dashboardLink = "/ta-dashboard";
+  else if (role === "staff") dashboardLink = "/staff-dashboard";
+  else if (role === "vendor") dashboardLink = "/vendor-dashboard";
+  else if (role === "admin") dashboardLink = "/admindashboard";
+  else if (role === "events_office") dashboardLink = "/eventsofficedashboard";
+
   // Modal State
   const [modal, setModal] = useState({
     isOpen: false,
@@ -237,8 +250,13 @@ const VendorMenu = () => {
   }
 
   const { vendor, menuItems, deliveryHours, contactNumber, booth } = vendorApp;
-  const vendorName = vendor?.vendorProfile?.companyName || `${vendor?.firstName || ''} ${vendor?.lastName || ''}`.trim() || 'Vendor';
-  const vendorLogo = vendor?.vendorProfile?.logo || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&auto=format&fit=crop";
+  
+  // Service Identity
+  const serviceName = vendorApp.serviceName || vendor?.vendorProfile?.companyName || `${vendor?.firstName || ''} ${vendor?.lastName || ''}`.trim() || 'Food Service';
+  const serviceImage = vendorApp.serviceImage || vendor?.vendorProfile?.logo || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&auto=format&fit=crop";
+  
+  // Vendor Identity (displayed below service name)
+  const vendorRealName = vendor?.vendorProfile?.companyName || `${vendor?.firstName || ''} ${vendor?.lastName || ''}`.trim() || 'Vendor';
 
   // Filter menu items by search
   const filteredItems = menuItems?.filter((item) =>
@@ -322,23 +340,31 @@ const VendorMenu = () => {
       <ToastContainer position="top-right" autoClose={2000} theme="dark" />
       
       {/* Vendor Header */}
-      <div className="vm-top-header">
-        <div className="vm-top-header-inner">
-          <Link to="/food-delivery" className="vm-back-link">
-            <ArrowLeft size={20} weight="bold" />
-          </Link>
-          <img src={vendorLogo} alt={vendorName} className="vm-header-logo" />
-          <div className="vm-header-info">
-            <h1>{vendorName}</h1>
-            <p className="vm-header-location">
-              <MapPin size={16} weight="fill" />
-              {booth?.location || "Campus Booth"}
-            </p>
-            <div className="vm-header-meta">
-              <span><Clock size={14} /> {formatDeliveryHours(deliveryHours)}</span>
-              <span><Phone size={14} /> {contactNumber}</span>
+      {/* Hero Header */}
+      <div className="vm-hero-section" style={{ backgroundImage: `url(${serviceImage})` }}>
+        <div className="vm-hero-overlay"></div>
+        <div className="vm-hero-content">
+            <Link to="/food-delivery" className="vm-back-link-hero" title="Back to Food Delivery">
+                <ArrowLeft size={24} weight="bold" />
+            </Link>
+
+            <Link to={dashboardLink} className="vm-dashboard-link-hero" title="Go to Dashboard">
+                <House size={24} weight="bold" />
+            </Link>
+            
+            <div className="vm-hero-details">
+                <h1>{serviceName}</h1>
+                <p className="vm-hero-vendor">by {vendorRealName}</p>
+                
+                <div className="vm-hero-meta-row">
+                    <span className="vm-hero-location">
+                        <MapPin size={18} weight="fill" />
+                        {booth?.location || "Campus Booth"}
+                    </span>
+                    <span><Clock size={16} /> {formatDeliveryHours(deliveryHours)}</span>
+                    <span><Phone size={16} /> {contactNumber}</span>
+                </div>
             </div>
-          </div>
         </div>
       </div>
 
