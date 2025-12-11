@@ -62,6 +62,7 @@ import EventAttendeesReport from "./Pages/EventAttendeesReport.jsx";
 import SalesReport from "./Pages/SalesReport.jsx";
 
 import VendorsList from "./Pages/Event/VendorsList.jsx";
+import ManageFoodDeliveryRequests from "./Pages/Event/ManageFoodDeliveryRequests.jsx";
 
 // Gym Pages
 import GymSession from "./Pages/GymSession/GymSession.jsx";
@@ -166,6 +167,7 @@ function App() {
         <Route path="/events-office/vendor-applications" element={<EventsOfficeRoute><Header /><ManageVendorApplications /></EventsOfficeRoute>} />
         <Route path="/events-office/loyalty-program" element={<EventsOfficeRoute><Header /><LoyaltyProgramApplications /></EventsOfficeRoute>} />
         <Route path="/events-office/all-vendors" element={<EventsOfficeRoute><Header /><AllVendors /></EventsOfficeRoute>} />
+        <Route path="/events-office/food-delivery-requests" element={<EventsOfficeRoute><Header /><ManageFoodDeliveryRequests /></EventsOfficeRoute>} />
         <Route path="/events-office/archived-events" element={<EventsOfficeRoute><Header /><ArchivedEvents /></EventsOfficeRoute>} />
         
         {/* Poll Management */}
