@@ -150,7 +150,7 @@ function App() {
 
         {/* Vendor Routes */}
         <Route path="/vendor-dashboard" element={<VendorRoute><VendorDashboard /></VendorRoute>} />
-        <Route path="/vendor/orders" element={<VendorRoute><VendorOrders /></VendorRoute>} />
+        <Route path="/vendor/orders" element={<VendorRoute><Header/><VendorOrders /></VendorRoute>} />
 
         {/* TA Routes */}
         <Route path="/ta-dashboard" element={<TARoute><Header></Header><TADashboard /></TARoute>} />
