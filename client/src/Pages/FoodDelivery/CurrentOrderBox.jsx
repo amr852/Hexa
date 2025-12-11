@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { CookingPot, CheckCircle, Clock, Car, XCircle } from 'phosphor-react';
+import { Package, CheckCircle, Clock, Car, XCircle } from 'phosphor-react';
 import './FoodDelivery.css';
 
 const CurrentOrderBox = () => {
@@ -67,7 +67,7 @@ const CurrentOrderBox = () => {
   const getStatusIcon = (status) => {
     switch (status) {
       case 'pending': return <Clock size={20} weight="fill" />;
-      case 'preparing': return <CookingPot size={20} weight="fill" />;
+      case 'preparing': return <Package size={20} weight="fill" />;
       case 'ready': return <CheckCircle size={20} weight="fill" />;
       case 'completed': return <Car size={20} weight="fill" />;
       case 'cancelled': return <XCircle size={20} weight="fill" />;

@@ -19,6 +19,7 @@ import {
     Wallet 
 } from 'phosphor-react';
 import './VendorOrders.css';
+import Sidebar from '../../components/Sidebar';
 
 const VendorOrders = () => {
   const [orders, setOrders] = useState([]);
@@ -32,6 +33,7 @@ const VendorOrders = () => {
   
   // Masonry Layout State
   const [columnCount, setColumnCount] = useState(3);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   
   const navigate = useNavigate();
@@ -361,6 +363,7 @@ const VendorOrders = () => {
             </>
         )}
       </div>
+      <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} role="vendor" />
     </div>
   );
 };

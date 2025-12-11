@@ -101,8 +101,8 @@ const VendorMenu = () => {
       if (currentVendorId && targetVendorId && currentVendorId !== targetVendorId) {
           console.log("Vendor Mismatch Detected:", currentVendorId, "vs", targetVendorId);
           openModal(
-          "Different Booth",
-          "Your cart contains items from another booth. Clear it to add this item?",
+          "Different Vendor",
+          "Your cart contains items from another vendor. Clear it to add this item?",
           async () => {
              // Clear then Add
              await clearCart(true); 
@@ -134,8 +134,8 @@ const VendorMenu = () => {
         // Conflict detected (different vendor)
         // Conflict detected (different vendor)
         openModal(
-          "Different Restaurant",
-          "Your cart contains items from another restaurant. Clear it to add this item?",
+          "Different Vendor",
+          "Your cart contains items from another vendor. Clear it to add this item?",
           async () => {
              // Clear then Add
              await clearCart(true); 
@@ -241,7 +241,7 @@ const VendorMenu = () => {
             <h3>Vendor not found</h3>
             <p>The vendor you're looking for doesn't exist or there was an error loading the data.</p>
             <Link to="/food-delivery" className="fd-error-btn">
-              ← Back to Booths
+              ← Back to Services
             </Link>
           </div>
         </div>
@@ -252,7 +252,7 @@ const VendorMenu = () => {
   const { vendor, menuItems, deliveryHours, contactNumber, booth } = vendorApp;
   
   // Service Identity
-  const serviceName = vendorApp.serviceName || vendor?.vendorProfile?.companyName || `${vendor?.firstName || ''} ${vendor?.lastName || ''}`.trim() || 'Food Service';
+  const serviceName = vendorApp.serviceName || vendor?.vendorProfile?.companyName || `${vendor?.firstName || ''} ${vendor?.lastName || ''}`.trim() || 'Delivery Service';
   const serviceImage = vendorApp.serviceImage || vendor?.vendorProfile?.logo || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&auto=format&fit=crop";
   
   // Vendor Identity (displayed below service name)
@@ -344,7 +344,7 @@ const VendorMenu = () => {
       <div className="vm-hero-section" style={{ backgroundImage: `url(${serviceImage})` }}>
         <div className="vm-hero-overlay"></div>
         <div className="vm-hero-content">
-            <Link to="/food-delivery" className="vm-back-link-hero" title="Back to Food Delivery">
+            <Link to="/food-delivery" className="vm-back-link-hero" title="Back to Services">
                 <ArrowLeft size={24} weight="bold" />
             </Link>
 
@@ -376,14 +376,14 @@ const VendorMenu = () => {
           <div className="vm-search-bar">
             <input
               type="text"
-              placeholder="Search menu item"
+              placeholder="Search item"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
 
           {/* Menu Title */}
-          <h2 className="vm-section-title">Menu</h2>
+          <h2 className="vm-section-title">Items</h2>
 
           {/* Menu Items List */}
           <div className="vm-items-list">
@@ -443,7 +443,7 @@ const VendorMenu = () => {
               })
             ) : (
               <div className="vm-no-items">
-                <p>No menu items found.</p>
+                <p>No items found.</p>
               </div>
             )}
           </div>

@@ -24,6 +24,7 @@ import {
   Clock,
   Trash,
   XCircle,
+  Package,
 } from "phosphor-react";
 import logo from "../../assets/logo.png";
 import "./vendor-dashboard.css"; // Will be updated to match student dashboard styles
@@ -56,6 +57,7 @@ function VendorDashboard() {
   const [cancellingId, setCancellingId] = useState(null);
   const [loyaltyProgramStatus, setLoyaltyProgramStatus] = useState(null);
   const [cancellingLoyaltyProgram, setCancellingLoyaltyProgram] = useState(false);
+  const [activeOrdersCount, setActiveOrdersCount] = useState(0);
 
   const [bazaarForm, setBazaarForm] = useState({
     payingId: null,
@@ -168,7 +170,7 @@ function VendorDashboard() {
     { label: "Upcoming Participations", icon: CheckSquare, viewId: "viewAccepted" },
     { label: "My Requests", icon: ListChecks, viewId: "viewRequests" },
     { label: "Loyalty Program", icon: Handshake, viewId: "loyaltyProgram" },
-    { label: "Food Delivery", icon: ForkKnife, viewId: "foodDelivery" },
+    { label: "Delivery Services", icon: Storefront, viewId: "foodDelivery" },
     { label: "Orders", icon: CookingPot, viewId: "liveOrders" },
   ];
 
@@ -190,6 +192,7 @@ function VendorDashboard() {
         fetchAccepted();
         fetchLoyaltyProgramStatus();
         fetchReservedBooths();
+        fetchActiveOrders();
         break;
       case "viewUpcomingBazaars":
         fetchBazaars();
@@ -318,6 +321,22 @@ function VendorDashboard() {
     }
   };
 
+  const fetchActiveOrders = async () => {
+    try {
+      const response = await fetch("/api/orders/vendor", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to fetch orders");
+      
+      const active = data.filter(order => order.status !== 'Delivered' && order.status !== 'Cancelled').length;
+      setActiveOrdersCount(active);
+    } catch (err) {
+      console.error("Error fetching active orders:", err);
+      setActiveOrdersCount(0);
+    }
+  };
+
   // --- Handlers from StudentDashboard ---
   const fetchBalance = useCallback(async () => {
     if (!canHaveWallet || !token) return;
@@ -393,6 +412,7 @@ function VendorDashboard() {
     fetchUploads();
     fetchLoyaltyProgramStatus();
     fetchReservedBooths();
+    fetchActiveOrders();
     fetchNotifications();
     if (canHaveWallet) fetchBalance();
     const interval = setInterval(fetchNotifications, 60000);
@@ -1070,6 +1090,11 @@ function VendorDashboard() {
                     <div className="pd-stat-icon"><Handshake size={32} weight="duotone" /></div>
                     <div className="pd-stat-value">{loyaltyProgramStatus ? 'Active' : 'Inactive'}</div>
                     <div className="pd-stat-label">Loyalty Program</div>
+                  </div>
+                  <div className="pd-stat-card" onClick={() => handleViewChange('liveOrders')}>
+                    <div className="pd-stat-icon"><Package size={32} weight="duotone" /></div>
+                    <div className="pd-stat-value">{activeOrdersCount}</div>
+                    <div className="pd-stat-label">Active Orders</div>
                   </div>
                 </div>
               </div>
@@ -2062,9 +2087,9 @@ function VendorDashboard() {
             <button type="button" className="back-to-dash-btn" onClick={() => handleViewChange('dashboard')}>
               &larr; Back to Dashboard
             </button>
-            <h3>On-Campus Food Delivery</h3>
+            <h3>On-Campus Delivery Service</h3>
             <p className="section-subtitle">
-              Apply to offer food delivery services on campus. Link your service to one of your confirmed booths.
+              Apply to offer delivery services on campus. Link your service to one of your confirmed booths.
             </p>
             
 
@@ -2179,7 +2204,7 @@ function VendorDashboard() {
             )}
 
             {/* Eligible Booths Section */}
-            <h4>Available Booths for Food Delivery Service</h4>
+            <h4>Available Booths for Delivery Service</h4>
 
             
             <div className="available-booths-list">
@@ -2187,7 +2212,7 @@ function VendorDashboard() {
                 .filter(p => (p.type === 'Booth' || p.applicationType === 'booth') && !foodDeliveryApps.some(app => app.booth?._id === p.id || app.booth === p.id))
                 .length === 0 ? (
                   <p style={{ color: '#aaa', fontStyle: 'italic' }}>
-                    You have no confirmed booth participations available for new food delivery services.
+                    You have no confirmed booth participations available for new delivery services.
                   </p>
                 ) : (
                   accepted
@@ -2225,10 +2250,10 @@ function VendorDashboard() {
         {activeView === "applyFoodDelivery" && (
           <div className="vendor-card">
               <button type="button" className="back-to-dash-btn" onClick={() => setActiveView('foodDelivery')}>
-                &larr; Back to Food Delivery
+                &larr; Back to Delivery Services
               </button>
               
-              <h3 style={{ marginBottom: '1rem', color: '#64ffda' }}>Food Delivery Service Application</h3>
+              <h3 style={{ marginBottom: '1rem', color: '#64ffda' }}>Delivery Service Application</h3>
               <p style={{ color: '#94a3b8', marginBottom: '1.5rem' }}>
                 Configure delivery details for your booth.
               </p>
@@ -2323,7 +2348,7 @@ function VendorDashboard() {
                                 <div className="form-field">
                                   <label>Service Name</label>
                                   <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '0.5rem' }}>
-                                    This is the name customers will see when browsing for food.
+                                    This is the name customers will see when browsing for items.
                                   </p>
                                   <input
                                     type="text"
@@ -2331,9 +2356,12 @@ function VendorDashboard() {
                                     placeholder="e.g. Hexa Burgers"
                                     value={foodDeliveryForm.serviceName || ""}
                                     onChange={(e) => setFoodDeliveryForm({ ...foodDeliveryForm, serviceName: e.target.value })}
-                                    required
                                     style={{ width: '100%' }}
                                   />
+                                   <p style={{ marginTop: '1rem', fontSize: '0.85rem', color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                    <Info size={16} />
+                                    Note: These details cannot be changed after submission.
+                                  </p>
                                 </div>
                               </div>
 
@@ -2390,7 +2418,7 @@ function VendorDashboard() {
                           <div className="menu-items-section">
                             <div className="form-field">
                               <div className="menu-items-header">
-                                <label>Menu Items</label>
+                                <label>Items List</label>
                                 <button type="button" className="small-btn" onClick={addMenuItem}>+ Add Item</button>
                               </div>
                               

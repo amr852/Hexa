@@ -7,7 +7,7 @@ export const getCart = async (req, res) => {
     const userId = req.user.id;
     const cart = await Cart.findOne({ user: userId }).populate({
       path: 'vendorId',
-      select: 'vendor booth',
+      select: 'vendor booth serviceName serviceImage',
       populate: [
         { path: 'vendor', select: 'vendorProfile firstName lastName' },
         { path: 'booth', select: 'location' }

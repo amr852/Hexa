@@ -39,7 +39,7 @@ const FoodDeliveryList = () => {
         setVendors(response.data);
       } catch (err) {
         console.error(err);
-        setError("Failed to load food vendors.");
+        setError("Failed to load vendors.");
       } finally {
         setLoading(false);
       }
@@ -98,8 +98,8 @@ const FoodDeliveryList = () => {
       <div className="fd-container">
 
         <div className="fd-simple-header">
-          <h1>Order Food</h1>
-          <p>Delicious food from your favorite campus vendors, delivered to you.</p>
+          <h1>Order Items</h1>
+          <p>Items from your favorite campus vendors, delivered to you.</p>
         </div>
       </div>
 
@@ -109,7 +109,7 @@ const FoodDeliveryList = () => {
           <MagnifyingGlass size={20} className="fd-search-icon" />
           <input
             type="text"
-            placeholder="Search for booths..."
+            placeholder="Search for vendors..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="fd-search-input"

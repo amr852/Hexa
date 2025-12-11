@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, CreditCard, Wallet, MapPin, Phone, User, ShoppingCart, Package, CheckCircle, PencilSimple } from "phosphor-react";
+import { ArrowLeft, CreditCard, Wallet, MapPin, Phone, User, ShoppingCart, Package, CheckCircle, PencilSimple, Storefront } from "phosphor-react";
 import { CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { toast } from "react-toastify";
 import "./Checkout.css";
@@ -75,9 +75,12 @@ const Checkout = () => {
   const getVendorInfo = () => {
     if (!cart || !cart.vendorId) return null;
     const vendor = cart.vendorId.vendor;
+    const app = cart.vendorId;
+    
     return {
-      name: vendor?.vendorProfile?.companyName || `${vendor?.firstName || ''} ${vendor?.lastName || ''}`.trim() || 'Vendor',
-      logo: vendor?.vendorProfile?.logo || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&auto=format&fit=crop",
+      serviceName: app.serviceName || "Service Name",
+      serviceImage: app.serviceImage || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&auto=format&fit=crop",
+      vendorName: vendor?.vendorProfile?.companyName || `${vendor?.firstName || ''} ${vendor?.lastName || ''}`.trim() || 'Vendor',
       location: cart.vendorId.booth?.location || "Campus Booth",
       vendorPageId: cart.vendorId._id,
     };
@@ -226,7 +229,7 @@ const Checkout = () => {
       <div className="checkout-empty">
         <ShoppingCart size={64} weight="thin" />
         <h2>Your cart is empty</h2>
-        <Link to="/food-delivery">Browse Food Booths</Link>
+        <Link to="/food-delivery">Browse Services</Link>
       </div>
     );
   }
@@ -274,10 +277,15 @@ const Checkout = () => {
         {/* Vendor Info Header */}
         {vendorInfo && (
           <div className="checkout-vendor-header">
-            <img src={vendorInfo.logo} alt={vendorInfo.name} className="vendor-logo" />
+            <img src={vendorInfo.serviceImage} alt={vendorInfo.serviceName} className="vendor-logo" />
             <div className="vendor-info">
-              <h3>{vendorInfo.name}</h3>
-              <p><MapPin size={14} weight="fill" /> {vendorInfo.location}</p>
+              <h3>{vendorInfo.serviceName}</h3>
+              <p style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#94a3b8', fontSize: '0.9rem' }}>
+                <Storefront size={14} weight="fill" /> {vendorInfo.vendorName}
+              </p>
+              <p style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#94a3b8', fontSize: '0.9rem' }}>
+                 <MapPin size={14} weight="fill" /> {vendorInfo.location}
+              </p>
             </div>
           </div>
         )}
@@ -317,6 +325,9 @@ const Checkout = () => {
                     onChange={handleInputChange}
                     placeholder="Enter room number"
                   />
+                  <p style={{ fontSize: '0.8rem', color: '#f87171', marginTop: '0.4rem', fontStyle: 'italic' }}>
+                    * Please follow the university room naming convention or your order will be cancelled.
+                  </p>
                 </div>
               </div>
             </section>

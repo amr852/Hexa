@@ -12,7 +12,8 @@ import {
   Info,
   ForkKnife,
   Receipt,
-  Ticket
+  Ticket,
+  Package
 } from "phosphor-react";
 import "./Sidebar.css";
 
@@ -51,8 +52,8 @@ admin: [
       path: "/events-office/vendor-applications",
     },
     {
-      label: "Food Delivery Requests",
-      icon: ForkKnife,
+      label: "Delivery Requests",
+      icon: Package,
       path: "/events-office/food-delivery-requests",
     },
     {
@@ -76,7 +77,7 @@ admin: [
     { label: "View Events", icon: CalendarCheck, path: "/events" },
     { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
     { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
-    { label: "Order Food", icon: ForkKnife, path: "/food-delivery" },
+    { label: "Order Items", icon: Package, path: "/food-delivery" },
     { label: "My Orders", icon: Receipt, path: "/my-orders" },
     { type: "divider" },
     { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
@@ -89,7 +90,7 @@ admin: [
     { label: "View Events", icon: CalendarCheck, path: "/events" },
     { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
     { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
-    { label: "Order Food", icon: ForkKnife, path: "/food-delivery" },
+    { label: "Order Items", icon: Package, path: "/food-delivery" },
     { label: "My Orders", icon: Receipt, path: "/my-orders" },
     { type: "divider" },
     { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
@@ -102,7 +103,7 @@ admin: [
     { label: "View Events", icon: CalendarCheck, path: "/events" },
     { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
     { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
-    { label: "Order Food", icon: ForkKnife, path: "/food-delivery" },
+    { label: "Order Items", icon: Package, path: "/food-delivery" },
     { label: "My Orders", icon: Receipt, path: "/my-orders" },
     { label: "Courts", icon: Activity, path: "/student/courts" },
     { label: "Office Tickets", icon: Ticket, path: "/student/tickets" },
@@ -118,22 +119,24 @@ admin: [
     { label: "View Events", icon: CalendarCheck, path: "/events" },
     { label: "Registered Events", icon: CalendarCheck, path: "/my-registrations" },
     { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
-    { label: "Order Food", icon: ForkKnife, path: "/food-delivery" },
+    { label: "Order Items", icon: Package, path: "/food-delivery" },
     { label: "My Orders", icon: Receipt, path: "/my-orders" },
     { type: "divider" },
     { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
     { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
   ],
   vendor: [
-    { label: "Dashboard", icon: Storefront, viewId: "dashboard", path: "/vendor-dashboard" },
+    { label: "Dashboard", icon: Storefront, path: "/vendor-dashboard" },
     { type: "divider" },
-    { label: "Apply to Bazaar", icon: PaperPlaneTilt, viewId: "applyBazaar", path: "/vendor-dashboard" },
-    { label: "Apply for Booth", icon: PaperPlaneTilt, viewId: "applyBooth" },
+    { label: "Apply to Bazaar", icon: PaperPlaneTilt, path: "/vendor-dashboard" },
+    { label: "Apply for Booth", icon: PaperPlaneTilt, path: "/vendor-dashboard" },
     { type: "divider" },
-    { label: "Upcoming Bazaars", icon: List, viewId: "viewUpcomingBazaars" },
-    { label: "Upcoming Participations", icon: CheckSquare, viewId: "viewAccepted" },
-    { label: "My Requests", icon: ListChecks, viewId: "viewRequests" },
-    { label: "Loyalty Program", icon: Handshake, viewId: "loyaltyProgram" },
+    { label: "Upcoming Bazaars", icon: List, path: "/vendor-dashboard" },
+    { label: "Upcoming Participations", icon: CheckSquare, path: "/vendor-dashboard" },
+    { label: "My Requests", icon: ListChecks, path: "/vendor-dashboard" },
+    { label: "Loyalty Program", icon: Handshake, path: "/vendor-dashboard" },
+    { label: "Delivery Services", icon: Storefront, path: "/vendor-dashboard" },
+    { label: "Orders", icon: Package, path: "/vendor/orders" },
   ]
 };
 

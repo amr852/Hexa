@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
-import { Clock, MapPin, Package, CheckCircle, XCircle, CookingPot, ArrowLeft, Receipt } from 'phosphor-react';
+import { Clock, MapPin, Package, CheckCircle, XCircle, Truck, ArrowLeft, Receipt } from 'phosphor-react';
 import './FoodDelivery.css';
 
 const MyOrders = () => {
@@ -44,8 +44,8 @@ const MyOrders = () => {
   const getStatusIcon = (status) => {
     switch (status) {
       case 'Order Placed': return <Clock size={18} weight="fill" />;
-      case 'Preparing': return <CookingPot size={18} weight="fill" />;
-      case 'Out For Delivery': return <Package size={18} weight="fill" />;
+      case 'Preparing': return <Package size={18} weight="fill" />;
+      case 'Out For Delivery': return <Truck size={18} weight="fill" />;
       case 'Delivered': return <CheckCircle size={18} weight="fill" />;
       case 'Cancelled': return <XCircle size={18} weight="fill" />;
       default: return <Clock size={18} />;
@@ -82,13 +82,13 @@ const MyOrders = () => {
         <div className="my-orders-header">
           <Link to="/food-delivery" className="my-orders-back">
             <ArrowLeft size={20} />
-            <span>Back to Food Delivery</span>
+            <span>Back to Services</span>
           </Link>
           <div className="my-orders-title">
             <Receipt size={32} weight="duotone" />
             <h1>My Orders</h1>
           </div>
-          <p className="my-orders-subtitle">Track all your food delivery orders</p>
+          <p className="my-orders-subtitle">Track all your orders</p>
         </div>
 
         {orders.length === 0 ? (
