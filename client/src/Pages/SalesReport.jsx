@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import axios from 'axios'; // Added for backend communication
+import axios from 'axios';
+// Added for backend communication
 import { useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, 
@@ -19,7 +20,6 @@ import {
   // Re-using icons for the menu config
   CalendarCheck, Buildings, Activity, ChalkboardTeacher, Storefront, Handshake, ArchiveBox, Users as UsersIcon
 } from 'phosphor-react';
-
 import Sidebar from '../components/Sidebar.jsx';
 import './SalesReport.css';
 
@@ -41,14 +41,12 @@ const SalesReport = () => {
   const notificationRef = useRef(null);
   const avatarRef = useRef(null);
   const user = JSON.parse(localStorage.getItem("user")) || {};
-
   const [filters, setFilters] = useState({
     eventType: '',
     startDate: '',
     endDate: '',
     sortBy: 'desc'
   });
-
   // --- Menu Configuration (using Events Office config) ---
   const menuConfig = [
     { label: "All Upcoming Events", icon: CalendarCheck, path: "/events" },
@@ -58,6 +56,7 @@ const SalesReport = () => {
     { label: "Gym Sessions", icon: Activity, path: "/gymsessions/manage" },
     { label: "Professor Workshops", icon: ChalkboardTeacher, path: "/events-office/workshops" },
     { label: "Vendor Applications", icon: Storefront, path: "/events-office/vendor-applications" },
+  
     { label: "Loyalty Program", icon: Handshake, path: "/loyalty-program/partners" },
     { label: "Archived Events", icon: ArchiveBox, path: "/events-office/archived-events" },
     { type: "divider" },
@@ -65,14 +64,12 @@ const SalesReport = () => {
     { label: "Sales Report", icon: DollarSign, path: "/sales-report" },
     { label: "Vendors List", icon: Users, path: "/vendors-list" },
   ];
-
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     localStorage.removeItem("userRole");
     navigate("/login");
   };
-
   // Click away handler for profile menu
   useEffect(() => {
     function handleClickOutside(event) {
@@ -82,11 +79,9 @@ const SalesReport = () => {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
   useEffect(() => {
     fetchNotifications();
   }, []);
-
   // Fetch main sales report data
   const fetchSalesReport = useCallback(async () => {
     setLoading(true);
@@ -100,7 +95,8 @@ const SalesReport = () => {
 
       const response = await axios.get(
         `http://localhost:3000/api/reports/sales?${queryParams.toString()}`,
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+        { headers: { Authorization: 
+          `Bearer ${localStorage.getItem('token')}` } }
       );
       setSalesData(response.data.data);
     } catch (err) {
@@ -110,7 +106,6 @@ const SalesReport = () => {
       setLoading(false);
     }
   }, [filters]);
-
   // Fetch breakdown data
   const fetchBreakdown = useCallback(async () => {
     try {
@@ -124,11 +119,11 @@ const SalesReport = () => {
       );
       setBreakdownData(response.data.data);
     } catch (err) {
+    
       console.error('Error fetching breakdown:', err);
       // Non-critical, so we don't set a page-level error
     }
   }, [filters.startDate, filters.endDate]);
-
   const fetchNotifications = useCallback(async () => {
     const token = localStorage.getItem('token');
     if (!token) return;
@@ -139,7 +134,7 @@ const SalesReport = () => {
         setNotifications(res.data.notifications || []);
         setUnreadCount(res.data.unreadCount || 0);
     } catch (error) {
-        console.error("Failed to fetch notifications:", error);
+        
     }
   }, []);
 
@@ -159,12 +154,10 @@ const SalesReport = () => {
     }
     setIsDropdownOpen(false);
   };
-
   useEffect(() => {
     fetchSalesReport();
     fetchBreakdown();
   }, [fetchSalesReport, fetchBreakdown]);
-
   const handleFilterChange = (e) => {
     const { name, value } = e.target;
     setFilters(prev => ({ ...prev, [name]: value }));
@@ -191,6 +184,7 @@ const SalesReport = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
+    
     link.setAttribute('download', `sales_report_${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
@@ -202,7 +196,8 @@ const SalesReport = () => {
   };
 
   const formatCurrency = (amount) => {
-    return `${amount?.toLocaleString() ?? 0} EGP`;
+    return `${amount?.toLocaleString() ??
+0} EGP`;
   };
 
   const formatDate = (dateString) => {
@@ -211,10 +206,9 @@ const SalesReport = () => {
       year: 'numeric', month: 'short', day: 'numeric'
     });
   };
-
   // Helper for colors
   const getTypeColor = (type) => {
-    const map = { trip: '#f472b6', workshop: '#64ffda', bazaar: '#fbbf24', booth: '#a78bfa' };
+    const map = { trip: '#f472b6', workshop: '#64ffda', bazaar: '#fbbf24', booth: '#a78bfa', delivery: '#0ea5e9' }; // ADDED 'delivery' color
     return map[type] || '#a8b2d1';
   };
 
@@ -231,13 +225,15 @@ const SalesReport = () => {
         
         {/* Header */}
         <div className="pd-section-header-modern">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 
+'1rem' }}>
             <button onClick={() => window.history.back()} className="sr-back-button">
               <ArrowLeft size={20} />
             </button>
             <div>
               <h2 style={{ margin: 0, fontSize: '2rem' }}>Sales Overview</h2>
               <span className="pd-hero-subtitle-modern" style={{ margin: 0, fontSize: '0.9rem' }}>
+ 
                 Financial performance and transaction history
               </span>
             </div>
@@ -247,6 +243,7 @@ const SalesReport = () => {
         {/* Advanced Filters */}
         <div className="advanced-filters">
           <div className="events-dark-filter-controls">
+      
             <select
               name="eventType"
               value={filters.eventType}
@@ -254,19 +251,24 @@ const SalesReport = () => {
               className="events-dark-input"
             >
                 <option value="">All Types</option>
+        
                 <option value="workshop">Workshop</option>
                 <option value="trip">Trip</option>
                 <option value="bazaar">Bazaar</option>
                 <option value="booth">Booth</option>
                 <option value="conference">Conference</option>
+                {/* NEW OPTION ADDED */}
+                <option value="delivery">Booth Delivery Service</option> 
             </select>
           </div>
+ 
           <div className="events-dark-filter-controls">
             <div className="events-dark-date-filter">
               <label htmlFor="start-date">From</label>
               <input
                 id="start-date"
                 type="date"
+                
                 name="startDate"
                 value={filters.startDate}
                 onChange={handleFilterChange}
@@ -274,6 +276,7 @@ const SalesReport = () => {
               />
             </div>
             <div className="events-dark-date-filter">
+             
               <label htmlFor="end-date">To</label>
               <input
                 id="end-date"
@@ -281,6 +284,7 @@ const SalesReport = () => {
                 name="endDate"
                 value={filters.endDate}
                 onChange={handleFilterChange}
+    
                 className="events-dark-input"
               />
             </div>
@@ -288,12 +292,14 @@ const SalesReport = () => {
             <div className="events-dark-filter-controls">
               <select
                 name="sortBy"
+  
                 value={filters.sortBy}
                 onChange={handleFilterChange}
                 className="events-dark-input"
               >
                 <option value="desc">Sort: Highest Revenue</option>
                 <option value="asc">Sort: Lowest Revenue</option>
+  
               </select>
             </div>
             <button onClick={handleResetFilters} className="events-dark-button clear-filters-btn">
@@ -301,6 +307,7 @@ const SalesReport = () => {
             </button>
             <button onClick={handleExportCSV} className="events-dark-button">
               <Download size={16} /> Export CSV
+ 
             </button>
           </div>
         </div>
@@ -310,12 +317,14 @@ const SalesReport = () => {
           <div className="pd-stats-grid" style={{ maxWidth: '100%', marginBottom: '2.5rem' }}>
             <div className="pd-stat-card">
               <div className="pd-stat-icon"><DollarSign size={28} /></div>
+ 
               <div className="pd-stat-value">{formatCurrency(salesData.summary?.totalRevenue)}</div>
               <span className="pd-stat-label">Total Revenue</span>
             </div>
             <div className="pd-stat-card">
               <div className="pd-stat-icon"><Layers size={28} /></div>
               <div className="pd-stat-value">{salesData.summary?.totalEvents}</div>
+             
               <span className="pd-stat-label">Total Events</span>
             </div>
             <div className="pd-stat-card">
@@ -323,16 +332,19 @@ const SalesReport = () => {
               <div className="pd-stat-value">{salesData.summary?.totalTransactions}</div>
               <span className="pd-stat-label">Transactions</span>
             </div>
-            <div className="pd-stat-card">
+            <div 
+className="pd-stat-card">
               <div className="pd-stat-icon"><PieChart size={28} /></div>
               <div className="pd-stat-value">
                 {salesData.summary?.totalEvents > 0
-                  ? formatCurrency(
+                  ?
+formatCurrency(
                       Math.round(salesData.summary.totalRevenue / salesData.summary.totalEvents)
                     )
                   : '0 EGP'}
               </div>
               <span className="pd-stat-label">Average Per Event</span>
+     
             </div>
           </div>
         )}
@@ -340,13 +352,15 @@ const SalesReport = () => {
         {/* Toggle View */}
         <div className="sr-section-toggle">
           <button 
-            className={`sr-toggle-btn ${!showBreakdown ? 'active' : ''}`}
+            className={`sr-toggle-btn ${!showBreakdown ?
+'active' : ''}`}
             onClick={() => setShowBreakdown(false)}
           >
             All Events
           </button>
           <button 
-            className={`sr-toggle-btn ${showBreakdown ? 'active' : ''}`}
+            className={`sr-toggle-btn ${showBreakdown ?
+'active' : ''}`}
             onClick={() => setShowBreakdown(true)}
           >
             Breakdown by Type
@@ -355,53 +369,65 @@ const SalesReport = () => {
 
         {/* Content Area */}
         <div className="sr-content-area">
-          {loading && !salesData ? ( // Show loading only on initial load
+          {loading && !salesData ?
+          ( // Show loading only on initial load
              <div className="pd-loading-state">Loading data...</div>
-          ) : showBreakdown && breakdownData ? (
+          ) : showBreakdown && breakdownData ?
+          (
             
             /* === THIS IS THE MISSING BREAKDOWN LOGIC === */
             <div className="pd-cards-grid">
               {breakdownData.breakdown.map((item, index) => {
                 const percentage = ((item.totalRevenue / breakdownData.grandTotal) * 100).toFixed(1);
+              
                 return (
                   <div key={index} className="pd-event-card-modern" style={{ minHeight: 'auto' }}>
                     {/* Colored Top Bar */}
                     <div className="pd-capacity-bar">
                       <div 
+     
                         className="pd-capacity-fill" 
                         style={{ width: `${percentage}%`, background: getTypeColor(item.eventType) }}
                       ></div>
                     </div>
 
+         
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '1rem' }}>
                        <div>
                           <h3 className="pd-event-card-title" style={{ paddingRight: 0, marginBottom: '0.2rem', textTransform: 'capitalize' }}>
+                     
                             {item.eventType}
                           </h3>
                           <span className="sr-text-muted">
                             {percentage}% of Total Revenue
+         
                           </span>
                        </div>
                        <div className="pd-iconbtn" style={{ color: getTypeColor(item.eventType), cursor: 'default' }}>
                           <PieChart size={20} />
+  
                        </div>
                     </div>
 
                     <div className="sr-breakdown-stats-row">
                       <div className="sr-mini-stat">
-                         <span className="sr-label">Revenue</span>
+               
+                          <span className="sr-label">Revenue</span>
                          <span className="sr-value">{formatCurrency(item.totalRevenue)}</span>
                       </div>
                       <div className="sr-mini-stat">
+                  
                          <span className="sr-label">Events</span>
                          <span className="sr-value">{item.eventCount}</span>
                       </div>
                       <div className="sr-mini-stat">
-                         <span className="sr-label">Sales</span>
+                     
+                          <span className="sr-label">Sales</span>
                          <span className="sr-value">{item.transactionCount}</span>
                       </div>
                     </div>
                   </div>
+         
                 )
               })}
             </div>
@@ -410,36 +436,44 @@ const SalesReport = () => {
           ) : (
             <div className="sr-table-container">
               <table className="sr-table">
+         
                 <thead>
                   <tr>
                     <th>Event Title</th>
                     <th>Type</th>
                     <th>Date</th>
+              
                     <th>Location</th>
                     <th className="text-center">Transactions</th>
                     <th className="text-right">Revenue</th>
                     <th className="text-center">Status</th>
                   </tr>
+             
                 </thead>
                 <tbody>
-                  {salesData?.events && salesData.events.length > 0 ? (
+                  {salesData?.events && salesData.events.length > 0 ?
+                  (
                     salesData.events.map((event, idx) => (
                     <tr key={idx}>
                       <td className="sr-text-highlight">{event.eventTitle}</td>
                       <td><span className="sr-badge">{event.eventType}</span></td>
+          
                       <td className="sr-text-muted">{formatDate(event.eventStartDate)}</td>
                       <td className="sr-text-muted">{event.eventLocation?.campus || event.eventLocation?.city || 'N/A'}</td>
                       <td className="text-center sr-text-highlight">{event.transactionCount}</td>
                       <td className="text-right sr-text-highlight">{formatCurrency(event.totalRevenue)}</td>
+            
                       <td className="text-center">
                          <span className={`sr-status-dot ${event.eventStatus}`}></span>
                          {event.eventStatus}
                       </td>
+               
                     </tr>
                   ))
                   ) : (
                     <tr><td colSpan="7" className="no-data"><p>No events found for the selected criteria.</p></td></tr>
                   )}
+           
                 </tbody>
               </table>
             </div>
