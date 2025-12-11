@@ -50,6 +50,30 @@ const FoodDeliveryList = () => {
     return v.vendor?.vendorProfile?.companyName || `${v.vendor?.firstName || ''} ${v.vendor?.lastName || ''}`.trim() || 'Vendor';
   };
 
+  const formatTime = (timeStr) => {
+    if (!timeStr) return "";
+    const [hours, minutes] = timeStr.trim().split(':');
+    const h = parseInt(hours, 10);
+    if (isNaN(h)) return timeStr;
+    const m = minutes || "00";
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    const h12 = h % 12 || 12;
+    return `${h12}:${m} ${ampm}`;
+  };
+
+  const formatDeliveryHours = (hoursString) => {
+    if (!hoursString) return "";
+    // Check if it's a range like "09:00 - 17:00"
+    if (hoursString.includes('-')) {
+        const parts = hoursString.split('-');
+        if (parts.length === 2) {
+            return `${formatTime(parts[0])} - ${formatTime(parts[1])}`;
+        }
+    }
+    return hoursString; 
+  };
+
+
   return (
     <div className="fd-page-container">
       <div className="fd-container">
@@ -95,7 +119,6 @@ const FoodDeliveryList = () => {
                     backgroundImage: `url('${getVendorImage(vendor)}')`,
                   }}
                 >
-                  <span className="fd-status-tag">Open</span>
                 </div>
                 <div className="fd-card-content">
                   <h3 className="fd-card-title">{getVendorName(vendor)}</h3>
@@ -106,12 +129,8 @@ const FoodDeliveryList = () => {
                     </div>
                     <div className="fd-meta-item">
                       <Clock size={16} weight="fill" />
-                      <span>{vendor.deliveryHours}</span>
+                      <span>{formatDeliveryHours(vendor.deliveryHours)}</span>
                     </div>
-                  </div>
-                  <div className="fd-card-tags">
-                    <span className="fd-tag">Food</span>
-                    <span className="fd-tag">Delivery</span>
                   </div>
                 </div>
               </Link>

@@ -8,6 +8,9 @@ import {
   payForFoodDelivery,
   getApprovedApplications,
   getApplicationById,
+  addMenuItem,
+  removeMenuItem,
+  toggleMenuItemAvailability,
 } from "../controllers/foodDeliveryController.js";
 import { authMiddleware, isVendor, isEventsOffice } from "../middleware/auth.js";
 
@@ -43,6 +46,11 @@ router.patch(
   isEventsOffice,
   updateApplicationStatus
 );
+
+// --- Menu Management Routes ---
+router.post("/:id/menu", authMiddleware, isVendor, upload.single('image'), addMenuItem);
+router.delete("/:id/menu/:itemId", authMiddleware, isVendor, removeMenuItem);
+router.patch("/:id/menu/:itemId/toggle-availability", authMiddleware, isVendor, toggleMenuItemAvailability);
 
 // --- Public / Member Routes ---
 router.get("/approved", authMiddleware, getApprovedApplications);

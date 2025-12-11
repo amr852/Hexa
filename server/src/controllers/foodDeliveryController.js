@@ -328,3 +328,88 @@ export const getApplicationById = async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 };
+
+export const addMenuItem = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const vendorId = req.user._id;
+    const { name, description, price } = req.body;
+
+    const application = await FoodDeliveryApplication.findOne({ _id: id, vendor: vendorId });
+    if (!application) {
+      return res.status(404).json({ message: "Application not found or unauthorized." });
+    }
+
+    if (!name || !description || !price) {
+      return res.status(400).json({ message: "Name, description, and price are required." });
+    }
+
+    let imageUrl = "https://placehold.co/600x400?text=No+Image";
+    if (req.file) {
+        const b64 = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
+        const uploadResult = await cloudinary.uploader.upload(b64, { folder: "menu-items" });
+        imageUrl = uploadResult.secure_url;
+    }
+
+    const newItem = {
+      name,
+      description,
+      price: Number(price),
+      image: imageUrl,
+      available: true
+    };
+
+    application.menuItems.push(newItem);
+    await application.save();
+
+    res.status(200).json(application);
+  } catch (error) {
+    console.error("Error in addMenuItem:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const removeMenuItem = async (req, res) => {
+  try {
+    const { id, itemId } = req.params;
+    const vendorId = req.user._id;
+
+    const application = await FoodDeliveryApplication.findOne({ _id: id, vendor: vendorId });
+    if (!application) {
+      return res.status(404).json({ message: "Application not found or unauthorized." });
+    }
+
+    application.menuItems = application.menuItems.filter(item => item._id.toString() !== itemId);
+    await application.save();
+
+    res.status(200).json(application);
+  } catch (error) {
+    console.error("Error in removeMenuItem:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const toggleMenuItemAvailability = async (req, res) => {
+  try {
+    const { id, itemId } = req.params;
+    const vendorId = req.user._id;
+
+    const application = await FoodDeliveryApplication.findOne({ _id: id, vendor: vendorId });
+    if (!application) {
+      return res.status(404).json({ message: "Application not found or unauthorized." });
+    }
+
+    const item = application.menuItems.id(itemId);
+    if (!item) {
+      return res.status(404).json({ message: "Menu item not found." });
+    }
+
+    item.available = item.available === false ? true : false;
+    await application.save();
+
+    res.status(200).json(application);
+  } catch (error) {
+    console.error("Error in toggleMenuItemAvailability:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};

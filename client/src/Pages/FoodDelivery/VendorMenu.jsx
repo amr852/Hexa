@@ -20,10 +20,13 @@ const VendorMenu = () => {
     title: "",
     message: "",
     onConfirm: null,
+    confirmText: "Confirm",
+    cancelText: "Cancel",
+    showCancel: true
   });
 
-  const openModal = (title, message, onConfirm) => {
-    setModal({ isOpen: true, title, message, onConfirm });
+  const openModal = (title, message, onConfirm, confirmText = "Confirm", cancelText = "Cancel", showCancel = true) => {
+    setModal({ isOpen: true, title, message, onConfirm, confirmText, cancelText, showCancel });
   };
 
   const closeModal = () => {
@@ -242,6 +245,78 @@ const VendorMenu = () => {
     item.name.toLowerCase().includes(searchTerm.toLowerCase())
   ) || [];
 
+  const formatTime = (timeStr) => {
+    if (!timeStr) return "";
+    const [hours, minutes] = timeStr.trim().split(':');
+    const h = parseInt(hours, 10);
+    if (isNaN(h)) return timeStr;
+    const m = minutes || "00";
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    const h12 = h % 12 || 12;
+    return `${h12}:${m} ${ampm}`;
+  };
+
+  const formatDeliveryHours = (hoursString) => {
+    if (!hoursString) return "";
+    if (hoursString.includes('-')) {
+        const parts = hoursString.split('-');
+        if (parts.length === 2) {
+            return `${formatTime(parts[0])} - ${formatTime(parts[1])}`;
+        }
+    }
+    return hoursString; 
+  };
+
+  const handleCheckout = () => {
+    // Client-Availability Check
+    if (!cartItems || !vendorApp?.menuItems) {
+        navigate("/food-delivery/checkout");
+        return;
+    }
+
+    const unavailableItems = [];
+    cartItems.forEach(cartItem => {
+        // Find corresponding menu item by ID if possible, or name
+        // The cart item stores menuItemId since my recent backend update, but let's check if it's populated or if we rely on name matching as fallback
+        // The cart response from "getCart" might not have populated items inside items array fully unless we updated the controller?
+        // Let's rely on name matching since we don't have IDs easily guaranteed in cartItems loop without checking schema
+        // Actually the cart schema has menuItemId. But let's see if we can match by name for simplicity as names are unique per vendor usually.
+        // Better: match by _id if available in cartItem.menuItemId
+        
+        // Let's assume name matching for now as it's safe within a vendor context
+        const menuItem = vendorApp.menuItems.find(m => m.name === cartItem.name);
+        
+        if (menuItem && menuItem.available === false) {
+            unavailableItems.push(cartItem.name);
+        }
+    });
+
+    if (unavailableItems.length > 0) {
+        const message = (
+            <div>
+                <p style={{ margin: 0 }}>The following items are no longer available. Please remove them from your cart to proceed:</p>
+                <ul style={{ textAlign: 'left', marginTop: '10px', paddingLeft: '20px', listStyleType: 'disc' }}>
+                    {unavailableItems.map(item => (
+                        <li key={item} style={{ marginBottom: '4px' }}>{item}</li>
+                    ))}
+                </ul>
+            </div>
+        );
+
+        openModal(
+            "Unavailable Items",
+            message,
+            () => closeModal(), // Just close on confirm
+            "OK", // Confirm text
+            null, // Cancel text (unused)
+            false // Hide cancel button
+        );
+        return;
+    }
+
+    navigate("/food-delivery/checkout");
+  };
+
   return (
     <div className="fd-page-container vm-page">
       <ToastContainer position="top-right" autoClose={2000} theme="dark" />
@@ -260,7 +335,7 @@ const VendorMenu = () => {
               {booth?.location || "Campus Booth"}
             </p>
             <div className="vm-header-meta">
-              <span><Clock size={14} /> {deliveryHours}</span>
+              <span><Clock size={14} /> {formatDeliveryHours(deliveryHours)}</span>
               <span><Phone size={14} /> {contactNumber}</span>
             </div>
           </div>
@@ -290,15 +365,23 @@ const VendorMenu = () => {
               filteredItems.map((item, index) => {
                 const qty = getItemQuantity(item.name);
                 return (
-                  <div key={index} className="vm-menu-item">
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="vm-menu-item-img"
-                      onError={(e) => {
-                        e.target.src = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=100&auto=format&fit=crop";
-                      }}
-                    />
+                  <div key={index} className="vm-menu-item" style={{ opacity: item.available === false ? 0.6 : 1 }}>
+                    <div className="vm-img-wrapper" style={{ position: 'relative', width: '90px', height: '90px', flexShrink: 0 }}>
+                        {item.available === false && (
+                            <div className="vm-item-unavailable-overlay">
+                                Unavailable
+                            </div>
+                        )}
+                        <img
+                        src={item.image}
+                        alt={item.name}
+                        className="vm-menu-item-img"
+                        style={{ filter: item.available === false ? 'grayscale(100%)' : 'none', width: '100%', height: '100%' }}
+                        onError={(e) => {
+                            e.target.src = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=100&auto=format&fit=crop";
+                        }}
+                        />
+                    </div>
                     <div className="vm-menu-item-info">
                       <h4>{item.name}</h4>
                       <p>{item.description}</p>
@@ -307,20 +390,26 @@ const VendorMenu = () => {
                       <span className="vm-menu-item-price">
                         EGP {item.price?.toFixed(2) || "0.00"}
                       </span>
-                      {qty > 0 ? (
-                        <div className="vm-qty-controls">
-                          <button onClick={() => updateQuantity(item.name, qty - 1)}>
-                            <Minus size={14} weight="bold" />
+                      {item.available === false ? (
+                          <button className="vm-add-to-cart-btn disabled" disabled style={{ cursor: 'not-allowed', background: 'rgba(150, 150, 150, 0.1)', borderColor: '#888', color: '#888' }}>
+                              <Plus size={16} weight="bold" />
                           </button>
-                          <span>{qty}</span>
-                          <button onClick={() => addToCart(item)}>
-                            <Plus size={14} weight="bold" />
-                          </button>
-                        </div>
                       ) : (
-                        <button className="vm-add-to-cart-btn" onClick={() => addToCart(item)}>
-                          <Plus size={16} weight="bold" />
-                        </button>
+                          qty > 0 ? (
+                            <div className="vm-qty-controls">
+                              <button onClick={() => updateQuantity(item.name, qty - 1)}>
+                                <Minus size={14} weight="bold" />
+                              </button>
+                              <span>{qty}</span>
+                              <button onClick={() => addToCart(item)}>
+                                <Plus size={14} weight="bold" />
+                              </button>
+                            </div>
+                          ) : (
+                            <button className="vm-add-to-cart-btn" onClick={() => addToCart(item)}>
+                              <Plus size={16} weight="bold" />
+                            </button>
+                          )
                       )}
                     </div>
                   </div>
@@ -377,7 +466,7 @@ const VendorMenu = () => {
                     <span>Total</span>
                     <strong>EGP {getCartTotal().toFixed(2)}</strong>
                   </div>
-                  <button className="vm-checkout-btn" onClick={() => navigate("/food-delivery/checkout")}>
+                  <button className="vm-checkout-btn" onClick={handleCheckout}>
                     Checkout
                   </button>
                 </div>
@@ -393,10 +482,14 @@ const VendorMenu = () => {
         <div className="fd-modal-overlay">
           <div className="fd-modal-content">
             <h3>{modal.title}</h3>
-            <p>{modal.message}</p>
+            <div style={{ margin: '1rem 0', color: '#8892b0', fontSize: '0.95rem', lineHeight: '1.6' }}>
+                {modal.message}
+            </div>
             <div className="fd-modal-actions">
-              <button className="fd-modal-cancel" onClick={closeModal}>Cancel</button>
-              <button className="fd-modal-confirm" onClick={handleConfirm}>Confirm</button>
+              {modal.showCancel && (
+                  <button className="fd-modal-cancel" onClick={closeModal}>{modal.cancelText || "Cancel"}</button>
+              )}
+              <button className="fd-modal-confirm" onClick={handleConfirm}>{modal.confirmText || "Confirm"}</button>
             </div>
           </div>
         </div>

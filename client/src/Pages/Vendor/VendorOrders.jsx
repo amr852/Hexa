@@ -249,46 +249,54 @@ const VendorOrders = () => {
             </div>
         )}
 
-        {apps.length === 0 ? (
-            <div className="no-orders">You have no active food delivery services.</div>
+        {apps.length === 0 || apps.find(a => a._id === activeAppId)?.payment?.status !== 'paid' ? (
+             <div className="fd-lock-screen" style={{ 
+                display: 'flex', 
+                flexDirection: 'column', 
+                alignItems: 'center', 
+                justifyContent: 'center', 
+                height: '60vh', 
+                textAlign: 'center',
+                color: '#8892b0',
+                gap: '1.5rem',
+                background: 'rgba(17, 34, 64, 0.4)',
+                borderRadius: '16px',
+                border: '1px solid rgba(100, 255, 218, 0.1)'
+            }}>
+                <div style={{ 
+                    background: 'rgba(239, 68, 68, 0.1)', 
+                    padding: '1.5rem', 
+                    borderRadius: '50%',
+                    color: '#ef4444'
+                }}>
+                        <XCircle size={48} weight="duotone" />
+                </div>
+                <h2 style={{ color: '#e6f1ff', fontSize: '1.5rem', margin: 0 }}>Access Restricted</h2>
+                <p style={{ maxWidth: '400px', margin: 0, lineHeight: 1.6 }}>
+                    {apps.length === 0 
+                        ? "You currently have no active food delivery service application. Please apply to start receiving orders." 
+                        : "You need to complete the payment for your booth's delivery service application to view incoming orders."}
+                </p>
+                <button 
+                    onClick={() => navigate('/vendor-dashboard', { state: { initialView: 'foodDelivery' } })}
+                    className="action-btn" 
+                    style={{ 
+                        padding: '0.6rem 1.2rem', 
+                        fontSize: '0.9rem', 
+                        width: 'auto',
+                        height: 'auto',
+                        minHeight: 'unset',
+                        flex: 'none',
+                        backgroundColor: '#64ffda',
+                        color: '#0a192f',
+                        border: 'none'
+                    }}
+                >
+                    Apply Now!
+                </button>
+            </div>
         ) : (
             <>
-                {apps.find(a => a._id === activeAppId)?.payment?.status !== 'paid' ? (
-                    <div className="fd-lock-screen" style={{ 
-                        display: 'flex', 
-                        flexDirection: 'column', 
-                        alignItems: 'center', 
-                        justifyContent: 'center', 
-                        height: '60vh', 
-                        textAlign: 'center',
-                        color: '#8892b0',
-                        gap: '1.5rem',
-                        background: 'rgba(17, 34, 64, 0.4)',
-                        borderRadius: '16px',
-                        border: '1px solid rgba(100, 255, 218, 0.1)'
-                    }}>
-                        <div style={{ 
-                            background: 'rgba(100, 255, 218, 0.1)', 
-                            padding: '1.5rem', 
-                            borderRadius: '50%',
-                            color: '#64ffda'
-                        }}>
-                             <Wallet size={48} weight="duotone" />
-                        </div>
-                        <h2 style={{ color: '#e6f1ff', fontSize: '1.5rem', margin: 0 }}>Access Restricted</h2>
-                        <p style={{ maxWidth: '400px', margin: 0, lineHeight: 1.6 }}>
-                            Apply for the Delivery Service to Unlock this page. <br/>
-                            You need to complete the payment for your booth's delivery service application to view incoming orders.
-                        </p>
-                        <button 
-                            onClick={() => navigate('/vendor-dashboard')}
-                            className="action-btn ready" 
-                            style={{ maxWidth: '250px', padding: '0.8rem 1.5rem', fontSize: '1rem' }}
-                        >
-                            Go to Dashboard to Pay
-                        </button>
-                    </div>
-                ) : (
                     <div className={`orders-masonry-grid`}>
                         {displayOrders.length === 0 ? (
                         <div className="no-orders">
@@ -307,8 +315,8 @@ const VendorOrders = () => {
                                             </div>
                                             
                                             <div className="order-customer">
-                                                <p><User size={16} /> {order.user?.firstName || 'Guest'} {order.user?.lastName}</p>
-                                                <p><MapPin size={16} /> {order.deliveryDetails?.roomNumber || order.user?.roomNumber || 'N/A'}</p>
+                                                <p><User size={16} /> {order.deliveryDetails?.name || 'Guest'}</p>
+                                                <p><MapPin size={16} /> {order.deliveryDetails?.roomNumber || 'N/A'}</p>
                                             </div>
 
                                             <div className="order-items">
@@ -350,7 +358,6 @@ const VendorOrders = () => {
                             ))
                         )}
                     </div>
-                )}
             </>
         )}
       </div>

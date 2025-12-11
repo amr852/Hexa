@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import axios from "axios";
 import {
@@ -22,6 +22,8 @@ import {
   ForkKnife,
   CookingPot,
   Clock,
+  Trash,
+  XCircle,
 } from "phosphor-react";
 import logo from "../../assets/logo.png";
 import "./vendor-dashboard.css"; // Will be updated to match student dashboard styles
@@ -31,9 +33,18 @@ import WalletModal from "../../components/WalletModal";
 
 function VendorDashboard() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // --- State from original component ---
   const [activeView, setActiveView] = useState("dashboard");
+
+  useEffect(() => {
+    if (location.state?.initialView) {
+      setActiveView(location.state.initialView);
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
+
   const [bazaars, setBazaars] = useState([]);
   const [accepted, setAccepted] = useState([]);
   const [uploads, setUploads] = useState({
@@ -134,6 +145,7 @@ function VendorDashboard() {
   const [appForIdViewer, setAppForIdViewer] = useState(null);
   const [currentResubmittingId, setCurrentResubmittingId] = useState(null);
   const [viewMenuApp, setViewMenuApp] = useState(null); // State for viewing menu items
+  const [newMenuItem, setNewMenuItem] = useState({ name: "", description: "", price: "", imageFile: null });
 
   // --- Refs for click-away handlers ---
   const profileMenuRef = useRef(null);
@@ -875,6 +887,74 @@ function VendorDashboard() {
   };
 
   const handleCloseTermsModal = () => setShowTermsModal(false);
+
+  // --- Post-approval Menu Editing Handlers ---
+  const handleAddNewMenuItem = async (e) => {
+    e.preventDefault();
+    if (!viewMenuApp) return;
+
+    try {
+      const formData = new FormData();
+      formData.append("name", newMenuItem.name);
+      formData.append("description", newMenuItem.description);
+      formData.append("price", newMenuItem.price);
+      if (newMenuItem.imageFile) {
+        formData.append("image", newMenuItem.imageFile);
+      }
+
+      const response = await fetch(`/api/food-delivery/${viewMenuApp._id}/menu`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to add item");
+
+      toast.success("Menu item added!");
+      setViewMenuApp(data); // Update modal with new data
+      setNewMenuItem({ name: "", description: "", price: "", imageFile: null }); // Reset form
+      fetchFoodDeliveryStatus(); // Update main list in background
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleRemoveMenuItemFromModal = async (itemId) => {
+    if (!viewMenuApp) return;
+    try {
+      const response = await fetch(`/api/food-delivery/${viewMenuApp._id}/menu/${itemId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to remove item");
+
+      toast.success("Menu item removed");
+      setViewMenuApp(data);
+      fetchFoodDeliveryStatus();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const handleToggleAvailability = async (itemId) => {
+    if (!viewMenuApp) return;
+    try {
+      const response = await fetch(`/api/food-delivery/${viewMenuApp._id}/menu/${itemId}/toggle-availability`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to update availability");
+
+      toast.success("Availability updated");
+      setViewMenuApp(data);
+      fetchFoodDeliveryStatus();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
 
   // -------------------------------
   // Render
@@ -2109,8 +2189,8 @@ function VendorDashboard() {
                   accepted
                     .filter(p => (p.type === 'Booth' || p.applicationType === 'booth') && !foodDeliveryApps.some(app => app.booth?._id === p.id || app.booth === p.id))
                     .map(booth => (
-                      <div key={booth.id} className="vendor-card" style={{ border: '1px solid #334155', padding: '1.5rem', marginBottom: '1rem', background: '#0f172a' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                      <div key={booth.id} className="vendor-card" style={{ border: '1px solid #334155', padding: '1.5rem', marginBottom: '1rem', background: '#0f172a', boxShadow: '0 4px 10px rgba(0, 0, 0, 0.3)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                            <div>
                              <h4 style={{ margin: 0, color: '#e2e8f0' }}>{booth.location} ({booth.boothSize})</h4>
                              <small style={{ color: '#94a3b8' }}>{new Date(booth.date).toLocaleDateString()} • {parseInt(booth.duration) || 1} Weeks</small>
@@ -2268,14 +2348,6 @@ function VendorDashboard() {
                                           required
                                         />
                                         <input
-                                          type="text"
-                                          className="form-input"
-                                          placeholder="Description"
-                                          value={item.description}
-                                          onChange={(e) => handleMenuItemChange(index, 'description', e.target.value)}
-                                          required
-                                        />
-                                        <input
                                           type="number"
                                           className="form-input"
                                           placeholder="Price (EGP)"
@@ -2283,6 +2355,14 @@ function VendorDashboard() {
                                           onChange={(e) => handleMenuItemChange(index, 'price', e.target.value)}
                                           required
                                           min="0"
+                                        />
+                                        <input
+                                          type="text"
+                                          className="form-input"
+                                          placeholder="Description"
+                                          value={item.description}
+                                          onChange={(e) => handleMenuItemChange(index, 'description', e.target.value)}
+                                          required
                                         />
                                       </div>
                                     </div>
@@ -2480,9 +2560,9 @@ function VendorDashboard() {
       {/* View Menu Modal */}
       {viewMenuApp && createPortal(
         <div className="modal-overlay" onClick={() => setViewMenuApp(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px', width: '90%', maxHeight: '80vh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <h3 style={{ margin: 0 }}>Menu for {viewMenuApp.booth?.location || "Booth"}</h3>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px', width: '90%', maxHeight: '85vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', position: 'sticky', top: 0, background: '#112240', paddingBottom: '1rem', borderBottom: '1px solid #233554', zIndex: 10 }}>
+              <h3 style={{ margin: 0, color: '#e6f1ff' }}>Menu for {viewMenuApp.booth?.location || "Booth"}</h3>
               <button 
                 onClick={() => setViewMenuApp(null)} 
                 style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
@@ -2490,35 +2570,164 @@ function VendorDashboard() {
                 <X size={24} />
               </button>
             </div>
+            
             <div className="menu-items-review-list">
-              {viewMenuApp.menuItems?.map((item, idx) => (
-                <div key={idx} style={{ 
-                    display: 'flex', 
-                    gap: '20px', 
-                    marginBottom: '15px', 
-                    background: 'rgba(255, 255, 255, 0.03)', 
-                    padding: '15px', 
-                    borderRadius: '8px', 
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                    alignItems: 'flex-start'
-                }}>
-                   <div style={{ flexShrink: 0, width: '140px' }}>
-                     <img 
-                       src={item.image} 
-                       alt={item.name} 
-                       style={{ width: '100%', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)', aspectRatio: '1/1', objectFit: 'cover' }}
-                       onError={(e) => e.target.src = "https://via.placeholder.com/140?text=No+Img"}
-                     />
-                   </div>
-                   <div style={{ flex: 1 }}>
-                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                       <h4 style={{ margin: '0 0 8px 0', color: '#e2e8f0', fontSize: '1.1rem' }}>{item.name}</h4>
-                       <span style={{ color: '#64ffda', fontWeight: 'bold', whiteSpace: 'nowrap', marginLeft: '10px' }}>{item.price} EGP</span>
+              {viewMenuApp.menuItems?.length > 0 ? (
+                viewMenuApp.menuItems.map((item, idx) => (
+                  <div key={idx} style={{ 
+                      display: 'flex', 
+                      gap: '20px', 
+                      marginBottom: '15px', 
+                      background: 'rgba(255, 255, 255, 0.03)', 
+                      padding: '15px', 
+                      borderRadius: '8px', 
+                      border: '1px solid rgba(255, 255, 255, 0.1)',
+                      alignItems: 'stretch',
+                      position: 'relative',
+                      height: '170px'
+                  }}>
+                    <div style={{ flexShrink: 0, width: '120px', position: 'relative', opacity: item.available === false ? 0.6 : 1 }}>
+                       {/* Unavailable Overlay on Image */}
+                       {item.available === false && (
+                         <div style={{ 
+                             position: 'absolute', 
+                             top: '50%', 
+                             left: '50%', 
+                             transform: 'translate(-50%, -50%)',
+                             background: 'rgba(15, 23, 42, 0.9)', 
+                             color: '#e2e8f0', 
+                             padding: '4px 8px', 
+                             borderRadius: '4px', 
+                             fontSize: '0.75rem', 
+                             fontWeight: 'bold', 
+                             zIndex: 10,
+                             whiteSpace: 'nowrap',
+                             boxShadow: '0 2px 4px rgba(0,0,0,0.3)'
+                         }}>
+                           Unavailable
+                         </div>
+                       )}
+
+                       <img 
+                         src={item.image} 
+                         alt={item.name} 
+                         style={{ width: '100%', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)', height: '100%', objectFit: 'cover', filter: item.available === false ? 'grayscale(100%)' : 'none' }}
+                         onError={(e) => e.target.src = "https://via.placeholder.com/140?text=No+Img"}
+                       />
+                    </div>
+                     <div style={{ flex: 1, paddingRight: '1rem', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', opacity: item.available === false ? 0.6 : 1 }}>
+                         <h4 style={{ margin: '0 0 8px 0', color: '#e2e8f0', fontSize: '1.1rem' }}>{item.name}</h4>
+                         <span style={{ color: '#64ffda', fontWeight: 'bold', whiteSpace: 'nowrap', marginLeft: '10px' }}>{item.price} EGP</span>
+                       </div>
+                       <p style={{ 
+                           margin: 0, 
+                           color: '#cbd5e1', 
+                           fontSize: '0.9rem', 
+                           lineHeight: '1.5', 
+                           marginBottom: '1rem',
+                           display: '-webkit-box',
+                           WebkitLineClamp: 3,
+                           WebkitBoxOrient: 'vertical',
+                           overflow: 'hidden',
+                           opacity: item.available === false ? 0.6 : 1
+                       }}>{item.description}</p>
+                     
+                       <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: 'auto' }}>
+                            <button 
+                                onClick={() => handleToggleAvailability(item._id)}
+                                style={{ 
+                                    background: item.available === false ? 'linear-gradient(135deg, #64ffda 0%, #4cd7ba 100%)' : '#f59e0b', 
+                                    border: 'none', 
+                                    borderRadius: '4px', 
+                                    padding: '6px 12px', 
+                                    cursor: 'pointer', 
+                                    color: '#0a192f',
+                                    fontSize: '0.85rem',
+                                    fontWeight: '600',
+                                    whiteSpace: 'nowrap',
+                                    minWidth: 'auto',
+                                    boxShadow: item.available === false ? '0 4px 6px rgba(100, 255, 218, 0.2)' : 'none'
+                                }}
+                            >
+                                {item.available === false ? "Make Available" : "Make Unavailable"}
+                            </button>
+                            <button 
+                                onClick={() => handleRemoveMenuItemFromModal(item._id)}
+                                style={{ 
+                                    background: 'rgba(239, 68, 68, 0.1)', 
+                                    border: '1px solid #ef4444', 
+                                    borderRadius: '4px', 
+                                    padding: '6px 12px', 
+                                    cursor: 'pointer', 
+                                    color: '#ef4444',
+                                    fontSize: '0.85rem',
+                                    fontWeight: '600',
+                                    whiteSpace: 'nowrap',
+                                    minWidth: 'auto'
+                                }}
+                            >
+                                Delete Item
+                            </button>
+                       </div>
                      </div>
-                     <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.9rem', lineHeight: '1.5' }}>{item.description}</p>
-                   </div>
-                </div>
-              ))}
+                  </div>
+                ))
+              ) : (
+                <p style={{ color: '#94a3b8', textAlign: 'center', fontStyle: 'italic' }}>No menu items yet.</p>
+              )}
+            </div>
+
+            {/* Add New Item Form */}
+            <div style={{ marginTop: '2rem', borderTop: '1px solid #233554', paddingTop: '1.5rem' }}>
+                <h4 style={{ color: '#64ffda', marginTop: 0, marginBottom: '1rem' }}>Add New Item</h4>
+                <form onSubmit={handleAddNewMenuItem}>
+                    <div className="form-grid" style={{ gridTemplateColumns: '1fr', gap: '10px' }}>
+                         <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', gap: '15px' }}>
+                            <div className="file-input-wrapper compact" style={{ height: '100%' }}>
+                                <input
+                                type="file"
+                                id="new-item-img-modal"
+                                className="file-input"
+                                accept="image/png, image/jpeg, image/jpg"
+                                onChange={(e) => setNewMenuItem({ ...newMenuItem, imageFile: e.target.files[0] })}
+                                />
+                                <label htmlFor="new-item-img-modal" className="file-input-label" style={{ width: '100%', height: '100%', padding: 0, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                                    {newMenuItem.imageFile ? <img src={URL.createObjectURL(newMenuItem.imageFile)} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px' }} alt="Preview" /> : <Upload size={20} />}
+                                </label>
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                <input
+                                    type="text"
+                                    className="form-input"
+                                    placeholder="Item Name"
+                                    value={newMenuItem.name}
+                                    onChange={(e) => setNewMenuItem({ ...newMenuItem, name: e.target.value })}
+                                    required
+                                />
+                                <input
+                                    type="number"
+                                    className="form-input"
+                                    placeholder="Price (EGP)"
+                                    value={newMenuItem.price}
+                                    onChange={(e) => setNewMenuItem({ ...newMenuItem, price: e.target.value })}
+                                    required
+                                    min="0"
+                                />
+                            </div>
+                         </div>
+                         <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Description"
+                            value={newMenuItem.description}
+                            onChange={(e) => setNewMenuItem({ ...newMenuItem, description: e.target.value })}
+                            required
+                            style={{ width: '100%' }}
+                        />
+                         <button type="submit" className="primary-btn" style={{ width: '100%', marginTop: '10px' }}>Add Item</button>
+                    </div>
+                </form>
             </div>
           </div>
         </div>,

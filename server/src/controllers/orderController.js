@@ -28,6 +28,25 @@ export const createOrder = async (req, res) => {
         return res.status(400).json({ error: "Order total must be greater than zero." });
     }
 
+    // --- AVAILABILITY CHECK ---
+    const vendorApp = await FoodDeliveryApplication.findById(cart.vendorId);
+    if (!vendorApp) {
+         return res.status(400).json({ error: "Vendor no longer available." });
+    }
+
+    for (const item of cart.items) {
+        if (item.menuItemId) {
+            const menuItem = vendorApp.menuItems.id(item.menuItemId);
+            if (!menuItem) {
+                 return res.status(400).json({ error: `Item "${item.name}" is no longer on the menu.` });
+            }
+            if (menuItem.available === false) {
+                 return res.status(400).json({ error: `Item "${item.name}" is currently unavailable. Please remove it from your cart.` });
+            }
+        }
+    }
+    // ---------------------------
+
     // Get or create wallet for transaction logging
     let wallet = await Wallet.findOne({ user: userId });
     if (!wallet) {

@@ -24,6 +24,7 @@ const foodDeliveryApplicationSchema = new Schema(
         description: { type: String, required: true },
         image: { type: String, required: true }, // Cloudinary URL
         price: { type: Number, required: true },
+        available: { type: Boolean, default: true },
       }
     ],
     deliveryHours: {
