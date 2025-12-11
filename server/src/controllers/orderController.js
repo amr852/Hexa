@@ -29,7 +29,7 @@ export const createOrder = async (req, res) => {
     }
 
     // --- AVAILABILITY CHECK ---
-    const vendorApp = await FoodDeliveryApplication.findById(cart.vendorId);
+    const vendorApp = await FoodDeliveryApplication.findById(cart.vendorId).populate('booth');
     if (!vendorApp) {
          return res.status(400).json({ error: "Vendor no longer available." });
     }
@@ -85,6 +85,7 @@ export const createOrder = async (req, res) => {
     const newOrder = new Order({
       user: userId,
       vendor: cart.vendorId, 
+      booth: vendorApp.booth ? vendorApp.booth.location : "Unknown Booth",
       items: cart.items.map(item => ({
         name: item.name,
         quantity: item.quantity,
@@ -223,8 +224,8 @@ export const updateOrderStatus = async (req, res) => {
                 
                 await Transaction.create({
                     wallet: vendorWallet._id,
-                    amount: order.totalAmount,
-                    type: "payment", // Treating refund deduction as a payment
+                    amount: -order.totalAmount, // Negative amount for deduction
+                    type: "refund", // Explicitly mark as refund
                     status: "completed",
                     description: `Refund validation for Order #${order._id.toString().slice(-6)}`,
                     reference: order._id,
@@ -238,6 +239,7 @@ export const updateOrderStatus = async (req, res) => {
                  // But let's assume debt is okay or logic overrides.
                  vendorWallet.balance -= order.totalAmount;
                  await vendorWallet.save();
+                 // Should probably create a transaction here too if we allow debt, but sticking to existing logic flow
             }
         }
 

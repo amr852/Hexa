@@ -83,6 +83,7 @@ import VendorMenu from "./Pages/FoodDelivery/VendorMenu.jsx";
 import Checkout from "./Pages/FoodDelivery/Checkout.jsx";
 import MyOrders from "./Pages/FoodDelivery/MyOrders.jsx";
 import VendorOrders from "./Pages/Vendor/VendorOrders.jsx";
+import VendorIncome from "./Pages/Vendor/VendorIncome.jsx";
 
 // Components
 import Header from "./components/Header.jsx";
@@ -215,7 +216,8 @@ function App() {
         <Route path="/food-delivery/vendor/:id" element={<GucMemberRoute><Header/><VendorMenu /></GucMemberRoute>} />
         <Route path="/food-delivery/checkout" element={<GucMemberRoute><Header/><Checkout /></GucMemberRoute>} />
         <Route path="/my-orders" element={<GucMemberRoute><Header/><MyOrders /></GucMemberRoute>} />
-        <Route path="/vendor/orders" element={<VendorRoute><Header/><VendorOrders /></VendorRoute>} />
+        <Route path="/vendor/orders" element={<VendorRoute><VendorOrders /></VendorRoute>} />
+        <Route path="/vendor/income" element={<VendorRoute><VendorIncome /></VendorRoute>} />
 
       </Routes>
       </SocketProvider>

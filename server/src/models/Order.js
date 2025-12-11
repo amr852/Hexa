@@ -13,6 +13,10 @@ const OrderSchema = new Schema(
       ref: "FoodDeliveryApplication",
       required: true,
     },
+    booth: {
+      type: String,
+      required: true,
+    },
     items: [
       {
         name: { type: String, required: true },

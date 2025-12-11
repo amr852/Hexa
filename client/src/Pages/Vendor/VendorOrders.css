@@ -1,5 +1,5 @@
 .vendor-orders-page {
-  padding: 6rem 3rem 3rem 3rem;
+  padding: 2rem;
   min-height: 100vh;
   background-color: #0a192f;
   color: #ccd6f6;
@@ -18,9 +18,12 @@
   font-size: 2rem;
 }
 
+/* Find this class and update it */
 .booth-selector {
-    display: flex;
-    gap: 0.5rem;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap; /* <--- ADD THIS */
+  margin-top: 1rem; /* <--- Optional: Adds space if placed below header */
 }
 
 .booth-tab {
@@ -93,10 +96,12 @@
     margin-top: 50px;
 }
 
+/* Find this class and update it */
 .orders-masonry-grid {
   display: flex;
   gap: 1.5rem;
   width: 100%;
+  align-items: flex-start; /* <--- ADD THIS to prevent columns stretching awkwardly */
 }
 
 .masonry-column {

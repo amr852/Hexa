@@ -1,370 +1,331 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
-import { 
-    Clock, 
-    User, 
-    MapPin, 
-    CheckCircle, 
-    XCircle, 
-    CookingPot, 
-    List, 
-    Storefront, 
-    PaperPlaneTilt, 
-    CheckSquare, 
-    ListChecks, 
-    Handshake, 
-    ForkKnife,
-    Wallet 
+import {
+  ArrowLeft,
+  TrendUp,
+  Receipt,
+  Calendar,
+  Wallet,
+  CheckCircle,
+  ArrowDown,
+  CurrencyDollar,
+  Storefront
 } from 'phosphor-react';
-import './VendorOrders.css';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { format, parseISO } from 'date-fns';
+import './VendorIncome.css';
 import Sidebar from '../../components/Sidebar';
 
-const VendorOrders = () => {
-  const [orders, setOrders] = useState([]);
+const VendorIncome = () => {
+  const [allTransactions, setAllTransactions] = useState([]);
+  const [filteredTransactions, setFilteredTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [apps, setApps] = useState([]);
-  const [activeAppId, setActiveAppId] = useState(null);
-  const [viewMode, setViewMode] = useState('active'); // 'active' or 'completed'
-  const [balance, setBalance] = useState(0);
-  const [balanceAnimation, setBalanceAnimation] = useState('none'); // 'none', 'increase', 'decrease'
-  const prevBalanceRef = useRef(null);
   
-  // Masonry Layout State
-  const [columnCount, setColumnCount] = useState(3);
+  // Stats
+  const [totalIncome, setTotalIncome] = useState(0);
+  const [totalRefunds, setTotalRefunds] = useState(0);
+  const [netIncome, setNetIncome] = useState(0);
+  
+  // Data & UI State
+  const [chartData, setChartData] = useState([]);
+  const [booths, setBooths] = useState([]); // Stores { id, location }
+  const [activeBoothId, setActiveBoothId] = useState('all'); // We filter by ID, not Name
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-
   
   const navigate = useNavigate();
   const token = localStorage.getItem('token');
 
-  // Fetch active booths (food delivery apps)
-  const fetchApps = async () => {
-    try {
-      const response = await axios.get('http://localhost:3000/api/food-delivery/status', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      // Filter for approved/active apps if needed? Or just show all with potential orders.
-      // Usually we only care about apps that CAN have orders (approved/active).
-      // But let's show all that are returned (the API filters non-cancelled).
-      const validApps = response.data || [];
-      setApps(validApps);
-      
-      // Default to the first app if none selected
-      if (validApps.length > 0 && !activeAppId) {
-        setActiveAppId(validApps[0]._id);
-      }
-    } catch (error) {
-      console.error("Error fetching apps:", error);
-      toast.error("Failed to load booth information.");
-    }
+  // --- HELPER 1: Identify Refund ---
+  const checkIsRefund = (txn) => {
+    return (
+      txn.type === 'refund' ||
+      txn.type === 'withdrawal' ||
+      txn.amount < 0 ||
+      (txn.description && txn.description.toLowerCase().includes('refund')) ||
+      (txn.description && txn.description.toLowerCase().includes('cancel'))
+    );
   };
 
-  const fetchOrders = async () => {
-    try {
-      const { data } = await axios.get('http://localhost:3000/api/orders/vendor', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setOrders(data);
-      setLoading(false);
-    } catch (error) {
-      console.error("Error fetching orders:", error);
-      // Don't toast on every poll failure to avoid spamming user
-      if (loading) toast.error("Failed to load orders.");
-      setLoading(false);
-    }
-  };
-
-  const fetchBalance = async () => {
-    try {
-      const { data } = await axios.get('http://localhost:3000/api/wallet', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      
-      // Initialize if first load
-      if (prevBalanceRef.current === null) {
-         prevBalanceRef.current = data.balance;
-      } 
-      // Check for changes only after initialization
-      else if (data.balance !== prevBalanceRef.current) {
-          if (data.balance > prevBalanceRef.current) {
-             setBalanceAnimation('increase');
-          } else if (data.balance < prevBalanceRef.current) {
-             setBalanceAnimation('decrease');
-          }
-          
-          setTimeout(() => setBalanceAnimation('none'), 2000); 
-          prevBalanceRef.current = data.balance;
-      }
-      setBalance(data.balance);
-    } catch (error) {
-      console.error("Failed to fetch wallet balance:", error);
-    }
+  // --- HELPER 2: Get Booth Name from ID ---
+  const getBoothNameById = (vendorId) => {
+    const booth = booths.find(b => b.id === vendorId);
+    return booth ? booth.location : 'Unknown Booth';
   };
 
   useEffect(() => {
     if (!token) {
-        navigate('/login');
-        return;
+      navigate('/login');
+      return;
     }
-    fetchApps();
-    fetchOrders();
-    fetchBalance();
-    const interval = setInterval(() => {
-        fetchOrders();
-        fetchBalance(); // Poll balance too
-    }, 10000); 
-    return () => clearInterval(interval);
+    const fetchInitialData = async () => {
+      setLoading(true);
+      await Promise.all([
+        fetchBooths(),
+        fetchIncome()
+      ]);
+      setLoading(false);
+    };
+    fetchInitialData();
   }, [token, navigate]);
 
-  // Handle Resize for Masonry
+  // Re-process when active tab or data changes
   useEffect(() => {
-    const handleResize = () => {
-      const width = window.innerWidth;
-      if (width >= 1200) setColumnCount(4);
-      else if (width >= 900) setColumnCount(3);
-      else if (width >= 600) setColumnCount(2);
-      else setColumnCount(1);
-    };
+    if (allTransactions.length > 0 || booths.length > 0) {
+      processTransactions();
+    }
+  }, [activeBoothId, allTransactions, booths]);
 
-    handleResize(); // Init
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-
-  const updateStatus = async (orderId, newStatus) => {
+  // 1. Fetch Booths (Food Delivery Applications)
+  const fetchBooths = async () => {
     try {
-      await axios.put(`http://localhost:3000/api/orders/${orderId}/status`, 
-        { status: newStatus },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      const response = await axios.get('http://localhost:3000/api/food-delivery/status', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       
-      // Update local state immediately for better UX
-      setOrders(prev => prev.map(o => o._id === orderId ? { ...o, status: newStatus } : o));
-      
-      toast.success(`Order marked as ${newStatus}`);
-      fetchOrders(); // Refresh orders
-      setTimeout(fetchBalance, 500); // Slight delay then refresh balance to show update
+      const rawApps = response.data || [];
+
+      // Map to ID and Location
+      const formattedBooths = rawApps.map(app => ({
+        id: app._id, // This matches the 'vendor' field in the Order model
+        location: app.booth?.location || `Booth ${app._id.substr(-4)}`
+      }));
+
+      setBooths(formattedBooths);
     } catch (error) {
-      console.error("Update Status Error:", error);
-      toast.error("Failed to update status.");
+      console.error("Error fetching vendor booths:", error);
     }
   };
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'Order Placed': return 'var(--fd-warning)';
-      case 'Preparing': return 'var(--fd-info)';
-      case 'Out For Delivery': return 'var(--fd-primary)';
-      case 'Delivered': return 'var(--fd-success)';
-      case 'Cancelled': return 'var(--fd-error)';
-      default: return 'var(--fd-text-secondary)';
+  // 2. Fetch Transactions
+  const fetchIncome = async () => {
+    try {
+      const response = await axios.get('http://localhost:3000/api/transactions', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      // Filter for valid Order transactions
+      const orderTransactions = response.data.filter(txn =>
+        txn.referenceModel === 'Order' &&
+        ['deposit', 'transfer', 'payment', 'refund', 'withdrawal'].includes(txn.type)
+      );
+
+      orderTransactions.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      setAllTransactions(orderTransactions);
+    } catch (error) {
+      console.error("Error fetching income:", error);
     }
   };
 
-  // Helper to format date
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const processTransactions = () => {
+    let transactionsForBooth;
+
+    if (activeBoothId === 'all') {
+      transactionsForBooth = allTransactions;
+    } else {
+      // --- FILTER BY ID LOGIC ---
+      transactionsForBooth = allTransactions.filter(txn => {
+        // 1. Check if txn has a reference (Order)
+        if (!txn.reference) return false;
+
+        // 2. Extract the Vendor ID from the Order reference
+        // Note: reference.vendor might be an object (populated) or string (ID)
+        const orderVendorId = typeof txn.reference.vendor === 'object' 
+          ? txn.reference.vendor._id 
+          : txn.reference.vendor;
+
+        // 3. Compare IDs
+        return String(orderVendorId) === String(activeBoothId);
+      });
+    }
+
+    // Separate Income vs Refunds
+    const incomeTxns = transactionsForBooth.filter(txn => !checkIsRefund(txn));
+    const refundTxns = transactionsForBooth.filter(txn => checkIsRefund(txn));
+
+    // Calculate Totals
+    const totalIncomeCalc = incomeTxns.reduce((sum, txn) => sum + txn.amount, 0);
+    const totalRefundsCalc = refundTxns.reduce((sum, txn) => sum + Math.abs(txn.amount), 0);
+    
+    setTotalIncome(totalIncomeCalc);
+    setTotalRefunds(totalRefundsCalc);
+    setNetIncome(totalIncomeCalc - totalRefundsCalc);
+    setFilteredTransactions(transactionsForBooth);
+
+    // Prepare Chart Data
+    const groupedByDay = transactionsForBooth.reduce((acc, txn) => {
+      const date = format(parseISO(txn.createdAt), 'yyyy-MM-dd');
+      if (!acc[date]) {
+        acc[date] = { date, income: 0, refunds: 0 };
+      }
+      
+      const isRefund = checkIsRefund(txn);
+      if (!isRefund) {
+        acc[date].income += txn.amount;
+      } else {
+        acc[date].refunds += Math.abs(txn.amount);
+      }
+      return acc;
+    }, {});
+
+    const chartDataFormatted = Object.values(groupedByDay).sort((a, b) => new Date(a.date) - new Date(b.date));
+    setChartData(chartDataFormatted);
   };
 
-  if (loading) return <div className="vendor-orders-loading">Loading Orders...</div>;
+  const renderTransactionCard = (txn) => {
+    const isRefund = checkIsRefund(txn);
+    
+    // Get Vendor ID from the transaction reference to find the name
+    const vendorId = txn.reference && (typeof txn.reference.vendor === 'object' ? txn.reference.vendor._id : txn.reference.vendor);
+    const boothName = getBoothNameById(vendorId);
 
-  // Filter orders by active app
-  let activeAppOrders = activeAppId 
-    ? orders.filter(order => order.vendor === activeAppId) 
-    : [];
-  
-  // Further filter by view mode (Active vs Completed)
-  const displayOrders = activeAppOrders.filter(order => {
-      const isCompleted = ['Delivered', 'Cancelled'].includes(order.status);
-      return viewMode === 'active' ? !isCompleted : isCompleted;
-  });
-
-  // Distribute orders into columns for Masonry
-  const columns = Array.from({ length: columnCount }, () => []);
-  displayOrders.forEach((order, index) => {
-    columns[index % columnCount].push(order);
-  });
-
+    return (
+      <div key={txn._id} className={`transaction-card ${!isRefund ? 'income' : 'refund'}`}>
+        <div className="txn-icon">
+          {!isRefund ? <Wallet size={24} weight="duotone" /> : <ArrowLeft size={24} weight="duotone" />}
+        </div>
+        <div className="txn-details">
+          <div className="txn-description">
+            {txn.description || (!isRefund ? 'Order Payment' : 'Order Cancelled / Refund')}
+          </div>
+          <div className="txn-meta">
+            {/* Display Booth Name only if "All Booths" is selected */}
+            {activeBoothId === 'all' && (
+              <span className="txn-booth-tag">
+                <Storefront size={12} weight="bold" style={{ marginRight: 4 }}/>
+                {boothName}
+              </span>
+            )}
+            <span className="txn-date">
+              <Calendar size={14} />
+              {new Date(txn.createdAt).toLocaleDateString()}
+            </span>
+            <span className="txn-status">
+              <CheckCircle size={14} weight="fill" />
+              {txn.status}
+            </span>
+          </div>
+        </div>
+        <div className={`txn-amount ${!isRefund ? 'positive' : 'negative'}`}>
+          {!isRefund ? '+' : '-'}{Math.abs(txn.amount).toFixed(2)} EGP
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <div className="vendor-orders-page">
-      <header className="vendor-orders-header">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', flex: 1 }}>
-             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem'}}>
-                    <h1>Orders</h1>
-                    {apps.length > 1 && (
-                        <div className="booth-selector">
-                            {apps.map(app => (
-                                <button 
-                                    key={app._id}
-                                    className={`booth-tab ${activeAppId === app._id ? 'active' : ''}`}
-                                    onClick={() => setActiveAppId(app._id)}
-                                >
-                                    {app.booth?.location || `Booth ${app._id.substr(-4)}`}
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {/* View Mode Tabs */}
-            <div className="view-mode-tabs">
-                <button 
-                    className={`view-tab ${viewMode === 'active' ? 'active' : ''}`}
-                    onClick={() => setViewMode('active')}
-                >
-                    Active Orders
-                </button>
-                <button 
-                    className={`view-tab ${viewMode === 'completed' ? 'active' : ''}`}
-                    onClick={() => setViewMode('completed')}
-                >
-                    Completed Orders
-                </button>
-            </div>
-        </div>
-        
-        {/* Right Header Actions: Wallet + Back Button */}
-        <div className="header-right">
-            <div className={`orders-wallet-display ${balanceAnimation !== 'none' ? `updated-${balanceAnimation}` : ''}`}>
-                <Wallet size={24} weight="fill" />
-                <span>{balance.toFixed(2)} EGP</span>
-            </div>
-            
-            <button onClick={() => navigate('/vendor-dashboard')} className="back-btn">Back to Dashboard</button>
+    <div className="vendor-income-page">
+      <header className="vendor-income-header">
+        <div className="header-left">
+          <button onClick={() => navigate('/vendor-dashboard')} className="back-btn">
+            <ArrowLeft size={20} weight="bold" />
+            <span>Dashboard</span>
+          </button>
+          <h1>Delivery Income</h1>
         </div>
       </header>
-      
-      <div className="orders-container">
-        {/* Show current booth name if multiple */}
-        {apps.length > 0 && activeAppId && (
-            <div className="current-booth-label" style={{ marginBottom: '1rem', color: '#94a3b8' }}>
-                Showing <strong>{viewMode === 'active' ? 'Active' : 'Completed'}</strong> orders for: <strong style={{ color: '#64ffda' }}>
-                    {apps.find(a => a._id === activeAppId)?.booth?.location || 'Unknown Booth'}
-                </strong>
-            </div>
-        )}
 
-        {apps.length === 0 || apps.find(a => a._id === activeAppId)?.payment?.status !== 'paid' ? (
-             <div className="fd-lock-screen" style={{ 
-                display: 'flex', 
-                flexDirection: 'column', 
-                alignItems: 'center', 
-                justifyContent: 'center', 
-                height: '60vh', 
-                textAlign: 'center',
-                color: '#8892b0',
-                gap: '1.5rem',
-                background: 'rgba(17, 34, 64, 0.4)',
-                borderRadius: '16px',
-                border: '1px solid rgba(100, 255, 218, 0.1)'
-            }}>
-                <div style={{ 
-                    background: 'rgba(239, 68, 68, 0.1)', 
-                    padding: '1.5rem', 
-                    borderRadius: '50%',
-                    color: '#ef4444'
-                }}>
-                        <XCircle size={48} weight="duotone" />
-                </div>
-                <h2 style={{ color: '#e6f1ff', fontSize: '1.5rem', margin: 0 }}>Access Restricted</h2>
-                <p style={{ maxWidth: '400px', margin: 0, lineHeight: 1.6 }}>
-                    {apps.length === 0 
-                        ? "You currently have no active food delivery service application. Please apply to start receiving orders." 
-                        : "You need to complete the payment for your booth's delivery service application to view incoming orders."}
-                </p>
-                <button 
-                    onClick={() => navigate('/vendor-dashboard', { state: { initialView: 'foodDelivery' } })}
-                    className="action-btn" 
-                    style={{ 
-                        padding: '0.6rem 1.2rem', 
-                        fontSize: '0.9rem', 
-                        width: 'auto',
-                        height: 'auto',
-                        minHeight: 'unset',
-                        flex: 'none',
-                        backgroundColor: '#64ffda',
-                        color: '#0a192f',
-                        border: 'none'
-                    }}
-                >
-                    Apply Now!
-                </button>
-            </div>
+      {/* BOOTH TABS (Filtering by ID) */}
+      {booths.length > 0 && (
+        <div className="booth-selector">
+          <button
+            className={`booth-tab ${activeBoothId === 'all' ? 'active' : ''}`}
+            onClick={() => setActiveBoothId('all')}
+          >
+            <Storefront size={16} />
+            <span>All Booths</span>
+          </button>
+          
+          {booths.map(booth => (
+            <button
+              key={booth.id}
+              className={`booth-tab ${activeBoothId === booth.id ? 'active' : ''}`}
+              onClick={() => setActiveBoothId(booth.id)}
+            >
+              <span>{booth.location}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* STATS */}
+      <div className="stats-row">
+        <div className="total-income-card">
+          <div className="income-label">Total Earnings</div>
+          <div className="income-amount">
+            <TrendUp size={24} weight="fill" />
+            {totalIncome.toFixed(2)} EGP
+          </div>
+        </div>
+        <div className="total-income-card refund">
+          <div className="income-label">Total Refunds</div>
+          <div className="income-amount">
+            <ArrowDown size={24} weight="fill" />
+            {totalRefunds.toFixed(2)} EGP
+          </div>
+        </div>
+        <div className="total-income-card net">
+          <div className="income-label">Net Income</div>
+          <div className="income-amount">
+            <CurrencyDollar size={24} weight="fill" />
+            {netIncome.toFixed(2)} EGP
+          </div>
+        </div>
+      </div>
+
+      <div className="income-content">
+        {loading ? (
+          <div className="loading-state">Loading transactions...</div>
         ) : (
-            <>
-                    <div className={`orders-masonry-grid`}>
-                        {displayOrders.length === 0 ? (
-                        <div className="no-orders">
-                            {viewMode === 'active' ? 'No active orders.' : 'No completed orders.'}
-                        </div>
-                        ) : (
-                            columns.map((colOrders, colIndex) => (
-                                <div key={colIndex} className="masonry-column">
-                                    {colOrders.map(order => (
-                                        <div key={order._id} className={`order-card status-${order.status.toLowerCase().replace(/\s+/g, '-')}`}>
-                                            <div className="order-header">
-                                                <span className="order-time"><Clock size={16} /> {formatDate(order.createdAt)}</span>
-                                                <span className={`order-status ${order.status.toLowerCase().replace(/\s+/g, '-')}`}>
-                                                {order.status === 'Order Placed' ? 'ORDER RECEIVED' : order.status.toUpperCase()}
-                                                </span>
-                                            </div>
-                                            
-                                            <div className="order-customer">
-                                                <p><User size={16} /> {order.deliveryDetails?.name || 'Guest'}</p>
-                                                <p><MapPin size={16} /> {order.deliveryDetails?.roomNumber || 'N/A'}</p>
-                                            </div>
+          <>
+            <div className="income-chart-container">
+              <h3>
+                {activeBoothId === 'all' 
+                  ? 'All Booths' 
+                  : (booths.find(b => b.id === activeBoothId)?.location || 'Booth')
+                } Performance
+              </h3>
+              {chartData.length > 0 ? (
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={chartData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(100, 255, 218, 0.1)" />
+                    <XAxis dataKey="date" tick={{ fill: '#a8b2d1' }} />
+                    <YAxis tick={{ fill: '#a8b2d1' }} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#0a192f',
+                        borderColor: 'rgba(100, 255, 218, 0.2)',
+                      }}
+                    />
+                    <Legend wrapperStyle={{ color: '#e6f1ff' }} />
+                    <Bar dataKey="income" fill="#64ffda" name="Income" />
+                    <Bar dataKey="refunds" fill="#ef4444" name="Refunds" />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="empty-chart">No data available for this booth.</div>
+              )}
+            </div>
 
-                                            <div className="order-items">
-                                                {order.items.map((item, idx) => (
-                                                <div key={idx} className="order-item">
-                                                    <span className="qty">{item.quantity}x</span>
-                                                    <span className="name">{item.name}</span>
-                                                </div>
-                                                ))}
-                                            </div>
-                                            
-                                            <div className="order-total">
-                                                Total: EGP {order.totalAmount.toFixed(2)}
-                                            </div>
-
-                                            <div className="order-actions">
-                                                {order.status === 'Order Placed' && (
-                                                <>
-                                                    <button className="action-btn deny" onClick={() => updateStatus(order._id, 'Cancelled')}>Decline</button>
-                                                    <button className="action-btn confirm" onClick={() => updateStatus(order._id, 'Preparing')}>Accept</button>
-                                                </>
-                                                )}
-                                                {order.status === 'Preparing' && (
-                                                <button className="action-btn ready" onClick={() => updateStatus(order._id, 'Out For Delivery')}>Mark Out For Delivery</button>
-                                                )}
-                                                {order.status === 'Out For Delivery' && (
-                                                <button className="action-btn complete" onClick={() => updateStatus(order._id, 'Delivered')}>Mark Delivered</button>
-                                                )}
-                                                {order.status === 'Delivered' && (
-                                                <div className="completed-badge"><CheckCircle size={20} /> Delivered</div>
-                                                )}
-                                                {order.status === 'Cancelled' && (
-                                                <div className="cancelled-badge"><XCircle size={20} /> Cancelled</div>
-                                                )}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            ))
-                        )}
-                    </div>
-            </>
+            <div className="transactions-section">
+              <h3>History ({filteredTransactions.length})</h3>
+              {filteredTransactions.length === 0 ? (
+                <div className="empty-state">
+                  <Receipt size={48} weight="duotone" />
+                  <p>No transactions found.</p>
+                </div>
+              ) : (
+                <div className="transactions-list">
+                  {filteredTransactions.map(renderTransactionCard)}
+                </div>
+              )}
+            </div>
+          </>
         )}
       </div>
       <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} role="vendor" />
     </div>
   );
 };
-export default VendorOrders;
+
+export default VendorIncome;

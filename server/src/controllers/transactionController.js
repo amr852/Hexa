@@ -20,8 +20,9 @@ export const getTransactions = asyncHandler(async (req, res) => {
 
   // Find all transactions linked to this wallet
   const transactions = await Transaction.find({ wallet: wallet._id })
+    .populate('reference') // <--- THIS IS THE REQUIRED CHANGE
     .sort({ createdAt: -1 }) // Sort by most recent
-    .limit(100); // Limit to the last 100 transactions for performance
+    .limit(100); 
 
   res.status(200).json(transactions);
 });

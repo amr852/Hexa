@@ -172,11 +172,16 @@ function VendorDashboard() {
     { label: "Loyalty Program", icon: Handshake, viewId: "loyaltyProgram" },
     { label: "Delivery Services", icon: Storefront, viewId: "foodDelivery" },
     { label: "Orders", icon: CookingPot, viewId: "liveOrders" },
+    { label: "Income", icon: Wallet, viewId: "income" },
   ];
 
   const handleViewChange = (viewId) => {
     if (viewId === "liveOrders") {
-        navigate("/vendor/orders");
+        window.open("/vendor/orders", "_blank", "noopener,noreferrer");
+        return;
+    }
+    if (viewId === "income") {
+        navigate("/vendor/income");
         return;
     }
 
