@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import axios from "axios";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "./ForgotPassword.css";
 
 function ForgotPassword() {
   const [email, setEmail] = useState("");
+  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -14,6 +15,7 @@ function ForgotPassword() {
     try {
       const res = await axios.post("/api/auth/forgot-password", { email });
       toast.success(res.data.message || "Check your email for the reset link.");
+      setTimeout(() => navigate("/login"), 2500);
     } catch (err) {
       toast.error(err.response?.data?.message || "❌ Failed to send reset link.");
     }
