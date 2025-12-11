@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, CreditCard, Wallet, MapPin, Phone, User, ShoppingCart, Package, CheckCircle, PencilSimple, Storefront } from "phosphor-react";
+import { ArrowLeft, CreditCard, Wallet, MapPin, Phone, User, ShoppingCart, Package, CheckCircle, PencilSimple, Storefront, Warning } from "phosphor-react";
 import { CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { toast } from "react-toastify";
 import "./Checkout.css";
@@ -24,6 +24,8 @@ const Checkout = () => {
     return localStorage.getItem("checkoutPaymentMethod") || "wallet";
   });
   const [placingOrder, setPlacingOrder] = useState(false);
+  const [hasTutorialPermission, setHasTutorialPermission] = useState(false);
+  const [isCardComplete, setIsCardComplete] = useState(false);
 
   const token = localStorage.getItem("token");
 
@@ -102,6 +104,9 @@ const Checkout = () => {
     localStorage.setItem("checkoutPaymentMethod", method);
   };
 
+  const handleCardChange = (event) => {
+    setIsCardComplete(event.complete);
+  };
 
 
   const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false);
@@ -138,8 +143,6 @@ const Checkout = () => {
     // The existing 'placingOrder' state handles loading on the button. 
     // Let's close modal and let the global loading take over or keep modal open with loading state.
     // The original code had loading state on the button.
-    // Let's close the modal and start the process, showing global overlay or just the button loading? 
-    // The button is effectively hidden by modal.
     // Let's refactor to keep modal open while loading, then close on success.
     
     setPlacingOrder(true);
@@ -237,7 +240,10 @@ const Checkout = () => {
   const cartTotal = getCartTotal();
   const hasInsufficientBalance = paymentMethod === 'wallet' && walletBalance < cartTotal;
   const isFormValid = formData.name && formData.phoneNumber && formData.roomNumber;
-  const canPlaceOrder = !loading && cart && cart.items.length > 0 && isFormValid && !hasInsufficientBalance;
+  
+  const isPaymentValid = paymentMethod === 'wallet' ? !hasInsufficientBalance : isCardComplete;
+
+  const canPlaceOrder = !loading && cart && cart.items.length > 0 && isFormValid && isPaymentValid && hasTutorialPermission;
 
   return (
     <div className="checkout-page">
@@ -358,7 +364,7 @@ const Checkout = () => {
               {paymentMethod === 'card' && (
                 <div className="card-input-container" style={{ marginTop: '1.5rem', padding: '1rem', background: 'rgba(100, 255, 218, 0.05)', borderRadius: '10px', border: '1px solid rgba(100, 255, 218, 0.2)' }}>
                     <div style={{ marginBottom: '10px', color: 'var(--fd-text-secondary)', fontSize: '0.9rem' }}>Enter card details securely:</div>
-                    <CardElement options={cardElementOptions} />
+                    <CardElement options={cardElementOptions} onChange={handleCardChange} />
                 </div>
               )}
 
@@ -379,6 +385,22 @@ const Checkout = () => {
           </div>
 
           <div className="checkout-right">
+            {/* Disclaimer Box */}
+            <div className="checkout-disclaimer-box">
+              <div className="disclaimer-header">
+                <Warning size={28} weight="fill" />
+                <p>If you are ordering during an active tutorial, make sure you have the TA's permission before proceeding to checkout.</p>
+              </div>
+              <label className="disclaimer-agreement">
+                <input 
+                   type="checkbox" 
+                   checked={hasTutorialPermission} 
+                   onChange={(e) => setHasTutorialPermission(e.target.checked)} 
+                />
+                <span>I have obtained permission from the TA</span>
+              </label>
+            </div>
+
             {/* Order Summary */}
             <section className="order-summary">
               <div className="summary-header">

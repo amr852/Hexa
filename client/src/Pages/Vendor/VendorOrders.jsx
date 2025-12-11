@@ -42,7 +42,7 @@ const VendorOrders = () => {
   // Fetch active booths (food delivery apps)
   const fetchApps = async () => {
     try {
-      const response = await axios.get('/api/food-delivery/status', {
+      const response = await axios.get('http://localhost:3000/api/food-delivery/status', {
         headers: { Authorization: `Bearer ${token}` }
       });
       // Filter for approved/active apps if needed? Or just show all with potential orders.
