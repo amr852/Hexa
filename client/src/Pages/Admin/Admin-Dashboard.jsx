@@ -10,6 +10,7 @@ import {
   Storefront,
   Buildings,
   Gift,
+  Ticket,
   Handshake,
   Users,
   Activity,
@@ -56,6 +57,7 @@ export default function AdminDashboard() {
   const adminMenuConfig = [
     {label: "Dashboard", icon: Activity, path: "/admin" },
     {type: "divider"},
+    { label: "Office Tickets", icon: Ticket, path: "/admin/tickets" },
     { label: "All Campus Events", icon: CalendarCheck, path: "/events" },
     { label: "Vendor Applications", icon: Storefront, path: "/events-office/vendor-applications" },
     { label: "Admin Tools", icon: Buildings, path: "/admindashboard" },

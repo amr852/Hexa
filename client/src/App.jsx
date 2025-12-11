@@ -1,8 +1,9 @@
-
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import STickets from './Pages/Tickets/S-Tickets';
+import AdminTickets from './Pages/Tickets/A-Tickets'; // ← FIXED: Correct filename
 
 // Route Guards (from Main)
 import AdminRoute from "./components/AdminRoute.jsx";
@@ -21,17 +22,12 @@ import AccountNotVerified from "./pages/AccountNotVerified.jsx";
 // Dashboards (from Main)
 import AdminDashboard from "./Pages/Admin/AdminDashboard.jsx";
 import AdminDashboard2 from "./Pages/Admin/Admin-Dashboard.jsx";
-// Old ProfessorDashboard (ProfessorDashBoard) is no longer directly used
 import StudentDashboard from "./Pages/Student/StudentDashboard.jsx";
 import TADashboard from "./Pages/TA/TA-Dashboard.jsx";
 import StaffDashboard from "./Pages/Staff/Staff-Dashboard.jsx";
 import VendorDashboard from "./Pages/Vendor/vendor-dashboard";
 import EventsOfficeDashboard from "./Pages/Event/EventsOfficeDashboard.jsx";
-
-// --- NEW PROFESSOR IMPORTS (FROM YOUR BRANCH) ---
-// 1. DELETED: import ProfessorLayout from "./Pages/Professor/ProfessorLayout.jsx";
-import ProfessorDashboard from "./Pages/Professor/ProfessorDashboard.jsx"; // This is your new dashboard
-// --- END NEW IMPORTS ---
+import ProfessorDashboard from "./Pages/Professor/ProfessorDashboard.jsx";
 
 // Professor (Workshop pages)
 import MyWorkshops from "./Pages/Professor/MyWorkshops.jsx";
@@ -71,8 +67,8 @@ import GymSession from "./Pages/GymSession/GymSession.jsx";
 import GymSessionView from "./Pages/GymSession/GymSessionView.jsx";
 
 // Poll Pages (from Main)
-import PollView from "./Pages/Poll/PollView.jsx"; // Members only
-import PollManagement from "./Pages/Poll/PollManagement.jsx"; // Events Office only
+import PollView from "./Pages/Poll/PollView.jsx";
+import PollManagement from "./Pages/Poll/PollManagement.jsx";
 
 // Chat Page
 import ChatPage from "./ChatPage.jsx";
@@ -90,7 +86,7 @@ import VendorOrders from "./Pages/Vendor/VendorOrders.jsx";
 import Header from "./components/Header.jsx";
 import { SocketProvider } from "./SocketContext.jsx";
 
-// ------------------ Role Guards (from Main) ------------------
+// ------------------ Role Guards ------------------
 const userRole = () => JSON.parse(localStorage.getItem("user"))?.role;
 
 const ProtectedRole = (roles, children) => {
@@ -128,103 +124,80 @@ function App() {
         <Route path="/reset-password/:token" element={<ResetPassword />} />
 
         {/* Admin Routes */}
-        <Route path="/admin" element={<AdminRoute><Header></Header><AdminDashboard2 /></AdminRoute>} />
-        <Route path="/admin/users" element={<AdminRoute><Header></Header><AllUsers /></AdminRoute>} />
-        <Route path="/admindashboard" element={<AdminRoute><Header></Header><AdminDashboard /></AdminRoute>} />
+        <Route path="/admin" element={<AdminRoute><Header /><AdminDashboard2 /></AdminRoute>} />
+        <Route path="/admin/users" element={<AdminRoute><Header /><AllUsers /></AdminRoute>} />
+        <Route path="/admindashboard" element={<AdminRoute><Header /><AdminDashboard /></AdminRoute>} />
         <Route path="/admin/loyalty-program" element={<AdminRoute><AdminLoyaltyProgramApplications /></AdminRoute>} />
-
+        {/* FIXED: Admin Tickets Route - Now points to AdminTickets component */}
+        <Route path="/admin/tickets" element={<AdminRoute><Header /><AdminTickets /></AdminRoute>} />
         
-        {/* === PROFESSOR ROUTES (NOW STANDALONE) === */}
-        {/* Route for /professor redirecting to /professor/dashboard */}
+        {/* === PROFESSOR ROUTES === */}
         <Route path="/professor" element={<ProfessorRoute><Navigate to="/professor/dashboard" replace /></ProfessorRoute>} />
-        
-        {/* Professor Dashboard (uses its own Header) */}
-        <Route path="/professor/dashboard" element={<ProfessorRoute><Header></Header><ProfessorDashboard /></ProfessorRoute>} />
-        
-        {/* Other pages linked from the dashboard */}
-        <Route path="/professor/workshops" element={<ProfessorRoute><Header></Header><MyWorkshops /></ProfessorRoute>} />
-        <Route path="/professor/workshops/new" element={<ProfessorRoute><Header></Header><CreateWorkshop /></ProfessorRoute>} />
-        <Route path="/professor/workshops/edit/:id" element={<ProfessorRoute><Header></Header><EditWorkshop /></ProfessorRoute>} />
-        <Route path="/professor/workshops/:workshopId/participants" element={<ProfessorRoute><ViewParticipants/></ProfessorRoute>} /> 
-        
-        {/* This redirects the OLD link from 'main' to the NEW one */}
+        <Route path="/professor/dashboard" element={<ProfessorRoute><Header /><ProfessorDashboard /></ProfessorRoute>} />
+        <Route path="/professor/workshops" element={<ProfessorRoute><Header /><MyWorkshops /></ProfessorRoute>} />
+        <Route path="/professor/workshops/new" element={<ProfessorRoute><Header /><CreateWorkshop /></ProfessorRoute>} />
+        <Route path="/professor/workshops/edit/:id" element={<ProfessorRoute><Header /><EditWorkshop /></ProfessorRoute>} />
+        <Route path="/professor/workshops/:workshopId/participants" element={<ProfessorRoute><ViewParticipants /></ProfessorRoute>} /> 
         <Route path="/professor-dashboard" element={<Navigate to="/professor/dashboard" replace />} />
-        {/* --- End of Professor Routes --- */}
-
 
         {/* Student Routes */}
-        <Route path="/student-dashboard" element={<StudentRoute><Header></Header><StudentDashboard /></StudentRoute>} />
-        <Route path="/student/courts" element={<StudentRoute><Header></Header><ViewCourts /></StudentRoute>} />
+        <Route path="/student-dashboard" element={<StudentRoute><Header /><StudentDashboard /></StudentRoute>} />
+        <Route path="/student/courts" element={<StudentRoute><Header /><ViewCourts /></StudentRoute>} />
+        {/* Student Tickets Route */}
+        <Route path="/student/tickets" element={<StudentRoute><Header /><STickets /></StudentRoute>} />
 
         {/* Vendor Routes */}
         <Route path="/vendor-dashboard" element={<VendorRoute><VendorDashboard /></VendorRoute>} />
 
         {/* TA Routes */}
-        <Route path="/ta-dashboard" element={<TARoute><Header></Header><TADashboard /></TARoute>} />
+        <Route path="/ta-dashboard" element={<TARoute><Header /><TADashboard /></TARoute>} />
 
         {/* Staff Routes */}
-        <Route path="/staff-dashboard" element={<StaffRoute><Header></Header><StaffDashboard /></StaffRoute>} />
+        <Route path="/staff-dashboard" element={<StaffRoute><Header /><StaffDashboard /></StaffRoute>} />
 
         {/* Events Office Routes */}
-        <Route path="/eventsofficedashboard" element={<EventsOfficeRoute><Header></Header><EventsOfficeDashboard /></EventsOfficeRoute>} />
-        <Route path="/create-event" element={<EventsOfficeRoute><Header></Header><CreateEventPage /></EventsOfficeRoute>} />
-        <Route path="/events-office/workshops" element={<EventsOfficeRoute><Header></Header><ManageWorkshops /></EventsOfficeRoute>} />
-        <Route path="/events-office/vendor-applications" element={<EventsOfficeRoute><Header></Header><ManageVendorApplications /></EventsOfficeRoute>} />
-        <Route path="/events-office/loyalty-program" element={<EventsOfficeRoute><Header></Header><LoyaltyProgramApplications /></EventsOfficeRoute>} />
-        <Route path="/events-office/all-vendors" element={<EventsOfficeRoute><Header></Header><AllVendors /></EventsOfficeRoute>} />
-        <Route path="/events-office/archived-events" element={<EventsOfficeRoute><Header></Header><ArchivedEvents /></EventsOfficeRoute>} />
+        <Route path="/eventsofficedashboard" element={<EventsOfficeRoute><Header /><EventsOfficeDashboard /></EventsOfficeRoute>} />
+        <Route path="/create-event" element={<EventsOfficeRoute><Header /><CreateEventPage /></EventsOfficeRoute>} />
+        <Route path="/events-office/workshops" element={<EventsOfficeRoute><Header /><ManageWorkshops /></EventsOfficeRoute>} />
+        <Route path="/events-office/vendor-applications" element={<EventsOfficeRoute><Header /><ManageVendorApplications /></EventsOfficeRoute>} />
+        <Route path="/events-office/loyalty-program" element={<EventsOfficeRoute><Header /><LoyaltyProgramApplications /></EventsOfficeRoute>} />
+        <Route path="/events-office/all-vendors" element={<EventsOfficeRoute><Header /><AllVendors /></EventsOfficeRoute>} />
+        <Route path="/events-office/archived-events" element={<EventsOfficeRoute><Header /><ArchivedEvents /></EventsOfficeRoute>} />
         
         {/* Poll Management */}
-        <Route 
-          path="/events-office/polls" 
-          element={
-            <EventsOfficeRoute>
-              <Header></Header>
-              <PollManagement />
-            </EventsOfficeRoute>
-          } 
-        />
+        <Route path="/events-office/polls" element={<EventsOfficeRoute><Header /><PollManagement /></EventsOfficeRoute>} />
         
         {/* Reports */}
-        <Route path="/events-attendees-report" element={<EventsOfficeRoute><Header></Header><EventAttendeesReport /></EventsOfficeRoute>} />
-        <Route path="/sales-report" element={<EventsOfficeRoute><Header></Header><SalesReport /></EventsOfficeRoute>} />
+        <Route path="/events-attendees-report" element={<EventsOfficeRoute><Header /><EventAttendeesReport /></EventsOfficeRoute>} />
+        <Route path="/sales-report" element={<EventsOfficeRoute><Header /><SalesReport /></EventsOfficeRoute>} />
 
         {/* Gym Management */}
-        <Route path="/gymsessions/manage" element={<EventsOfficeRoute><Header></Header><GymSession /></EventsOfficeRoute>} />
-
+        <Route path="/gymsessions/manage" element={<EventsOfficeRoute><Header /><GymSession /></EventsOfficeRoute>} />
 
         {/* --- SHARED GUC MEMBER ROUTES --- */}
-        {/* (Links from Professor Sidebar will point here) */}
-        <Route path="/events" element={<GucMemberRoute><Header/><Events /></GucMemberRoute>} />
-        <Route path="/events/:type/:id" element={<GucMemberRoute><Header/><EventDetailPage /></GucMemberRoute>} />
-        <Route path="/my-registrations" element={<GucMemberRoute><Header/><MyRegistrations /></GucMemberRoute>} />
-        <Route path="/my-favorites" element={<GucMemberRoute><Header/><MyFavorites /></GucMemberRoute>} />
-        <Route path="/loyalty-program/partners" element={<LoyaltyPartnersRoute><Header/><LoyaltyProgramPartners /></LoyaltyPartnersRoute>} />
+        <Route path="/events" element={<GucMemberRoute><Header /><Events /></GucMemberRoute>} />
+        <Route path="/events/:type/:id" element={<GucMemberRoute><Header /><EventDetailPage /></GucMemberRoute>} />
+        <Route path="/my-registrations" element={<GucMemberRoute><Header /><MyRegistrations /></GucMemberRoute>} />
+        <Route path="/my-favorites" element={<GucMemberRoute><Header /><MyFavorites /></GucMemberRoute>} />
+        <Route path="/loyalty-program/partners" element={<LoyaltyPartnersRoute><Header /><LoyaltyProgramPartners /></LoyaltyPartnersRoute>} />
 
         {/* Gym Routes */}
-        <Route path="/gymsessions" element={<GucMemberRoute><Header/><GymSessionView /></GucMemberRoute>} />
+        <Route path="/gymsessions" element={<GucMemberRoute><Header /><GymSessionView /></GucMemberRoute>} />
 
         {/* Poll Routes */}
-        <Route path="/polls/event/:eventId" element={<GucMemberRoute><Header/><PollView /></GucMemberRoute>} />
-        <Route path="/polls/:pollId" element={<GucMemberRoute><Header/><PollView /></GucMemberRoute>} />
-        <Route path="/polls" element={<GucMemberRoute><Header/><PollView /></GucMemberRoute>} />
-        
+        <Route path="/polls/event/:eventId" element={<GucMemberRoute><Header /><PollView /></GucMemberRoute>} />
+        <Route path="/polls/:pollId" element={<GucMemberRoute><Header /><PollView /></GucMemberRoute>} />
+        <Route path="/polls" element={<GucMemberRoute><Header /><PollView /></GucMemberRoute>} />
 
         {/* Access Denied */}
         <Route path="/access-denied" element={<AccessDenied />} />
 
-        {/* --------------------- CONFERENCES ROUTES --------------------- */}
-        <Route path="/conferences" element={ <GucMemberRoute> <ConfDetails /> </GucMemberRoute>} />
-        <Route path="/conference/:id" element={<GucMemberRoute> <Conferences /> </GucMemberRoute>} />
-
+        {/* Conferences Routes */}
+        <Route path="/conferences" element={<GucMemberRoute><ConfDetails /></GucMemberRoute>} />
+        <Route path="/conference/:id" element={<GucMemberRoute><Conferences /></GucMemberRoute>} />
  
-        {/* --------------------- QR Code ROUTES --------------------- */}
-        <Route path="/vendors-list" element={
-          <EventsOfficeOnlyRoute>
-            <Header />
-            <VendorsList />
-          </EventsOfficeOnlyRoute>
-        } />
+        {/* QR Code Routes */}
+        <Route path="/vendors-list" element={<EventsOfficeOnlyRoute><Header /><VendorsList /></EventsOfficeOnlyRoute>} />
 
         {/* --------------------- CHAT ROUTE --------------------- */}
         <Route path="/chat/:userId" element={<GucMemberRoute><Header/><ChatPage /></GucMemberRoute>} />

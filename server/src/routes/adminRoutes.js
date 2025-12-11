@@ -1,3 +1,5 @@
+// server/routes/adminRoutes.js (update your existing file)
+
 import express from "express";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
@@ -6,12 +8,21 @@ import crypto from "crypto";
 import { sendEmail } from "../utils/sendEmail.js";
 import { ViewAllUsers, blockUser } from "../controllers/AdminController.js";
 import { getLoyaltyProgramApplications, reviewLoyaltyProgramApplication } from "../controllers/LoyaltyProgramAdminController.js";
-
+import {
+  getAllTickets,
+  callNext,
+  toggleOfficeStatus,
+  resetQueue,
+  getOfficeStats,
+  getAllOfficesOverview
+} from "../controllers/adminTicketController.js";
 
 const router = express.Router();
+
+// Existing routes
 router.get("/users", authMiddleware, isAdmin, ViewAllUsers);
 router.put("/block/:userId", authMiddleware, isAdmin, blockUser);
-// Only Admin can create Admin or Events Office accounts
+
 router.post("/create", authMiddleware, isAdmin, async (req, res) => {
   try {
     const { email, password, firstName, lastName, role } = req.body;
@@ -42,7 +53,6 @@ router.post("/create", authMiddleware, isAdmin, async (req, res) => {
   }
 });
 
-// Get all admin/events_office users
 router.get("/list", authMiddleware, isAdmin, async (req, res) => {
   try {
     const users = await User.find({ role: { $in: ["admin", "events_office"] } }).select("-passwordHash");
@@ -52,7 +62,6 @@ router.get("/list", authMiddleware, isAdmin, async (req, res) => {
   }
 });
 
-// Delete user
 router.delete("/delete/:id", authMiddleware, isAdmin, async (req, res) => {
   try {
     await User.findByIdAndDelete(req.params.id);
@@ -62,8 +71,6 @@ router.delete("/delete/:id", authMiddleware, isAdmin, async (req, res) => {
   }
 });
 
-
-// Get all pending staff requests
 router.get("/pending-staff", authMiddleware, isAdmin, async (req, res) => {
   try {
     const users = await User.find({ role: "pending" }).select("-passwordHash");
@@ -73,7 +80,6 @@ router.get("/pending-staff", authMiddleware, isAdmin, async (req, res) => {
   }
 });
 
-// Approve staff request
 router.put("/approve/:id", authMiddleware, isAdmin, async (req, res) => {
   try {
     const { role } = req.body;
@@ -86,18 +92,15 @@ router.put("/approve/:id", authMiddleware, isAdmin, async (req, res) => {
     if (!user) return res.status(404).json({ msg: "❌ User not found" });
 
     user.role = role;
-    // Don't auto-verify. Instead, generate a token for them to verify their email.
     const verificationToken = crypto.randomBytes(32).toString("hex");
     user.emailVerificationToken = verificationToken;
-    user.emailVerificationTokenExpires = Date.now() + 3600000; // Token expires in 1 hour
+    user.emailVerificationTokenExpires = Date.now() + 3600000;
 
     await user.save();
 
-    // Construct the verification URL. Use an environment variable for the base URL.
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
     const verificationUrl = `${frontendUrl}/verify-email/${verificationToken}`;
 
-    // Send approval and verification email
     await sendEmail(
       user.email,
       "Your GUC Account has been Approved",
@@ -117,9 +120,16 @@ router.put("/approve/:id", authMiddleware, isAdmin, async (req, res) => {
   }
 });
 
-// Loyalty Program Application Routes
+// Loyalty Program Routes
 router.get("/loyalty-program/applications", authMiddleware, isAdmin, getLoyaltyProgramApplications);
 router.put("/loyalty-program/applications/:applicationId/review", authMiddleware, isAdmin, reviewLoyaltyProgramApplication);
 
+// Ticket Management Routes
+router.get("/tickets/offices/overview", authMiddleware, isAdmin, getAllOfficesOverview);
+router.get("/tickets/:officeType", authMiddleware, isAdmin, getAllTickets);
+router.post("/tickets/call-next/:officeType", authMiddleware, isAdmin, callNext);
+router.patch("/tickets/toggle-office/:officeType", authMiddleware, isAdmin, toggleOfficeStatus);
+router.post("/tickets/reset-queue/:officeType", authMiddleware, isAdmin, resetQueue);
+router.get("/tickets/stats/:officeType", authMiddleware, isAdmin, getOfficeStats);
 
 export default router;

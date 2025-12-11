@@ -12,34 +12,31 @@ import {
   Info,
   ForkKnife,
   Receipt,
+  Ticket
 } from "phosphor-react";
 import "./Sidebar.css";
 
 // Default menu configurations for different roles
 const DEFAULT_MENU_CONFIGS = {
-  admin: [
-    {label: "Dashboard", icon: Activity, path: "/admin" },
-    {type: "divider"},
-    { label: "All Campus Events", icon: CalendarCheck, path: "/events" },
-    { label: "Vendor Applications", icon: Storefront, path: "/events-office/vendor-applications" },
-    { label: "Food Delivery Requests", icon: ForkKnife, path: "/events-office/food-delivery-requests" },
-    { label: "Admin Tools", icon: Buildings, path: "/admindashboard" },
-    { label: "All System Users", icon: UsersThree, path: "/admin/users" },
-    {type: "divider"},
-    { label: "Event Attendees Report", icon: Activity, path: "/events-attendees-report" },
-    { label: "Sales Report", icon: Activity, path: "/sales-report" },
-    { label: "Loyalty Program Partners", icon: Handshake, path: "/loyalty-program/partners" },
-    { label: "All Vendors", icon: Users, path: "/events-office/all-vendors" },
-  ],
+admin: [
+  { label: "Dashboard", icon: Activity, path: "/admin" },
+  { type: "divider" },
+  { label: "All Campus Events", icon: CalendarCheck, path: "/events" },
+  { label: "Vendor Applications", icon: Storefront, path: "/events-office/vendor-applications" },
+  { label: "Admin Tools", icon: Buildings, path: "/admindashboard" },
+  { label: "All System Users", icon: UsersThree, path: "/admin/users" },
+  { label: "Manage Office Tickets", icon: Ticket, path: "/admin/tickets" }, 
+  { type: "divider" },
+  { label: "Event Attendees Report", icon: Activity, path: "/events-attendees-report" },
+  { label: "Sales Report", icon: Activity, path: "/sales-report" },
+  { label: "Loyalty Program Partners", icon: Handshake, path: "/loyalty-program/partners" },
+  { label: "All Vendors", icon: Users, path: "/events-office/all-vendors" },
+],
   events_office: [
     { label: "Dashboard", icon: CalendarCheck, path: "/eventsofficedashboard" },
     { type: "divider" },
     { label: "All Upcoming Events", icon: CalendarCheck, path: "/events" },
-    {
-      label: "All Vendors",
-      icon: UsersIcon,
-      path: "/events-office/all-vendors",
-    },
+    { label: "All Vendors", icon: UsersIcon, path: "/events-office/all-vendors" },
     { label: "Create Events", icon: Buildings, path: "/create-event" },
     { label: "Poll Management", icon: Activity, path: "/events-office/polls" },
     { label: "Gym Sessions", icon: Activity, path: "/gymsessions/manage" },
@@ -69,11 +66,7 @@ const DEFAULT_MENU_CONFIGS = {
       path: "/events-office/archived-events",
     },
     { type: "divider" },
-    {
-      label: "Attendees Report",
-      icon: Users,
-      path: "/events-attendees-report",
-    },
+    { label: "Attendees Report", icon: Users, path: "/events-attendees-report" },
     { label: "Sales Report", icon: Storefront, path: "/sales-report" },
     { label: "Vendors List", icon: Users, path: "/vendors-list" },
   ],
@@ -111,7 +104,8 @@ const DEFAULT_MENU_CONFIGS = {
     { label: "Gym Schedule", icon: Activity, path: "/gymsessions" },
     { label: "Order Food", icon: ForkKnife, path: "/food-delivery" },
     { label: "My Orders", icon: Receipt, path: "/my-orders" },
-    { label: "Courts", icon: Activity, path: "/student/courts", muted: true },
+    { label: "Courts", icon: Activity, path: "/student/courts" },
+    { label: "Office Tickets", icon: Ticket, path: "/student/tickets" },
     { type: "divider" },
     { label: "My Favorites", icon: Activity, path: "/my-favorites", muted: true },
     { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
@@ -130,39 +124,39 @@ const DEFAULT_MENU_CONFIGS = {
     { label: "Vendor Polls", icon: Storefront, path: "/polls", muted: true },
     { label: "Loyalty Partners", icon: Handshake, path: "/loyalty-program/partners", muted: true },
   ],
-  vendor:[
-      { label: "Dashboard", icon: Storefront, viewId: "dashboard", path:"/vendor-dashboard" },
-      { type: "divider" },
-      { label: "Apply to Bazaar", icon: PaperPlaneTilt, viewId: "applyBazaar", path:"/vendor-dashboard" },
-      { label: "Apply for Booth", icon: PaperPlaneTilt, viewId: "applyBooth" },
-      { type: "divider" },
-      { label: "Upcoming Bazaars", icon: List, viewId: "viewUpcomingBazaars" },
-      { label: "Upcoming Participations", icon: CheckSquare, viewId: "viewAccepted" },
-      { label: "My Requests", icon: ListChecks, viewId: "viewRequests" },
-      { label: "Loyalty Program", icon: Handshake, viewId: "loyaltyProgram" },
-    ]
+  vendor: [
+    { label: "Dashboard", icon: Storefront, viewId: "dashboard", path: "/vendor-dashboard" },
+    { type: "divider" },
+    { label: "Apply to Bazaar", icon: PaperPlaneTilt, viewId: "applyBazaar", path: "/vendor-dashboard" },
+    { label: "Apply for Booth", icon: PaperPlaneTilt, viewId: "applyBooth" },
+    { type: "divider" },
+    { label: "Upcoming Bazaars", icon: List, viewId: "viewUpcomingBazaars" },
+    { label: "Upcoming Participations", icon: CheckSquare, viewId: "viewAccepted" },
+    { label: "My Requests", icon: ListChecks, viewId: "viewRequests" },
+    { label: "Loyalty Program", icon: Handshake, viewId: "loyaltyProgram" },
+  ]
 };
 
 const Sidebar = ({ 
   isOpen, 
   onClose, 
-  role = "student",
+  role = "student", 
   menuConfig = null
 }) => {
   const navigate = useNavigate();
 
   // Normalize role to handle both "events-office" and "events_office"
   const normalizedRole = role.toLowerCase().replace(/-/g, '_');
-  
+   
   // Use provided menuConfig, or fall back to default based on role
   const finalMenuConfig = menuConfig || 
-                         DEFAULT_MENU_CONFIGS[normalizedRole] || 
-                         DEFAULT_MENU_CONFIGS["student"];
+                          DEFAULT_MENU_CONFIGS[normalizedRole] || 
+                          DEFAULT_MENU_CONFIGS["student"];
 
   const handleNavigation = (path) => {
     if (path) {
       navigate(path);
-      onClose(); // ← ADDED: Close sidebar after navigation
+      onClose();
     }
   };
 
@@ -208,12 +202,12 @@ const Sidebar = ({
                   item.onClick
                     ? () => {
                         item.onClick();
-                        onClose(); // ← ADDED: Close sidebar for custom onClick too
+                        onClose();
                       }
                     : () => handleNavigation(item.path)
                 }
               >
-                {Icon && <Icon size={18} />}
+                {Icon && <Icon size={18} weight="duotone" />}
                 {item.label}
               </button>
             );
