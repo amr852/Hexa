@@ -86,22 +86,7 @@
     box-shadow: 0 12px 35px rgba(100, 255, 218, 0.2);
 }
 
-.vendor-card-header {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding-bottom: 1.5rem;
-    border-bottom: 1px solid rgba(100, 255, 218, 0.1);
-}
 
-.vendor-logo {
-    width: 60px;
-    height: 60px;
-    object-fit: contain;
-    border-radius: 12px;
-    background: var(--bg-dark);
-    padding: 0.25rem;
-}
 
 .company-name {
     font-size: 1.25rem;
@@ -364,4 +349,66 @@
   place-items: center;
   cursor: pointer;
   z-index: 2002; /* Ensure close button is on top of everything */
+}
+/* Updated Vendor Logo - Forces correct size and removes absolute positioning */
+.vendor-card-header .vendor-logo {
+    width: 60px !important;
+    height: 60px !important;
+    min-width: 60px; /* Prevent shrinking */
+    object-fit: contain !important;
+    border-radius: 12px;
+    background: var(--bg-dark);
+    padding: 0.25rem;
+    
+    /* CRITICAL FIXES BELOW */
+    position: static !important; /* Overrides 'position: absolute' from the other file */
+    top: auto !important;
+    left: auto !important;
+    z-index: auto !important;
+    box-shadow: none !important;
+}
+.modal-image {
+    max-width: 90vw !important; /* Force limit width */
+    max-height: 75vh !important; /* Force limit height */
+    width: auto !important;      /* Stop it from being 100% width */
+    height: auto !important;     /* Stop it from being 100% height */
+    object-fit: contain;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.05);
+    
+    /* Safety reset */
+    position: static !important; 
+}
+/* --- FIX: Reset Vendor Info Layout --- */
+/* This forces the info section to sit next to the logo, not on top of it */
+.vendor-card-header .vendor-info {
+    position: static !important; /* critical: stops it from 'sticking' */
+    background: transparent !important; /* removes the dark gradient */
+    width: auto !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 0.25rem !important;
+    transform: none !important;
+}
+
+/* Ensure the company name looks right */
+.vendor-card-header .company-name {
+    margin: 0 !important;
+    font-size: 1.25rem !important;
+    font-weight: 600 !important;
+    color: var(--light-text) !important;
+    line-height: 1.2 !important;
+}
+
+/* Ensure the email link looks right */
+.vendor-card-header .vendor-email-link {
+    font-size: 0.9rem !important;
+    color: var(--muted) !important;
+    text-decoration: none !important;
+}
+
+.vendor-card-header .vendor-email-link:hover {
+    color: var(--accent) !important;
 }
