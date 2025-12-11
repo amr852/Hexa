@@ -22,7 +22,7 @@ const RESPONSES = [
   },
   {
     keywords: ['help', 'guide', 'assistance', 'what can you do', 'commands', 'features', 'abilities'],
-    answer: "Here is a list of things I can help you with:\n\n**Navigation**\n• Go to your **'dashboard'**\n• View all **'events'** or your **'my registrations'**\n• See the **'gym schedule'** or **'reserve a court'**\n• Find **'loyalty partners'** or view your **'favorites'**\n\n**Information & How-To**\n• Ask about **'password'** resets or **'email verification'**\n• Learn how to **'pay for an event'** or check your **'wallet balance'**\n• Understand the **'refund policy'** or how to get a **'certificate'**\n\n**Actions**\n• Type **'ticket: [your issue]'** to create a support ticket.",
+    answer: "Here is a list of things I can help you with:\n\n**Navigation**\n• Go to your **'dashboard'**\n• View all **'events'** or your **'my registrations'**\n• See the **'gym schedule'** or **'reserve a court'**\n• Find **'loyalty partners'** or view your **'favorites'**\n\n**Information & How-To**\n• Ask about **'password'** reset\n• Learn how to **'pay for an event'** or check your **'wallet balance'**\n• Understand the **'refund policy'** or how to get a **'certificate'**\n\n**Actions**\n• Type **'ticket: [your issue]'** to create a support ticket.",
     allowedRoles: ['all']
   },
   
