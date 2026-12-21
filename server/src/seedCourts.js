@@ -1,7 +1,10 @@
 import mongoose from 'mongoose';
+import dotenv from 'dotenv';
 import Court from './models/Court.js';
 
-const MONGODB_URI = "mongodb+srv://<user>:<password>@<cluster-host>/Hexa?retryWrites=true&w=majority&appName=HexaCluster";
+dotenv.config();
+
+const MONGODB_URI = process.env.MONGO_URI;
 
 const seedCourts = async () => {
   try {
